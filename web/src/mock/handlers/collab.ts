@@ -28,7 +28,7 @@ import type {
   SidebarPrefs,
   UseForTicketsBody,
 } from "@/lib/api/types";
-import { firstLine } from "@/lib/collab/html";
+import { firstLine, isBlankHtml } from "@/lib/collab/html";
 import { collabFromName } from "@/lib/collab/identities";
 import { samplePdf } from "../samplePdf";
 import { LABEL_TONES, toneHex, type LabelTone } from "@/lib/collab/labelTones";
@@ -1103,7 +1103,8 @@ function registerFollowUps() {
     const s = state(ctx.ws);
     const cur = s.followUpPrefs[db.meId] ?? defaultFollowUpPrefs();
     const b = ctx.body;
-    const blank = (v: unknown) => (typeof v === "string" && v.replace(/<[^>]+>/g, "").trim() ? v : "");
+    // Kept as written unless blank, as the server keeps it ("" for no text and no image).
+    const blank = (v: unknown) => (typeof v === "string" && !isBlankHtml(v) ? v : "");
     const first = blank(b.first_html);
     const second = blank(b.second_html);
     if (!first && second) throw invalid("Write the first follow-up before the second.");
