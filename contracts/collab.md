@@ -9,7 +9,7 @@ and people). Any single conversation can be shared on its own, assigned and disc
 comments, so a teammate can help with one email without seeing the rest of the account. Each
 member arranges their own sidebar, with or without Collab (`SidebarPrefs`).
 
-Collab is the `collab` plan's (contracts/billing.md "Collab"). It is not a ticket feature: a
+Collab is on the Pro and Premium plans, not on free (contracts/billing.md "Collab"). It is not a ticket feature: a
 mail account is not a helpdesk mailbox (contracts/api.md "Mailboxes"), its mail never becomes
 tickets, and nothing about tickets or the existing plans changes. The one way its mail meets a
 ticket is a member's choice: a reply on a ticket sent from their own address, whose answers come back
@@ -23,7 +23,7 @@ reading the inbox directly with its OAuth clients, or generic IMAP ("Providers a
 | instance | Collab |
 | --- | --- |
 | billing off (self-hosted) | on for every workspace while the instance has `COLLAB` on (default on) |
-| billing on (opendesk Cloud) | on while the workspace is on the `collab` plan (a paid subscription), or has complimentary Collab access from an instance admin that has not ended (contracts/admin.md "Collab access") |
+| billing on (opendesk Cloud) | on while the workspace is on `pro` or `premium`: a paid subscription, or a complimentary plan from an instance admin that has not ended (contracts/admin.md "Complimentary plan") |
 
 Effective Mail availability also applies the workspace's `settings.mail_enabled` (default true).
 The shared `internal/products` gate applies instance configuration first (`COLLAB=false` or
@@ -264,7 +264,7 @@ Collab mail counts toward the workspace's Collab storage: each stored message's 
 `CollabStatus.storage` reports it.
 
 - Without billing (self-hosted) it is unlimited, and nothing below applies.
-- On opendesk Cloud the allowance is 25 GB per paid seat, pooled across the workspace
+- On opendesk Cloud the allowance is 10 GB per paid seat on Pro and 50 GB on Premium, pooled across the workspace
   (contracts/billing.md "Collab"), which an instance admin may change for one workspace
   (contracts/admin.md "Limit overrides"). Mail text is small: that is several hundred thousand messages
   a seat, and imported history keeps its files at the provider.
@@ -344,9 +344,14 @@ action and comes back to it on its own.
   `collab.changed` goes to who sees it. The AI queue then offers it like any other ("AI queue").
 - New mail from someone else in its inbox wakes it sooner (as a customer reply wakes a ticket); the
   account's own reply, sent from opendesk or elsewhere, keeps it snoozed.
-- `box=snoozed` lists snoozed conversations still in an inbox and `counts.boxes.snoozed` counts
-  them. It is kept in opendesk only: the provider's message state, read state and folders do not
-  change, and the conversation stays in the inbox.
+- `box=snoozed` and `box=needs_action` include conversations in Inbox or Sent, excluding Spam and
+  Trash, so an outgoing conversation can be followed up before anyone replies. Snooze stays in
+  opendesk: the provider's message state, read state and folders do not change.
+- **Send and snooze** takes a preset or custom time in the composer. A person may pass the
+  future RFC3339 time as `?snooze_until=` on `POST /v1/collab/messages` or
+  `POST /v1/collab/drafts/{id}/send`. Only shared accounts with Handling on accept it. The server
+  applies the snooze to the sent message's conversation when it stores the successful send, not
+  when it saves the draft. Undo cancels both, and a provider refusal does not set a snooze.
 
 ### Spam beside Needs action
 
@@ -837,6 +842,10 @@ with a claim that expires on its own, and reports back. Nobody has to assign it.
   `204` gives it back; `404` when the key holds no live claim on it. With `skip` the key is not
   offered it again until new mail arrives; the reason (for example "not confident") is kept with
   the skip (`collab_ai_skips`).
+- **Clearing skips**: `POST /v1/collab/ai-queue/skips/clear` `{account_id?, reason?}` → `{cleared}`
+  removes the calling key's own skips, all of them, those of one account the member sees (`404`
+  otherwise) or those kept with exactly that reason, so the key is offered those conversations
+  again without new mail, for example after its drafting improved. Another key's skips stay.
 - **Approval**: an AI draft does not clear Needs action (only a sent reply does), so the
   conversation waits in Needs action, its draft labelled "AI draft by <name>", until a person sends
   a reply or marks it done; discarding the draft leaves it in Needs action. **Ready for review** (`box=ai_review`, `boxes.ai_review`) lists the conversations
@@ -1469,7 +1478,7 @@ addresses alike; "Get from Gmail" (`…/signature/pull`, `…/display-name/pull`
 from then on the setting syncs as before. A literal `{agent}` or `{{ … }}` never reaches Gmail.
 
 A signature is never changed by being opened: the settings page edits one the rich editor cannot
-hold (tables, inline styles, sized images, divs) as HTML with a live preview, and sends
+hold (tables, inline styles, pictures with HTML attributes beyond a size, divs) as HTML with a live preview, and sends
 `signature_html` in the PATCH only when the person changed it, so opening and saving other settings
 never writes a signature back to Gmail.
 

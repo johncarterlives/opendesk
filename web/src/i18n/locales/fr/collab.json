@@ -179,7 +179,9 @@
     "folderSelectedMatching_many": "Les {{count}} conversations correspondant à votre recherche sont toutes sélectionnées.",
     "firstSelectedMatching_one": "La première conversation ({{count}}) correspondant à votre recherche est sélectionnée.",
     "firstSelectedMatching_other": "Les {{count}} premières conversations correspondant à votre recherche sont sélectionnées.",
-    "firstSelectedMatching_many": "Les {{count}} premières conversations correspondant à votre recherche sont sélectionnées."
+    "firstSelectedMatching_many": "Les {{count}} premières conversations correspondant à votre recherche sont sélectionnées.",
+    "unreadCount": "{{n}} non lus",
+    "nothingUnread": "Rien de non lu"
   },
   "action": {
     "archive": "Archiver",
@@ -227,7 +229,11 @@
     "shareWith": "Partager avec…",
     "moveTo": "Déplacer vers…",
     "labelAs": "Ajouter l’étiquette…",
-    "newTab": "Ouvrir dans un nouvel onglet"
+    "newTab": "Ouvrir dans un nouvel onglet",
+    "copyForAgent": "Copier pour un agent IA",
+    "copiedForAgent": "Copié. Collez-le dans votre agent IA.",
+    "copyFailed": "Impossible de copier. Réessayez.",
+    "moveShort": "Déplacer"
   },
   "drop": {
     "otherAccount": "Ces conversations sont dans un autre compte.",
@@ -313,8 +319,6 @@
     "showQuoted": "Afficher le texte cité",
     "hideQuoted": "Masquer le texte cité",
     "download": "Télécharger {{name}}",
-    "preview": "Aperçu de {{name}}",
-    "fullSize": "Ouvrir en taille réelle",
     "readOnly": "Vous pouvez lire cette conversation. Les agents et les rôles supérieurs peuvent agir dessus.",
     "showComments": "Afficher les commentaires",
     "replyOrComment": "Choisir entre répondre à l’expéditeur ou commenter pour l’équipe",
@@ -326,7 +330,8 @@
     "toAlias": "À {{email}}",
     "toAliasHint": "Écrit à cette adresse. Afficher ses messages",
     "onTicket": "Sur le ticket #{{number}}",
-    "ticketHint": "Réponse envoyée depuis un ticket : {{subject}}. Ouvrir le ticket"
+    "ticketHint": "Réponse envoyée depuis un ticket : {{subject}}. Ouvrir le ticket",
+    "replyToName": "Répondre à {{name}}"
   },
   "composer": {
     "to": "À",
@@ -505,15 +510,16 @@
       "access_denied": "La connexion a été annulée ou bloquée par Google. Sur Google Workspace, un admin doit peut-être d’abord approuver opendesk : les étapes sont dans Connecter un compte, Google.",
       "provider_error": "Le fournisseur a refusé la connexion. Réessayez dans un instant.",
       "account_conflict": "Une personne de cet espace de travail a déjà connecté cette adresse.",
-      "collab_required": "Collab n’est pas inclus dans l’offre de cet espace de travail.",
+      "collab_required": "Collab est inclus dans les offres Pro et Premium. Changez d’offre pour l’utiliser.",
       "forbidden": "Vous ne pouvez pas connecter de comptes dans cet espace de travail.",
       "internal": "Une erreur s’est produite. Réessayez dans un instant.",
       "fallback": "Le compte n’a pas été connecté."
     },
     "upsell": {
-      "title": "Collab n’est pas inclus dans cette offre",
-      "description": "Connectez vos propres comptes de messagerie avec l’offre Collab.",
-      "disabled": "Collab est désactivé sur cette instance."
+      "title": "Collab est inclus dans Pro et Premium",
+      "description": "Passez à Pro ou Premium pour connecter vos propres comptes de messagerie.",
+      "disabled": "Collab est désactivé sur cette instance.",
+      "upgrade": "Changer d’offre"
     }
   },
   "connect": {

@@ -171,7 +171,9 @@
     "firstSelected_other": "已选择 {{scope}} 中的前 {{count}} 个会话。",
     "selectEveryMatching": "选择与搜索匹配的所有会话",
     "folderSelectedMatching_other": "与搜索匹配的全部 {{count}} 个会话已选中。",
-    "firstSelectedMatching_other": "已选择与搜索匹配的前 {{count}} 个会话。"
+    "firstSelectedMatching_other": "已选择与搜索匹配的前 {{count}} 个会话。",
+    "unreadCount": "{{n}} 封未读",
+    "nothingUnread": "没有未读邮件"
   },
   "action": {
     "archive": "归档",
@@ -216,7 +218,11 @@
     "shareWith": "共享给…",
     "moveTo": "移动到…",
     "labelAs": "标记为…",
-    "newTab": "在新标签页打开"
+    "newTab": "在新标签页打开",
+    "copyForAgent": "复制给 AI 智能体",
+    "copiedForAgent": "已复制，请粘贴到你的 AI 智能体中。",
+    "copyFailed": "复制失败，请重试。",
+    "moveShort": "移动"
   },
   "drop": {
     "otherAccount": "这些会话属于另一个账户。",
@@ -276,8 +282,6 @@
     "showQuoted": "显示引用文本",
     "hideQuoted": "隐藏引用文本",
     "download": "下载 {{name}}",
-    "preview": "预览 {{name}}",
-    "fullSize": "打开原图",
     "readOnly": "你可以阅读此会话。客服及以上角色可以对其操作。",
     "showComments": "显示评论",
     "replyOrComment": "选择回复发件人，还是为团队添加评论",
@@ -289,7 +293,8 @@
     "toAlias": "发给 {{email}}",
     "toAliasHint": "发送至该地址。显示它的邮件",
     "onTicket": "关联工单 #{{number}}",
-    "ticketHint": "从工单回复：{{subject}}。打开工单"
+    "ticketHint": "从工单回复：{{subject}}。打开工单",
+    "replyToName": "回复 {{name}}"
   },
   "composer": {
     "to": "收件人",
@@ -458,15 +463,16 @@
       "access_denied": "登录被取消，或被 Google 阻止。在 Google Workspace 上，可能需要管理员先信任 opendesk：相关步骤见“连接账户”的 Google 部分。",
       "provider_error": "服务商拒绝了连接。请稍后重试。",
       "account_conflict": "此工作区里已有人连接了该地址。",
-      "collab_required": "此工作区的套餐不包含 Collab。",
+      "collab_required": "Pro 和 Premium 套餐包含 Collab。升级后即可使用。",
       "forbidden": "你不能在此工作区连接账户。",
       "internal": "出了点问题。请稍后重试。",
       "fallback": "账户未连接。"
     },
     "upsell": {
-      "title": "此套餐不包含 Collab",
-      "description": "使用 Collab 套餐即可连接你自己的邮件账户。",
-      "disabled": "此实例已关闭 Collab。"
+      "title": "Pro 和 Premium 包含 Collab",
+      "description": "升级到 Pro 或 Premium，即可连接你自己的邮件账户。",
+      "disabled": "此实例已关闭 Collab。",
+      "upgrade": "升级"
     }
   },
   "connect": {

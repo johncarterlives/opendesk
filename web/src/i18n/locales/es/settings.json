@@ -413,7 +413,7 @@
     "productPagesHint": "Las páginas, bases de datos y lienzos de tu equipo, aparte del wiki.",
     "mailUnavailable": {
       "instance_disabled": "Correo está desactivado en esta instancia.",
-      "plan": "Correo no forma parte del plan de este espacio de trabajo."
+      "plan": "Correo está en los planes Pro y Premium. Mejora tu plan para usarlo."
     },
     "productKept": "No se elimina nada",
     "productKeptHint": "Los tickets, el correo, las páginas y las conexiones se conservan mientras un producto está desactivado. El correo que llega, las llamadas y los mensajes de chat esperan, y siguen cuando Tickets vuelve a estar activo.",
@@ -457,6 +457,9 @@
     "onlineTime": "Tiempo en línea de los agentes",
     "onlineTimeOn": "Registra el tiempo que cada miembro tiene opendesk abierto con el estado En línea, para Reportes → Agentes. Desactívalo donde registrarlo necesite el consentimiento de tu equipo o el acuerdo de un comité de empresa.",
     "onlineTimeOff": "No se registra ni se muestra el tiempo en línea en Reportes. Si guardas con esto desactivado, se elimina el tiempo en línea registrado hasta ahora.",
+    "teamMembers": "Contar un equipo por sus personas",
+    "teamMembersOn": "Las cifras de un equipo en Reportes también cuentan los tickets asignados a sus líderes y miembros, y Reportes → Agentes solo los muestra a ellos, cada uno con todo su trabajo. Para equipos que agrupan personas en lugar de recibir tickets enrutados.",
+    "teamMembersOff": "Las cifras de un equipo en Reportes cuentan los tickets enrutados a él.",
     "undoSend": "Deshacer el envío del correo",
     "undoSendHint": "Las respuestas por correo en los tickets y el correo enviado desde cuentas de correo esperan este tiempo antes de salir, para que se puedan recuperar (una respuesta de ticket también puede pasar a ser una nota).",
     "undoSendChat": "Deshacer el envío del chat",

@@ -422,7 +422,7 @@
     "productPagesHint": "Vlastní stránky, databáze a plátna vašeho týmu, oddělené od wiki.",
     "mailUnavailable": {
       "instance_disabled": "Pošta je pro tuto instanci vypnutá.",
-      "plan": "Pošta není součástí tarifu tohoto workspace."
+      "plan": "Pošta je součástí tarifů Pro a Premium. Přejděte na vyšší tarif, abyste ji mohli používat."
     },
     "productKept": "Nic se nesmaže",
     "productKeptHint": "Při vypnutí produktu zůstanou tikety, pošta, stránky a připojení zachované. Příchozí e-maily, hovory a zprávy chatu počkají a jejich zpracování se obnoví po opětovném zapnutí produktu Tikety.",
@@ -466,6 +466,9 @@
     "onlineTime": "Čas agentů online",
     "onlineTimeOn": "Zaznamenává dobu, po kterou má každý člen otevřený opendesk se stavem „Online“, pro sekci „Přehledy“ → „Agenti“. Vypněte, pokud záznam vyžaduje souhlas týmu nebo rady zaměstnanců.",
     "onlineTimeOff": "Čas online se nezaznamenává ani nezobrazuje v přehledech. Uložením s vypnutou volbou se dosud zaznamenaný čas online smaže.",
+    "teamMembers": "Počítat tým podle jeho lidí",
+    "teamMembersOn": "Čísla týmu v přehledech zahrnují i tikety přiřazené jeho vedoucím a členům a Přehledy → Agenti uvádí jen je, každého s veškerou jeho prací. Pro týmy, které sdružují lidi, místo aby přijímaly směrované tikety.",
+    "teamMembersOff": "Čísla týmu v přehledech zahrnují tikety směrované do týmu.",
     "undoSend": "Vrácení odeslání e-mailu",
     "undoSendHint": "Odpovědi e-mailem na tikety a pošta odeslaná z poštovních účtů před odesláním počkají po tuto dobu, aby je bylo možné vzít zpět (odpověď na tiket lze také změnit na poznámku).",
     "undoSendChat": "Vrácení odeslání v chatu",
