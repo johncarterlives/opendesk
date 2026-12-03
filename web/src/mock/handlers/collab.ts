@@ -11,6 +11,7 @@ import type {
   MailAttachment,
   MailAudience,
   MailCategoryRule,
+  MailAISkip,
   MailComment,
   MailFolder,
   MailFolderRole,
@@ -25,13 +26,16 @@ import type {
   SidebarPrefs,
   UseForTicketsBody,
 } from "@/lib/api/types";
+import { firstLine } from "@/lib/collab/html";
 import { collabFromName } from "@/lib/collab/identities";
+import { samplePdf } from "../samplePdf";
 import { LABEL_TONES, toneHex, type LabelTone } from "@/lib/collab/labelTones";
 import { defaultSidebarPrefs, normalizePrefs, SECTION_IDS } from "@/lib/collab/sidebarPrefs";
 import { COLLAB_FROM_VARS, fromNameProblem, hasFromVars } from "@/lib/fromname";
 import { db, me as meUser, userRef, type WsData } from "../db";
 import { publish } from "../gateway";
 import { isEmoji } from "@/lib/botlook";
+import { rawMessage, sourceFile } from "../mailSource";
 import { del, get, HttpError, invalid, notFound, patch, post, put, respond, strArr, type Ctx } from "../router";
 import { escapeHtml, isRecord, nowIso, uuid } from "../util";
 import { mailbox as createMailbox } from "./resources";
@@ -45,7 +49,12 @@ import { PRIMARY } from "@/lib/collab/categories";
  */
 type Account = Omit<MailAccount, "identities" | "default_from" | "categories"> & { ownerId: string | null; aliases: MailIdentity[]; defaultFrom: string; catChoice: AccountChoice; catRules: MailCategoryRule[] };
 /** category: its tab once sorted (undefined: not yet); byPerson: someone moved it, so sorting leaves it. */
-type ThreadMeta = { id: string; account_id: string; subject: string; shares: MailAudience; assignees: string[]; comments: MailComment[]; needsAction?: boolean; snoozedUntil?: string; category?: string; categoryByPerson?: boolean };
+/** followers: who follows it in their Mentions box, with when it last had something for them (contracts/collab.md "Mentions"). */
+type ThreadMeta = { id: string; account_id: string; subject: string; shares: MailAudience; assignees: string[]; comments: MailComment[]; aiSkips?: MailAISkip[]; needsAction?: boolean; snoozedUntil?: string; category?: string; categoryByPerson?: boolean; followers?: Record<string, string> };
+
+/** A comment's reply fields when it replies to nothing. */
+const noReply = { reply_to: null, parent: null, parent_deleted: false } satisfies Pick<MailComment, "reply_to" | "parent" | "parent_deleted">;
+
 type State = { accounts: Account[]; folders: MailFolder[]; threads: Map<string, ThreadMeta>; messages: MailMessage[]; prefs: Record<string, SidebarPrefs> };
 
 const states = new Map<string, State>();
@@ -347,7 +356,7 @@ function seedState(ws: WsData): State {
       const attachments: MailAttachment[] =
         story.attach && !fromUs && k === 0
           ? [
-              { id: "0", filename: "document.pdf", content_type: "application/pdf", size: 240_118, inline: false, content_id: "", url: "data:text/plain;charset=utf-8,Mock%20PDF" },
+              { id: "0", filename: "document.pdf", content_type: "application/pdf", size: 240_118, inline: false, content_id: "", url: samplePdf(story.subject, ["Attached to the email from " + person.email + "."]) },
               { id: "1", filename: "photo.png", content_type: "image/png", size: 88_210, inline: false, content_id: "", url: fileSvg(story.subject) },
             ]
           : [];
@@ -385,7 +394,9 @@ function seedState(ws: WsData): State {
   const salesThreads = [...threads.values()].filter((t) => t.account_id === sales.id);
   if (salesThreads[1]) {
     salesThreads[1].assignees = [me];
-    salesThreads[1].comments.push({ id: uuid(), thread_id: salesThreads[1].id, author: userRef(other), body_html: `<p>Can you take this one? They asked about the annual discount.</p>`, mentions: [me], created_at: new Date(now - 2 * HOUR).toISOString(), updated_at: new Date(now - 2 * HOUR).toISOString() });
+    salesThreads[1].comments.push({ id: uuid(), thread_id: salesThreads[1].id, author: userRef(other), body_html: `<p>Can you take this one? They asked about the annual discount.</p>`, mentions: [me], ...noReply, created_at: new Date(now - 2 * HOUR).toISOString(), updated_at: new Date(now - 2 * HOUR).toISOString() });
+    // The mention put it in your Mentions.
+    salesThreads[1].followers = { [me]: new Date(now - 2 * HOUR).toISOString() };
   }
   const workThreads = [...threads.values()].filter((t) => t.account_id === work.id);
   if (workThreads[2]) workThreads[2].shares = { everyone: false, team_ids: [], user_ids: [other] };
@@ -527,6 +538,53 @@ function seedState(ws: WsData): State {
     });
   }
 
+  // A refund an AI drafting key looked at and handed back, with a note for the team on why (contracts/collab.md "AI notes").
+  {
+    const tid = uuid();
+    const subject = "Refund for our annual plan";
+    const from = { name: "Tomas Berg", email: "tomas@lindqvist.se" };
+    const text = "Hello,\n\nWe moved to another tool last month and would like a refund for the rest of our annual plan. We paid for the year in September.\n\nRegards,\nTomas";
+    const at = (ago: number) => new Date(now - ago).toISOString();
+    const key = "Support drafter";
+    threads.set(tid, {
+      id: tid,
+      account_id: work.id,
+      subject,
+      shares: emptyAudience(),
+      assignees: [],
+      comments: [
+        {
+          id: uuid(), thread_id: tid, author: userRef(other), mentions: [], ...noReply, created_at: at(33 * MIN), updated_at: at(33 * MIN), ai_note_by: key,
+          body_html: "<p>Paid more than 30 days ago, past the refund window. A partial refund is a person's call, so I left it without a draft.</p>",
+        },
+      ],
+      aiSkips: [{ client: key, reason: "Refund outside the 30-day window", at: at(33 * MIN) }],
+    });
+    messages.push({
+      id: uuid(),
+      thread_id: tid,
+      account_id: work.id,
+      message_id: `${uuid()}@lindqvist.se`,
+      from,
+      to: [{ name: work.display_name, email: work.email }],
+      cc: [],
+      bcc: [],
+      reply_to: [],
+      subject,
+      snippet: text.replace(/\s+/g, " ").slice(0, 140),
+      body_html: `<p>${escapeHtml(text).replace(/\n\n/g, "</p><p>").replace(/\n/g, "<br>")}</p>`,
+      body_text: text,
+      sent_at: at(41 * MIN),
+      unread: true,
+      starred: false,
+      draft: false,
+      folder_ids: [roleId(work.id, "inbox")],
+      attachments: [],
+      sent_by: null,
+      outgoing: false,
+    });
+  }
+
   // A customer writing to one of the Gmail account's send-as addresses (support@): a reply goes from it.
   {
     const tid = uuid();
@@ -566,7 +624,7 @@ function seedState(ws: WsData): State {
     const from = { name: "Webdrop", email: "newsletter@webdrop.dev" };
     const text = "New web apps this week. Featuring Base44, Plane, and Quo.";
     const at = (ago: number) => new Date(now - ago).toISOString();
-    const comment = (author: string, body: string, ago: number): MailComment => ({ id: uuid(), thread_id: tid, author: userRef(author), body_html: `<p>${body}</p>`, mentions: [], created_at: at(ago), updated_at: at(ago) });
+    const comment = (author: string, body: string, ago: number): MailComment => ({ id: uuid(), thread_id: tid, author: userRef(author), body_html: `<p>${body}</p>`, mentions: [], ...noReply, created_at: at(ago), updated_at: at(ago) });
     threads.set(tid, {
       id: tid,
       account_id: sales.id,
@@ -663,11 +721,13 @@ function state(ws: WsData): State {
 }
 
 function status(ws: WsData): CollabStatus {
-  // ?mock_collab=off|plan turns it off everywhere; a workspace seeded without it (Pressroom) has it off.
-  const p = new URLSearchParams(location.search).get("mock_collab") ?? ws.collabOff ?? null;
+  // ?mock_collab=off|plan turns it off everywhere; a workspace whose plan lacks it (Free, as
+  // Pressroom is) has it off for the plan.
+  const byPlan = ws.billing.billing_enabled && !ws.billing.collab_enabled ? "plan" : null;
+  const p = new URLSearchParams(location.search).get("mock_collab") ?? ws.collabOff ?? byPlan;
   const workspaceOff = ws.workspace.settings.mail_enabled === false;
   const off = p === "off" || p === "plan" || p === "disabled" || workspaceOff;
-  return { enabled: !off, reason: workspaceOff && !p ? "workspace_disabled" : off ? (p === "plan" ? "plan" : "disabled") : null, providers: { google: true, microsoft: true, imap: true }, accounts: off ? 0 : visibleAccounts(ws).length, storage: storage() };
+  return { enabled: !off, reason: workspaceOff && !p ? "workspace_disabled" : off ? (p === "plan" ? "plan" : "disabled") : null, providers: { google: true, microsoft: true, imap: true }, google_client_id: "000000000000-opendesk-collab.apps.googleusercontent.com", accounts: off ? 0 : visibleAccounts(ws).length, storage: storage() };
 }
 
 /**
@@ -754,7 +814,7 @@ export function collabCountsFor(ws: WsData) {
 }
 
 function requireCollab(ws: WsData) {
-  if (!status(ws).enabled) throw new HttpError(402, "collab_required", "Collab is not on this workspace's plan.");
+  if (!status(ws).enabled) throw new HttpError(402, "collab_required", "Collab is on the Pro and Premium plans. Upgrade to use it.");
 }
 
 const teamsOf = (ws: WsData, uid: string) => ws.teams.filter((t) => t.member_ids?.includes(uid)).map((t) => t.id);
@@ -767,6 +827,9 @@ function seesAccount(ws: WsData, a: Account, uid: string) {
   if (a.ownerId === uid) return true;
   return a.visibility === "shared" && inAudience(ws, a.shared_with, uid);
 }
+
+/** Whether I see this Collab account: a reply draft keeps it as its address only then. */
+export const canSeeAccount = (ws: WsData, id: string) => visibleAccounts(ws).some((a) => a.id === id);
 
 function visibleAccounts(ws: WsData): Account[] {
   const s = state(ws);
@@ -946,6 +1009,11 @@ function detailOut(ws: WsData, t: ThreadMeta): MailThreadDetail {
     comments: t.comments,
     shares: t.shares,
     can_act: canActRole(ws, db.meId),
+    // A skip shows until the conversation's next message (contracts/collab.md "AI notes").
+    ai_skips: (t.aiSkips ?? []).filter((x) => !msgsOf(s, t.id).some((m) => !m.draft && m.sent_at > x.at)),
+    // The demo keeps no AI draft records once a draft is gone.
+    unused_ai_drafts: [],
+    following: !!t.followers?.[db.meId],
   };
 }
 
@@ -953,6 +1021,16 @@ const roleIdOf = (s: State, accountId: string, role: MailFolderRole) => s.folder
 function inRole(s: State, t: MailThread, role: MailFolderRole) {
   const id = roleIdOf(s, t.account_id, role);
   return !!id && t.folder_ids.includes(id);
+}
+function inHandlingQueue(s: State, t: MailThread) {
+  return (inRole(s, t, "inbox") || inRole(s, t, "sent")) && !inRole(s, t, "trash") && !inRole(s, t, "spam") &&
+    s.accounts.some((a) => a.id === t.account_id && a.visibility === "shared" && a.handling_enabled);
+}
+function sendSnoozeTime(a: Account, until: string | null) {
+  if (!until) return;
+  if (a.visibility !== "shared" || !a.handling_enabled) throw invalid("Send and snooze needs a shared account with Handling on.");
+  if (!(Date.parse(until) > Date.now())) throw invalid("Choose a snooze time in the future.");
+  return until;
 }
 function unreadInbox(ws: WsData, accountId: string) {
   const s = state(ws);
@@ -977,7 +1055,7 @@ function listThreads(ws: WsData, ctx: Ctx) {
   else {
     if (accountId) rows = rows.filter((t) => t.account_id === accountId);
     // A person's conversations (with) include those shared with you on their own.
-    else if (box !== "shared" && box !== "assigned" && box !== "needs_action" && box !== "snoozed" && !ctx.query.get("with")) rows = rows.filter((t) => seeAcc.has(t.account_id));
+    else if (box !== "shared" && box !== "assigned" && box !== "mentions" && box !== "needs_action" && box !== "snoozed" && !ctx.query.get("with")) rows = rows.filter((t) => seeAcc.has(t.account_id));
     rows = rows.filter((t) => {
       const junk = inRole(s, t, "trash") || inRole(s, t, "spam");
       switch (box) {
@@ -999,10 +1077,12 @@ function listThreads(ws: WsData, ctx: Ctx) {
           return t.shared || (s.accounts.find((a) => a.id === t.account_id)?.ownerId !== me && !junk && !!s.accounts.find((a) => a.id === t.account_id && a.visibility === "shared"));
         case "assigned":
           return t.assignees.some((x) => x.id === me);
+        case "mentions":
+          return !!s.threads.get(t.id)?.followers?.[me] && !junk;
         case "needs_action":
-          return t.needs_action && s.accounts.some((a) => a.id === t.account_id && a.visibility === "shared" && a.handling_enabled) && inRole(s, t, "inbox");
+          return t.needs_action && inHandlingQueue(s, t);
         case "snoozed":
-          return !!t.snoozed_until && s.accounts.some((a) => a.id === t.account_id && a.visibility === "shared" && a.handling_enabled) && inRole(s, t, "inbox");
+          return !!t.snoozed_until && inHandlingQueue(s, t);
         case "ai_review":
           // The demo has no AI client drafting, so nothing waits for review.
           return false;
@@ -1029,7 +1109,12 @@ function listThreads(ws: WsData, ctx: Ctx) {
         t.participants.some((p) => p.email.toLowerCase().includes(q) || p.name.toLowerCase().includes(q)) ||
         msgsOf(s, t.id).some((m) => m.body_text.toLowerCase().includes(q)),
     );
-  rows.sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
+  // Mentions: newest activity first, a comment or a follow as well as mail.
+  const key = (t: MailThread) => {
+    const at = !folderId && box === "mentions" ? s.threads.get(t.id)?.followers?.[me] : undefined;
+    return at && at > t.last_message_at ? at : t.last_message_at;
+  };
+  rows.sort((a, b) => key(b).localeCompare(key(a)));
   const limit = Math.min(Math.max(Number(ctx.query.get("limit") ?? 50) || 50, 1), 100);
   const offset = Number(ctx.query.get("cursor") ?? 0) || 0;
   return { data: rows.slice(offset, offset + limit), next_cursor: offset + limit < rows.length ? String(offset + limit) : null };
@@ -1114,9 +1199,10 @@ function counts(ws: WsData) {
       unread: mine.filter((t) => t.unread && !inRole(s, t, "trash") && !inRole(s, t, "spam")).length,
       shared: all.filter((t) => t.shared && inRole(s, t, "inbox")).length,
       assigned: assignedOpen.length,
+      mentions: all.filter((t) => !!s.threads.get(t.id)?.followers?.[me] && !inRole(s, t, "trash") && !inRole(s, t, "spam")).length,
       drafts: mine.filter((t) => inRole(s, t, "drafts")).length,
-      needs_action: mine.filter((t) => t.needs_action && s.accounts.some((a) => a.id === t.account_id && a.visibility === "shared" && a.handling_enabled) && inRole(s, t, "inbox")).length,
-      snoozed: mine.filter((t) => !!t.snoozed_until && s.accounts.some((a) => a.id === t.account_id && a.visibility === "shared" && a.handling_enabled) && inRole(s, t, "inbox")).length,
+      needs_action: mine.filter((t) => t.needs_action && inHandlingQueue(s, t)).length,
+      snoozed: mine.filter((t) => !!t.snoozed_until && inHandlingQueue(s, t)).length,
       ai_review: 0,
       spam: spamUnread.length,
     },
@@ -1152,6 +1238,21 @@ function emit(ws: WsData, type: "collab.changed" | "collab.accounts", data: Reco
 
 function changed(ws: WsData, accountId: string | null, threadIds: string[], folders = true) {
   emit(ws, "collab.changed", { account_id: accountId, thread_ids: threadIds, folders }, audienceOf(ws, accountId, threadIds));
+}
+
+/**
+ * Who a new comment by `author` answers (contracts/collab.md "Mentions"): each other commenter
+ * since whose latest comment only `author` has commented.
+ */
+export function answeredBy(comments: MailComment[], author: string): string[] {
+  const out: string[] = [];
+  for (let i = comments.length - 1; i >= 0; i--) {
+    const by = comments[i].author?.id;
+    if (by === author) continue;
+    if (by && !out.includes(by)) out.push(by);
+    break;
+  }
+  return out;
 }
 
 function threadOr404(ws: WsData, id: string): ThreadMeta {
@@ -1846,6 +1947,24 @@ export function registerCollab() {
     return messageDetails(m, a.provider, m.sent_by !== null || m.from.email === a.email);
   });
 
+  // Show original: the message's source, as a view and as an .eml file.
+  const sourceOf = (ctx: Ctx) => {
+    requireCollab(ctx.ws);
+    const m = state(ctx.ws).messages.find((x) => x.id === ctx.params.id);
+    if (!m) throw notFound("Message");
+    threadOr404(ctx.ws, m.thread_id);
+    const addr = (x: MailAddress) => (x.name ? `${x.name} <${x.email}>` : x.email);
+    return { m, raw: rawMessage({ from: addr(m.from), to: m.to.map(addr).join(", "), subject: m.subject, date: m.sent_at, messageId: m.message_id, text: m.body_text || m.snippet }) };
+  };
+  get("/v1/collab/messages/:id/source", (ctx) => {
+    const { raw } = sourceOf(ctx);
+    return { source: raw, size_bytes: raw.length, truncated: false };
+  });
+  get("/v1/collab/messages/:id/source.eml", (ctx) => {
+    const { m, raw } = sourceOf(ctx);
+    return sourceFile(raw, m.subject);
+  });
+
   post("/v1/collab/threads/actions", (ctx) => {
     requireCollab(ctx.ws);
     requireAct(ctx.ws);
@@ -1919,15 +2038,45 @@ export function registerCollab() {
     if (!html.trim() || html.length > 20000) throw invalid("body_html must be 1 to 20000 characters");
     const mentions = (strArr(ctx.body.mentions) ?? []).filter((id) => ctx.ws.members.some((m) => m.user_id === id));
     const at = nowIso();
-    const c: MailComment = { id: uuid(), thread_id: t.id, author: userRef(db.meId), body_html: html, mentions, created_at: at, updated_at: at };
+    // A reply answers a comment of this conversation, and its author (contracts/collab.md "Replies").
+    const replyTo = typeof ctx.body.reply_to === "string" ? ctx.body.reply_to : null;
+    const parent = replyTo ? t.comments.find((x) => x.id === replyTo) : undefined;
+    if (replyTo && !parent) throw invalid("The comment you reply to is not in this conversation.");
+    const reply = parent ? { reply_to: parent.id, parent: { author: parent.author, excerpt: firstLine(parent.body_html), ai_note_by: parent.ai_note_by ?? null }, parent_deleted: false } : noReply;
+    const c: MailComment = { id: uuid(), thread_id: t.id, author: userRef(db.meId), body_html: html, mentions, ...reply, created_at: at, updated_at: at };
+    // Who it answers: the author of the comment it replies to, or else those who commented and since
+    // whose latest comment only you have (before it is added).
+    const parentAuthor = parent?.author?.id;
+    const answered = parent ? (parentAuthor && parentAuthor !== db.meId ? [parentAuthor] : []) : answeredBy(t.comments, db.meId);
     t.comments.push(c);
     for (const uid of mentions) {
       if (!seesThread(ctx.ws, t, uid)) t.shares = { ...t.shares, user_ids: [...new Set([...t.shares.user_ids, uid])] };
       if (uid !== db.meId) notifyUser(ctx.ws, uid, "collab_mention", { thread_id: t.id, comment_id: c.id, subject: t.subject });
     }
+    if (parent && parentAuthor && parentAuthor !== db.meId && !mentions.includes(parentAuthor) && seesThread(ctx.ws, t, parentAuthor))
+      notifyUser(ctx.ws, parentAuthor, "collab_mention", { thread_id: t.id, comment_id: c.id, reply_to: parent.id, subject: t.subject });
+    // Every follower sees new activity; the people it mentions or answers follow it.
+    const followers = { ...t.followers };
+    for (const uid of Object.keys(followers)) followers[uid] = at;
+    for (const uid of [...mentions, ...answered]) if (uid !== db.meId && seesThread(ctx.ws, t, uid)) followers[uid] = at;
+    t.followers = followers;
     changed(ctx.ws, t.account_id, [t.id], false);
     return respond(201, c);
   });
+
+  // In or out of your Mentions box: yours alone (contracts/collab.md "Mentions").
+  const setFollow = (ctx: Ctx, on: boolean) => {
+    requireCollab(ctx.ws);
+    const t = threadOr404(ctx.ws, ctx.params.id);
+    const followers = { ...t.followers };
+    if (on) followers[db.meId] = nowIso();
+    else delete followers[db.meId];
+    t.followers = followers;
+    emit(ctx.ws, "collab.changed", { account_id: t.account_id, thread_ids: [t.id], folders: true }, [db.meId]);
+    return respond(204);
+  };
+  put("/v1/collab/threads/:id/follow", (ctx) => setFollow(ctx, true));
+  del("/v1/collab/threads/:id/follow", (ctx) => setFollow(ctx, false));
 
   patch("/v1/collab/comments/:id", (ctx) => {
     requireCollab(ctx.ws);
@@ -1951,7 +2100,7 @@ export function registerCollab() {
       if (!c) continue;
       threadOr404(ctx.ws, t.id);
       if (c.author?.id !== db.meId && !isAdmin(ctx.ws, db.meId)) throw new HttpError(403, "forbidden", "Only its author or an admin can delete a comment.");
-      t.comments = t.comments.filter((x) => x.id !== c.id);
+      t.comments = t.comments.filter((x) => x.id !== c.id).map((x) => (x.reply_to === c.id ? { ...x, reply_to: null, parent: null, parent_deleted: true } : x));
       changed(ctx.ws, t.account_id, [t.id], false);
       return respond(204);
     }
@@ -1964,6 +2113,7 @@ export function registerCollab() {
     const s = state(ctx.ws);
     const b = ctx.body;
     const a = accountOr404(ctx.ws, String(b.account_id ?? ""));
+    const snoozeUntil = sendSnoozeTime(a, ctx.query.get("snooze_until"));
     const mode = String(b.mode ?? "new");
     const to = strArr(b.to) ?? [];
     const cc = strArr(b.cc) ?? [];
@@ -2012,6 +2162,8 @@ export function registerCollab() {
       outgoing: true,
     };
     s.messages.push(m);
+    thread.needsAction = false;
+    if (snoozeUntil) thread.snoozedUntil = snoozeUntil;
     changed(ctx.ws, a.id, [thread.id], true);
     return respond(201, m);
   });
@@ -2130,12 +2282,16 @@ export function registerCollab() {
     const s = state(ctx.ws);
     const m = draftOr404(ctx.ws, ctx.params.id);
     const a = s.accounts.find((x) => x.id === m.account_id)!;
+    const snoozeUntil = sendSnoozeTime(a, ctx.query.get("snooze_until"));
     if (isRecord(ctx.body) && Object.keys(ctx.body).length) writeDraft(ctx.ws, m, ctx.body, a);
     const all = [...m.to, ...m.cc, ...m.bcc];
     if (!all.length) throw invalid("Add a recipient.");
     if (all.some((x) => x.email.endsWith("@bounce.test"))) throw new HttpError(502, "send_failed", "The provider refused the message: 550 5.1.1 mailbox unavailable");
     const sentId = roleIdOf(s, a.id, "sent");
     Object.assign(m, { draft: false, draft_id: null, folder_ids: sentId ? [sentId] : [], sent_at: nowIso(), outgoing: true, sent_by: a.visibility === "shared" ? userRef(db.meId) : null });
+    const thread = s.threads.get(m.thread_id)!;
+    thread.needsAction = false;
+    if (snoozeUntil) thread.snoozedUntil = snoozeUntil;
     changed(ctx.ws, a.id, [m.thread_id], true);
     return m;
   });
