@@ -46,7 +46,7 @@ import { dayLabel } from "@/lib/format";
 import { compose } from "@/lib/collab/compose";
 import { addressNumbers } from "@/lib/collab/badges";
 import { accountCategories, categoryTabs, movableToCategory, PRIMARY, ruleSender } from "@/lib/collab/categories";
-import { assignChanges, useAllFolders, useAssignThreads, useCanAct, useMailAccounts, useSelectEvery, useSidebarPrefs, useThreadAction } from "@/lib/collab/hooks";
+import { assignChanges, useAllFolders, useAssignThreads, useCanAct, useMailAccounts, useSaveSidebarPrefs, useSelectEvery, useSidebarPrefs, useThreadAction } from "@/lib/collab/hooks";
 import { type ComposeMode } from "@/lib/collab/recipients";
 import { identitiesOf, ownEmails as ownEmailsOf } from "@/lib/collab/identities";
 import { useSyncNow } from "@/lib/collab/syncNow";
@@ -116,17 +116,6 @@ function BulkButton({ label, shortcut, onClick, children }: { label: string; sho
   );
 }
 
-// The list beside an open conversation (GH#576): shown unless hidden, kept per browser.
-const LIST_KEY = "od-mail-list";
-
-function readList() {
-  try {
-    return localStorage.getItem(LIST_KEY) !== "0";
-  } catch {
-    return true;
-  }
-}
-
 function usePhone() {
   return useSyncExternalStore(
     (cb) => {
@@ -152,6 +141,7 @@ export default function MailPage() {
   const { data: counts } = useQuery(q.mailCounts());
   const { data: workspace } = useQuery(q.workspace());
   const prefs = useSidebarPrefs();
+  const savePrefs = useSaveSidebarPrefs();
   const folderMap = useAllFolders(accounts);
   const action = useThreadAction();
   const confirm = useConfirm();
@@ -244,19 +234,9 @@ export default function MailPage() {
   const open = useCallback((x: MailThread | undefined) => x && go(x.id), [go]);
   const close = useCallback(() => go(undefined), [go]);
   // Hiding the list gives an open conversation the full width; it comes back when the conversation closes.
-  const [listOpen, setListOpen] = useState(readList);
-  const toggleList = useCallback(
-    () =>
-      setListOpen((v) => {
-        try {
-          localStorage.setItem(LIST_KEY, v ? "0" : "1");
-        } catch {
-          /* storage unavailable */
-        }
-        return !v;
-      }),
-    [],
-  );
+  // The member's choice (SidebarPrefs.mail_list, also in Settings → Profile), so it follows them to every browser.
+  const listOpen = prefs.mail_list !== "hidden";
+  const toggleList = () => savePrefs.mutate({ ...prefs, mail_list: listOpen ? "hidden" : "beside" });
 
   const setQuery = (v: string) => {
     const next: MailSearch = { ...search, q: v.trim() || undefined };
