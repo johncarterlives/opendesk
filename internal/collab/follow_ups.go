@@ -84,6 +84,8 @@ type ThreadFollowUp struct {
 	DueAt time.Time       `json:"due_at"`
 	By    *domain.UserRef `json:"by"`
 	Mine  bool            `json:"mine"`
+	// BodyHTML is the text it sends (sanitized when the member saved it), so the conversation can show it.
+	BodyHTML string `json:"body_html"`
 }
 
 // followUpPlan is a follow-up a send asks for, with the texts copied from the settings.
@@ -580,9 +582,9 @@ func followUpBody(text, sig string, orig *messageRow, loc *time.Location) string
 func threadFollowUp(ctx context.Context, q db.Querier, p *auth.Principal, threadID uuid.UUID) (*ThreadFollowUp, error) {
 	var out ThreadFollowUp
 	var user uuid.UUID
-	err := q.QueryRow(ctx, `SELECT id, step, due_at, user_id FROM collab_follow_ups
+	err := q.QueryRow(ctx, `SELECT id, step, due_at, user_id, body_html FROM collab_follow_ups
 		WHERE workspace_id = $1 AND thread_id = $2 AND status IN ('scheduled', 'sending') ORDER BY due_at, id LIMIT 1`,
-		p.WorkspaceID, threadID).Scan(&out.ID, &out.Step, &out.DueAt, &user)
+		p.WorkspaceID, threadID).Scan(&out.ID, &out.Step, &out.DueAt, &user, &out.BodyHTML)
 	if db.IsNotFound(err) {
 		return nil, nil
 	}

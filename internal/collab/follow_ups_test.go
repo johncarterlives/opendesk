@@ -131,7 +131,8 @@ func TestAPIFollowUps(t *testing.T) {
 	}
 	var detail MailThreadDetail
 	if st := doJSON(t, "GET", srv.URL+"/v1/collab/threads/"+tid.String(), nil, &detail); st != 200 || detail.FollowUp == nil ||
-		!detail.FollowUp.Mine || detail.FollowUp.ID != list[0].ID || detail.FollowUp.By == nil {
+		!detail.FollowUp.Mine || detail.FollowUp.ID != list[0].ID || detail.FollowUp.By == nil ||
+		!strings.Contains(detail.FollowUp.BodyHTML, "Just checking in") || strings.Contains(detail.FollowUp.BodyHTML, "script") {
 		t.Fatalf("thread follow-up: %d %+v", st, detail.FollowUp)
 	}
 

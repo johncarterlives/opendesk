@@ -382,8 +382,9 @@ Snooze it works on any account the member can send from, private or shared.
   A permanent provider or access failure ends it `failed` with a readable `reason`; others retry.
 - Statuses: `scheduled`, `sending`, `sent`, `replied`, `stopped`, `cancelled`, `failed`. Deleting the
   message it follows, its conversation or account drops it.
-- `MailThreadDetail.follow_up` is the conversation's next follow-up (`{id, step, due_at, by, mine}`,
-  null for none), whoever scheduled it. Whoever can act on the conversation may cancel it, as
+- `MailThreadDetail.follow_up` is the conversation's next follow-up (`{id, step, due_at, by, mine,
+  body_html}`, null for none), whoever scheduled it; `body_html` is the text it sends, so everyone in the
+  conversation can read what will go out. Whoever can act on the conversation may cancel it, as
   answering would stop it. Follow-ups stay in opendesk: nothing is scheduled at the provider.
 
 ### Spam beside Needs action
@@ -1154,7 +1155,7 @@ interface MailThreadDetail {
   ai_skips: { client: string; reason: string; at: string }[]  // AI keys that skipped it since its last message, newest first ("AI notes")
   unused_ai_drafts: (AIDraftRef & { outcome_at: string })[]  // AI drafts discarded, replaced or abandoned and gone, oldest first ("AI draft outcomes")
   following: boolean           // the caller follows it: it is in their Mentions ("Mentions")
-  follow_up: { id: string; step: number; due_at: string; by: UserRef | null; mine: boolean } | null  // its next follow-up ("Follow-ups")
+  follow_up: { id: string; step: number; due_at: string; by: UserRef | null; mine: boolean; body_html: string } | null  // its next follow-up ("Follow-ups")
 }
 
 interface CollabStatus {

@@ -3703,6 +3703,8 @@ export type MailThreadFollowUp = {
   due_at: string;
   by: UserRef | null;
   mine: boolean;
+  /** The text it sends. */
+  body_html: string;
 };
 
 /** Your follow-up texts (contracts/collab.md "Follow-ups"). */

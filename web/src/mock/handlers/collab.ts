@@ -58,7 +58,7 @@ type ThreadMeta = { id: string; account_id: string; subject: string; shares: Mai
 const noReply = { reply_to: null, parent: null, parent_deleted: false } satisfies Pick<MailComment, "reply_to" | "parent" | "parent_deleted">;
 
 /** A follow-up (contracts/collab.md "Follow-ups"): the demo schedules them but sends none. */
-type FollowUpMeta = MailFollowUp & { userId: string; afterId: string };
+type FollowUpMeta = MailFollowUp & { userId: string; afterId: string; bodyHtml: string };
 
 type State = {
   accounts: Account[];
@@ -1050,7 +1050,7 @@ function settleFollowUps(ws: WsData, threadId: string) {
 function threadFollowUp(ws: WsData, threadId: string): MailThreadDetail["follow_up"] {
   settleFollowUps(ws, threadId);
   const f = state(ws).followUps.filter((x) => x.thread_id === threadId && x.status === "scheduled").sort((a, b) => a.due_at.localeCompare(b.due_at))[0];
-  return f ? { id: f.id, step: f.step, due_at: f.due_at, by: userRef(f.userId), mine: f.userId === db.meId } : null;
+  return f ? { id: f.id, step: f.step, due_at: f.due_at, by: userRef(f.userId), mine: f.userId === db.meId, body_html: f.bodyHtml } : null;
 }
 
 /** When a follow-up `hours` after now is due; with skipWeekends, Saturday and Sunday move to Monday. */
@@ -1089,6 +1089,7 @@ function scheduleFollowUp(ws: WsData, m: MailMessage, hours: number) {
     ended_at: null,
     userId: db.meId,
     afterId: m.id,
+    bodyHtml: p.first_html,
   });
 }
 

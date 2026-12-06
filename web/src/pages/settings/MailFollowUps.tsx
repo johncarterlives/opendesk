@@ -7,8 +7,10 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Row, Section, SettingsPage } from "@/components/layout";
-import { followUpDelayLabel } from "@/components/collab/FollowUps";
+import { followUpDelayLabel, followUpWhen, suggestedFollowUp } from "@/components/collab/FollowUps";
 import { RichEditor } from "@/components/editor/RichEditor";
+import { SaveBar } from "@/components/settings/SaveBar";
+import { UnsavedGuard } from "@/components/settings2/UnsavedGuard";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty";
 import { Select } from "@/components/ui/select";
@@ -19,7 +21,7 @@ import { api } from "@/lib/api/endpoints";
 import type { MailFollowUp, MailFollowUpSettings, MailFollowUpSettingsBody, MailFollowUpStatus } from "@/lib/api/types";
 import { isBlankHtml } from "@/lib/collab/html";
 import { cn } from "@/lib/cn";
-import { fullDate, weekdayClock } from "@/lib/format";
+import { fullDate, messageTime } from "@/lib/format";
 import { q, qk } from "@/lib/queries";
 import { tone, type Tone } from "@/lib/tones";
 
@@ -47,10 +49,8 @@ export default function MailFollowUps() {
           <Skeleton className="h-28 rounded-lg" />
         </div>
       ) : (
-        <>
-          <Texts settings={data} />
-          <List />
-        </>
+        // The texts' save bar stays at the bottom of the page, under the list.
+        <Texts settings={data} />
       )}
     </SettingsPage>
   );
@@ -68,6 +68,7 @@ function Texts({ settings }: { settings: MailFollowUpSettings }) {
   const [form, setForm] = useState(initial);
   const [base, setBase] = useState(initial);
   const set = (patch: Partial<MailFollowUpSettingsBody>) => setForm((f) => ({ ...f, ...patch }));
+  const fillSuggestion = () => set({ first_html: suggestedFollowUp(t) });
   const blank = (v: string) => !v || isBlankHtml(v);
   const firstBlank = blank(form.first_html);
   const secondBlank = blank(form.second_html);
@@ -88,53 +89,61 @@ function Texts({ settings }: { settings: MailFollowUpSettings }) {
   if (!SECOND_AFTER.includes(form.second_after_hours as (typeof SECOND_AFTER)[number]))
     delayOptions.push({ value: String(form.second_after_hours), label: t("followUps.after", { delay: followUpDelayLabel(form.second_after_hours, t) }) });
   return (
-    <Section
-      title={t("followUps.texts")}
-      description={t("followUps.textsHint")}
-      actions={
-        <Button size="sm" variant="primary" disabled={!dirty || (firstBlank && !secondBlank)} loading={save.isPending} onClick={() => save.mutate()}>
-          {t("followUps.save")}
-        </Button>
-      }
-    >
-      <Row label={t("followUps.first")} description={t("followUps.firstHint")} stack>
-        <RichEditor
-          value={form.first_html}
-          onChange={(first_html) => set({ first_html })}
-          placeholder={t("followUps.firstPlaceholder")}
-          ariaLabel={t("followUps.first")}
-          toolbar="compact"
-          className="rounded-md border border-line"
-          contentClassName="min-h-[88px] text-[13px]"
-        />
-      </Row>
-      <Row label={t("followUps.second")} description={t("followUps.secondHint")} stack>
-        <RichEditor
-          value={form.second_html}
-          onChange={(second_html) => set({ second_html })}
-          placeholder={t("followUps.secondPlaceholder")}
-          ariaLabel={t("followUps.second")}
-          toolbar="compact"
-          className="rounded-md border border-line"
-          contentClassName="min-h-[72px] text-[13px]"
-        />
-        {firstBlank && !secondBlank && <p className="text-[11.5px] text-tone-red">{t("followUps.firstFirst")}</p>}
-      </Row>
-      <Row label={t("followUps.secondAfter")} description={t("followUps.secondAfterHint")}>
-        <Select
-          size="sm"
-          value={String(form.second_after_hours)}
-          onChange={(v) => set({ second_after_hours: Number(v) })}
-          options={delayOptions}
-          disabled={secondBlank}
-          aria-label={t("followUps.secondAfter")}
-          className="w-[180px]"
-        />
-      </Row>
-      <Row label={t("followUps.skipWeekends")} description={t("followUps.skipWeekendsHint")}>
-        <Switch checked={form.skip_weekends} onCheckedChange={(skip_weekends) => set({ skip_weekends })} aria-label={t("followUps.skipWeekends")} />
-      </Row>
-    </Section>
+    <>
+      <Section title={t("followUps.texts")} description={t("followUps.textsHint")}>
+        <UnsavedGuard when={dirty && !save.isPending} />
+        <Row label={t("followUps.first")} description={t("followUps.firstHint")} stack>
+          <RichEditor
+            value={form.first_html}
+            onChange={(first_html) => set({ first_html })}
+            placeholder={t("followUps.firstPlaceholder")}
+            ariaLabel={t("followUps.first")}
+            toolbar="compact"
+            className="rounded-md border border-line"
+            contentClassName="min-h-[88px] text-[13px]"
+          />
+          {firstBlank && (
+            <Button size="sm" variant="ghost" className="self-start" onClick={fillSuggestion}>
+              {t("followUps.useSuggestion")}
+            </Button>
+          )}
+        </Row>
+        <Row label={t("followUps.second")} description={t("followUps.secondHint")} stack>
+          <RichEditor
+            value={form.second_html}
+            onChange={(second_html) => set({ second_html })}
+            placeholder={t("followUps.secondPlaceholder")}
+            ariaLabel={t("followUps.second")}
+            toolbar="compact"
+            className="rounded-md border border-line"
+            contentClassName="min-h-[72px] text-[13px]"
+          />
+          {firstBlank && !secondBlank && <p className="text-[11.5px] text-tone-red">{t("followUps.firstFirst")}</p>}
+        </Row>
+        <Row label={t("followUps.secondAfter")} description={t("followUps.secondAfterHint")}>
+          <Select
+            size="sm"
+            value={String(form.second_after_hours)}
+            onChange={(v) => set({ second_after_hours: Number(v) })}
+            options={delayOptions}
+            disabled={secondBlank}
+            aria-label={t("followUps.secondAfter")}
+            className="w-[180px]"
+          />
+        </Row>
+        <Row label={t("followUps.skipWeekends")} description={t("followUps.skipWeekendsHint")}>
+          <Switch checked={form.skip_weekends} onCheckedChange={(skip_weekends) => set({ skip_weekends })} aria-label={t("followUps.skipWeekends")} />
+        </Row>
+      </Section>
+      <List />
+      <SaveBar
+        dirty={dirty}
+        saving={save.isPending}
+        disabled={firstBlank && !secondBlank}
+        onSave={() => save.mutate()}
+        onDiscard={() => setForm(base)}
+      />
+    </>
   );
 }
 
@@ -180,7 +189,7 @@ function List() {
                   </div>
                 </div>
                 <span title={fullDate(active ? f.due_at : f.ended_at)} className="mono shrink-0 text-[11px] text-fg-4">
-                  {weekdayClock(active ? f.due_at : (f.ended_at ?? f.due_at))}
+                  {active ? followUpWhen(f.due_at) : messageTime(f.ended_at ?? f.due_at)}
                 </span>
                 <span className={cn("shrink-0 rounded-sm px-1.5 py-0.5 text-[11px] font-medium", tone[STATUS_TONE[f.status]].soft, tone[STATUS_TONE[f.status]].text)}>
                   {t(`followUps.status.${f.status}`)}
