@@ -1,4 +1,4 @@
-// The times a ticket's snooze menu offers (settings.snooze_presets), worked out on the agent's
+// The times the snooze menu offers on tickets and in Mail (settings.snooze_presets), worked out on the agent's
 // own clock when the menu opens, like a date picked by hand in it.
 
 import type { TFunction } from "i18next";

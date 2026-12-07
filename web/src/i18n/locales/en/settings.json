@@ -468,7 +468,7 @@
     "undoOff": "Off",
     "undoSeconds": "{{n}}s",
     "snoozePresets": "Snooze options",
-    "snoozePresetsHint": "The times a ticket’s snooze menu offers, in this order, on each agent’s own clock. Agents can still pick any other day and time.",
+    "snoozePresetsHint": "The times the snooze menu offers on tickets and in Mail, in this order, on each agent’s own clock. Agents can still pick any other day and time.",
     "snoozeKind": "Kind of time",
     "snoozeKindHours": "In … hours",
     "snoozeKindDays": "In … days",

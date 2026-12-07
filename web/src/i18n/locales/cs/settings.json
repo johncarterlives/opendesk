@@ -489,7 +489,7 @@
     "undoOff": "Vypnuto",
     "undoSeconds": "{{n}} s",
     "snoozePresets": "Možnosti odložení",
-    "snoozePresetsHint": "Časy nabízené v nabídce odložení tiketu v tomto pořadí, podle místního času každého agenta. Agenti si mohou zvolit i jiný den a čas.",
+    "snoozePresetsHint": "Časy nabízené v nabídce odložení u tiketů a v Poště, v tomto pořadí, podle místního času každého agenta. Agenti si mohou zvolit i jiný den a čas.",
     "snoozeKind": "Typ času",
     "snoozeKindHours": "Za … hodin",
     "snoozeKindDays": "Za … dní",

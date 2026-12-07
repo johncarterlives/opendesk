@@ -1,4 +1,4 @@
-// The times a ticket's snooze menu offers (Settings → Workspace, settings.snooze_presets):
+// The times the snooze menu offers on tickets and in Mail (Settings → Workspace, settings.snooze_presets):
 // each "in N hours", "in N days at a time" or "next week at a time", in the menu's order.
 
 import { Plus, X } from "lucide-react";
