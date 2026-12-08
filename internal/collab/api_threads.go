@@ -39,8 +39,9 @@ const (
 	BoxMentions    = "mentions"
 	BoxNeedsAction = "needs_action"
 	BoxSnoozed     = "snoozed"
-	// BoxAIReview is "Ready for review": conversations in an inbox whose draft an AI client
-	// saved and no person has saved, sent or discarded since (contracts/collab.md "AI drafts").
+	// BoxAIReview is "Ready for review": conversations in an inbox or Sent, as for Needs action,
+	// whose draft an AI client saved and no person has saved, sent or discarded since
+	// (contracts/collab.md "AI drafts").
 	BoxAIReview = "ai_review"
 )
 
@@ -97,7 +98,9 @@ func boxSQL(box, u string) string {
 	case BoxSnoozed:
 		return `t.snoozed_until IS NOT NULL AND ` + handlingSQL + ` AND ` + workFolders
 	case BoxAIReview:
-		return aiDraftSQL + ` AND t.folder_ids && ` + inboxSQL
+		// The AI queue hands out Needs action conversations, those only in Sent included (an
+		// archived one we wrote last), so their drafts wait for review there too.
+		return aiDraftSQL + ` AND ` + workFolders
 	}
 	return `t.folder_ids && ` + inboxSQL
 }
@@ -162,7 +165,7 @@ type CollabBoxCounts struct {
 	Drafts      int `json:"drafts"`
 	NeedsAction int `json:"needs_action"`
 	Snoozed     int `json:"snoozed"`
-	AIReview    int `json:"ai_review" doc:"Conversations in an inbox with an AI draft waiting for a person (Ready for review)"`
+	AIReview    int `json:"ai_review" doc:"Conversations in an inbox or Sent with an AI draft waiting for a person (Ready for review)"`
 	Spam        int `json:"spam" doc:"Unread conversations in spam, which never reach Needs action or the AI queue"`
 }
 

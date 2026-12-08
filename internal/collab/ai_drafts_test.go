@@ -187,6 +187,44 @@ func TestAIClientDrafts(t *testing.T) {
 	}
 }
 
+// Ready for review takes the folders Needs action and the AI queue do: a conversation
+// archived out of the inbox that we wrote last stays in Sent, and its AI draft waits for
+// review there rather than only in Drafts.
+func TestAIClientDraftsReadyForReviewInSent(t *testing.T) {
+	w := newWorld(t)
+	g := newFakeGmail(t)
+	w.useGmail(g)
+	a := w.account(w.agent, ProviderGoogle, VisibilityPrivate, Audience{})
+	g.add("m1", "t1", []string{}, testMail{from: "Frank <frank@example.com>", to: a.Email, subject: "Quote?", msgID: "h1@example.com", body: "Price for 500?"})
+	g.add("m2", "t1", []string{"SENT"}, testMail{from: a.Email, to: "frank@example.com", subject: "Re: Quote?", msgID: "h2@acme.test",
+		inReplyTo: "h1@example.com", body: "About $2 each."})
+	if err := w.s.syncAccount(w.ctx, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	m1 := w.messageByRemote(a, "m1")
+	ai := w.api(w.key(w.agent, "Local drafter", auth.ScopeCollabDraft))
+	human := w.api(w.agent)
+	var d MailMessage
+	if st := doJSON(t, "POST", ai.URL+"/v1/collab/drafts", map[string]any{"account_id": a.ID, "mode": "reply", "message_id": m1.ID,
+		"to": []string{"frank@example.com"}, "subject": "", "body_html": "<p>Checking in.</p>"}, &d); st != 200 || d.DraftedByAI == nil {
+		t.Fatalf("draft: %d %+v", st, d)
+	}
+	var list struct {
+		Data []MailThread `json:"data"`
+	}
+	if st := doJSON(t, "GET", human.URL+"/v1/collab/threads?box=inbox", nil, &list); st != 200 || len(list.Data) != 0 {
+		t.Fatalf("the archived conversation is in the inbox: %d %+v", st, list)
+	}
+	if st := doJSON(t, "GET", human.URL+"/v1/collab/threads?box=ai_review", nil, &list); st != 200 || len(list.Data) != 1 ||
+		list.Data[0].ID != m1.ThreadID || list.Data[0].AIDraft == nil || list.Data[0].AIDraft.DraftID != d.ID {
+		t.Fatalf("ready for review: %d %+v", st, list)
+	}
+	var counts CollabCounts
+	if st := doJSON(t, "GET", human.URL+"/v1/collab/counts", nil, &counts); st != 200 || counts.Boxes.AIReview != 1 || counts.AIReview[a.ID] != 1 {
+		t.Fatalf("ready for review counts: %d %+v", st, counts)
+	}
+}
+
 // A person and an AI key saving one draft at the same moment: the changes run one at a
 // time, and the key's save is checked against the version it would replace, so it never
 // overwrites a person's save that reached the provider first (PR #180 review).

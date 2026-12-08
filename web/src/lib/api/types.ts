@@ -3822,7 +3822,7 @@ export type SidebarSection = { id: string; title: string; collapsed: boolean; ic
 export type SidebarBadge = "unread" | "total" | "count" | "awaiting" | "urgent" | "overdue" | "open" | "none";
 
 /**
- * ai_review: Ready for review, conversations in an inbox with an AI draft waiting for a person.
+ * ai_review: Ready for review, conversations in an inbox or Sent (as for needs_action) with an AI draft waiting for a person.
  * mentions: the conversations you follow, mentioned in a comment or answered (contracts/collab.md "Mentions").
  */
 export type MailBox = "inbox" | "unread" | "starred" | "sent" | "drafts" | "archive" | "trash" | "spam" | "all" | "shared" | "assigned" | "mentions" | "needs_action" | "snoozed" | "ai_review";
