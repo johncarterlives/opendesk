@@ -20,9 +20,11 @@ import (
 	"github.com/useopendesk/opendesk/internal/crypto"
 	"github.com/useopendesk/opendesk/internal/helpdesk"
 	"github.com/useopendesk/opendesk/internal/helpdesk/hdtest"
+	"github.com/useopendesk/opendesk/internal/testdb"
 )
 
 func TestMain(m *testing.M) {
+	testdb.Prefer()
 	if os.Getenv("TEST_DATABASE_URL") == "" {
 		os.Setenv("TEST_DATABASE_URL", "postgres://opendesk:opendesk@localhost:55432/opendesk_panels?sslmode=disable")
 	}

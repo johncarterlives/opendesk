@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -26,6 +25,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/idempotency"
 	"github.com/useopendesk/opendesk/internal/ids"
 	"github.com/useopendesk/opendesk/internal/jobs"
+	"github.com/useopendesk/opendesk/internal/testdb"
 )
 
 const appOrigin = "http://app.test"
@@ -36,11 +36,11 @@ type env struct {
 }
 
 // newEnv serves the API and /mcp behind the production middleware, on the test
-// database (TEST_DATABASE_URL).
+// database (OPENDESK_TEST_DATABASE_URL or TEST_DATABASE_URL).
 func newEnv(t *testing.T) *env {
 	t.Helper()
-	if os.Getenv("TEST_DATABASE_URL") == "" {
-		t.Skip("set TEST_DATABASE_URL to run database tests")
+	if testdb.URL() == "" {
+		t.Skip(testdb.SkipMessage)
 	}
 	base := hdtest.Deps(t)
 	d := *base

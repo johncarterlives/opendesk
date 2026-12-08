@@ -33,9 +33,11 @@ import (
 	"github.com/useopendesk/opendesk/internal/ids"
 	"github.com/useopendesk/opendesk/internal/plan"
 	"github.com/useopendesk/opendesk/internal/storage"
+	"github.com/useopendesk/opendesk/internal/testdb"
 )
 
-// The Collab test harness: a real Postgres (TEST_DATABASE_URL, default the dev database
+// The Collab test harness: a real Postgres (OPENDESK_TEST_DATABASE_URL or
+// TEST_DATABASE_URL, default the dev database
 // opendesk_collab on localhost:55432), local storage, billing off (so Collab is on).
 
 const defaultTestDSN = "postgres://opendesk:opendesk@localhost:55432/opendesk_collab?sslmode=disable"
@@ -61,10 +63,7 @@ func TestMain(m *testing.M) {
 func testDeps(t testing.TB) *deps.Deps {
 	t.Helper()
 	depsOnce.Do(func() {
-		dsn := os.Getenv("TEST_DATABASE_URL")
-		if dsn == "" {
-			dsn = defaultTestDSN
-		}
+		dsn := testdb.Or(defaultTestDSN)
 		ctx := context.Background()
 		if depsErr = db.Migrate(ctx, dsn); depsErr != nil {
 			return

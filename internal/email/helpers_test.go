@@ -41,6 +41,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/ids"
 	"github.com/useopendesk/opendesk/internal/jobs"
 	"github.com/useopendesk/opendesk/internal/storage"
+	"github.com/useopendesk/opendesk/internal/testdb"
 )
 
 const defaultTestDSN = "postgres://opendesk:opendesk@localhost:55432/opendesk_email?sslmode=disable"
@@ -66,10 +67,7 @@ func TestMain(m *testing.M) {
 func testDeps(t testing.TB) *deps.Deps {
 	t.Helper()
 	depsOnce.Do(func() {
-		dsn := os.Getenv("TEST_DATABASE_URL")
-		if dsn == "" {
-			dsn = defaultTestDSN
-		}
+		dsn := testdb.Or(defaultTestDSN)
 		ctx := context.Background()
 		if depsErr = db.Migrate(ctx, dsn); depsErr != nil {
 			return
