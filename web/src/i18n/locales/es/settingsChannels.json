@@ -51,7 +51,7 @@
     "disabled": "Desactivado"
   },
   "list": {
-    "title": "Buzones",
+    "title": "Buzones de tickets",
     "description": "Direcciones de correo cuyos mensajes se convierten en tickets. Las respuestas salen desde la misma dirección.",
     "add": "Agregar buzón",
     "addFirst": "Agregar un buzón",

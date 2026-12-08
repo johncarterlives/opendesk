@@ -16,6 +16,7 @@
   },
   "switcher": {
     "spaces": "Spaces",
+    "hint": "Eine eigene Seitenleiste: Bereiche mit Einträgen aus jedem deiner Workspaces.",
     "picked": "Ausgewählt",
     "more": "Mehr für {{name}}"
   },
@@ -120,7 +121,7 @@
       "teams": "Teams",
       "views": "Ansichten",
       "mail": "Mail",
-      "pages": "Workspace",
+      "pages": "Mehr",
       "everywhere": "Über deine Workspaces hinweg",
       "wiki": "Seiten",
       "teamspaces": "Teamspaces"

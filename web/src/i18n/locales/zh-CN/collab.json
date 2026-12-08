@@ -45,7 +45,7 @@
       "inbox": "收件箱",
       "teams": "团队",
       "views": "视图",
-      "workspace": "工作区",
+      "workspace": "更多",
       "pages": "页面"
     },
     "show": "显示 {{name}}",
@@ -87,7 +87,7 @@
       "none": "无"
     },
     "pages": {
-      "workspace": "工作区页面",
+      "workspace": "所有人的页面",
       "teamspaces": "团队空间",
       "private": "私有页面",
       "today": "今日笔记",
@@ -1100,7 +1100,7 @@
     },
     "minimal": {
       "name": "极简",
-      "hint": "收藏、收件箱、邮件和页面。团队、视图和工作区会隐藏。"
+      "hint": "收藏、收件箱、邮件和页面。团队、视图和“更多”会隐藏。"
     }
   },
   "section": {

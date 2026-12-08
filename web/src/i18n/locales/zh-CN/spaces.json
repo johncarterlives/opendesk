@@ -15,6 +15,7 @@
   },
   "switcher": {
     "spaces": "空间",
+    "hint": "属于你自己的侧边栏：由你任意工作区中的条目组成的分区。",
     "picked": "已选中",
     "more": "{{name}} 的更多操作"
   },
@@ -118,7 +119,7 @@
       "teams": "团队",
       "views": "视图",
       "mail": "邮件",
-      "pages": "工作区",
+      "pages": "更多",
       "everywhere": "跨工作区",
       "wiki": "页面",
       "teamspaces": "团队空间"

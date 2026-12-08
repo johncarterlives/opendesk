@@ -45,7 +45,7 @@
       "inbox": "Boîte de réception",
       "teams": "Équipes",
       "views": "Vues",
-      "workspace": "Espace de travail",
+      "workspace": "Plus",
       "pages": "Pages"
     },
     "show": "Afficher {{name}}",
@@ -87,7 +87,7 @@
       "none": "Aucun"
     },
     "pages": {
-      "workspace": "Pages de l’espace de travail",
+      "workspace": "Pages pour tout le monde",
       "teamspaces": "Espaces d’équipe",
       "private": "Pages privées",
       "today": "Note du jour",
@@ -1060,7 +1060,7 @@
     },
     "minimal": {
       "name": "Minimale",
-      "hint": "Les favoris, la boîte de réception, le mail et les pages. Équipes, vues et Espace de travail sont masqués."
+      "hint": "Les favoris, la boîte de réception, le mail et les pages. Équipes, vues et Plus sont masqués."
     }
   },
   "section": {

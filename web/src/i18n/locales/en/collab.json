@@ -45,7 +45,7 @@
       "inbox": "Inbox",
       "teams": "Teams",
       "views": "Views",
-      "workspace": "Workspace",
+      "workspace": "More",
       "pages": "Pages"
     },
     "show": "Show {{name}}",
@@ -87,7 +87,7 @@
       "none": "None"
     },
     "pages": {
-      "workspace": "Workspace pages",
+      "workspace": "Pages for everyone",
       "teamspaces": "Teamspaces",
       "private": "Private pages",
       "today": "Today's note",
@@ -1153,7 +1153,7 @@
     },
     "minimal": {
       "name": "Minimal",
-      "hint": "Favorites, the inbox, mail and pages. Teams, views and Workspace are hidden."
+      "hint": "Favorites, the inbox, mail and pages. Teams, views and More are hidden."
     }
   },
   "section": {

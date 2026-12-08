@@ -51,7 +51,7 @@
     "disabled": "Vypnutá"
   },
   "list": {
-    "title": "E-mailové schránky",
+    "title": "Schránky pro tikety",
     "description": "E-mailové adresy, jejichž pošta se mění na tikety. Odpovědi se odesílají ze stejné adresy.",
     "add": "Přidat schránku",
     "addFirst": "Přidat schránku",

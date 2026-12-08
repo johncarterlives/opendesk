@@ -45,7 +45,7 @@
       "inbox": "Bandeja",
       "teams": "Equipos",
       "views": "Vistas",
-      "workspace": "Espacio de trabajo",
+      "workspace": "Más",
       "pages": "Páginas"
     },
     "show": "Mostrar {{name}}",
@@ -87,7 +87,7 @@
       "none": "Ninguno"
     },
     "pages": {
-      "workspace": "Páginas del espacio de trabajo",
+      "workspace": "Páginas para todos",
       "teamspaces": "Espacios de equipo",
       "private": "Páginas privadas",
       "today": "Nota de hoy",
@@ -1181,7 +1181,7 @@
     },
     "minimal": {
       "name": "Mínimo",
-      "hint": "Favoritos, la bandeja, el correo y las páginas. Equipos, vistas y Espacio de trabajo quedan ocultos."
+      "hint": "Favoritos, la bandeja, el correo y las páginas. Equipos, vistas y Más quedan ocultos."
     }
   },
   "section": {

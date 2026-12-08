@@ -127,7 +127,8 @@ to the starter do not change it.
 ## Web app
 
 - **The switcher.** The workspace switcher in the top bar lists the person's Spaces above their
-  workspaces. It picks one of them: a workspace, whose sidebar is its own (its sections in its
+  workspaces, under the headings Spaces and Workspaces. With no Space yet, a line under Spaces says what
+  one is. It picks one of them: a workspace, whose sidebar is its own (its sections in its
   `SidebarPrefs` order, as before Spaces), or a Space, whose sidebar is that Space's rows from every
   workspace in it. The trigger shows what is picked, its icon and name. Alt+1..9 picks a Space, and the
   existing workspace keys (Mod+Alt+1..9) pick a workspace. What is picked is remembered per user in this

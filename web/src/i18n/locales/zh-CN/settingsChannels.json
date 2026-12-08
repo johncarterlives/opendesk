@@ -51,7 +51,7 @@
     "disabled": "已停用"
   },
   "list": {
-    "title": "邮箱",
+    "title": "工单邮箱",
     "description": "邮件会转成工单的邮箱地址。回复从同一地址发出。",
     "add": "添加邮箱",
     "addFirst": "添加邮箱",

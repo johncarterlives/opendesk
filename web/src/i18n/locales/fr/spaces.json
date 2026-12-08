@@ -17,6 +17,7 @@
   },
   "switcher": {
     "spaces": "Spaces",
+    "hint": "Une barre latérale à vous : des sections de lignes venues de n’importe lequel de vos espaces de travail.",
     "picked": "Choisi",
     "more": "Plus pour {{name}}"
   },
@@ -122,7 +123,7 @@
       "teams": "Équipes",
       "views": "Vues",
       "mail": "Courrier",
-      "pages": "Espace de travail",
+      "pages": "Plus",
       "everywhere": "Dans tous vos espaces de travail",
       "wiki": "Pages",
       "teamspaces": "Espaces d’équipe"

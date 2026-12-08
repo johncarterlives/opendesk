@@ -42,7 +42,7 @@
       "inbox": "Posteingang",
       "teams": "Teams",
       "views": "Ansichten",
-      "workspace": "Workspace",
+      "workspace": "Mehr",
       "pages": "Seiten"
     },
     "show": "{{name}} anzeigen",
@@ -84,7 +84,7 @@
       "none": "Keine"
     },
     "pages": {
-      "workspace": "Workspace-Seiten",
+      "workspace": "Seiten für alle",
       "teamspaces": "Teamspaces",
       "private": "Private Seiten",
       "today": "Heutige Notiz",
@@ -1126,7 +1126,7 @@
     },
     "minimal": {
       "name": "Minimal",
-      "hint": "Favoriten, Posteingang, Mail und Seiten. Teams, Ansichten und Workspace sind ausgeblendet."
+      "hint": "Favoriten, Posteingang, Mail und Seiten. Teams, Ansichten und Mehr sind ausgeblendet."
     }
   },
   "section": {

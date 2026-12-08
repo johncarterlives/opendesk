@@ -45,7 +45,7 @@
       "inbox": "Doručené",
       "teams": "Týmy",
       "views": "Pohledy",
-      "workspace": "Workspace",
+      "workspace": "Další",
       "pages": "Stránky"
     },
     "show": "Zobrazit: {{name}}",
@@ -87,7 +87,7 @@
       "none": "Žádné"
     },
     "pages": {
-      "workspace": "Stránky workspace",
+      "workspace": "Stránky pro všechny",
       "teamspaces": "Teamspaces",
       "private": "Soukromé stránky",
       "today": "Dnešní poznámka",
@@ -1214,7 +1214,7 @@
     },
     "minimal": {
       "name": "Minimální",
-      "hint": "Oblíbené, Doručené, pošta a stránky. Týmy, pohledy a Workspace jsou skryté."
+      "hint": "Oblíbené, Doručené, pošta a stránky. Týmy, pohledy a Další jsou skryté."
     }
   },
   "section": {
