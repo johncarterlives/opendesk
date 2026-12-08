@@ -9,7 +9,7 @@ import { NumberInput } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { DEFAULT_SNOOZE_PRESETS, MAX_SNOOZE_PRESETS, SNOOZE_MAX_DAYS, SNOOZE_MAX_HOURS, sameSnoozePresets, snoozeAt, snoozeLabel } from "@/components/tickets/detail/snooze";
 import type { SnoozePreset } from "@/lib/api/types";
-import { weekdayClock } from "@/lib/format";
+import { upcomingTime } from "@/lib/format";
 
 /** A time switched to another kind keeps what it can: its time of day, else 09:00. */
 function asKind(p: SnoozePreset, kind: SnoozePreset["kind"]): SnoozePreset {
@@ -49,7 +49,7 @@ export function SnoozePresetsEditor({ value, onChange, disabled }: { value: Snoo
             </>
           )}
           <span className="min-w-0 flex-1 truncate text-[12px] text-fg-3">
-            {snoozeLabel(p, ti)} · <span className="mono text-[11px] text-fg-4">{weekdayClock(snoozeAt(p, now))}</span>
+            {snoozeLabel(p, ti)} · <span className="mono text-[11px] text-fg-4">{upcomingTime(snoozeAt(p, now), now.getTime())}</span>
           </span>
           <Button
             variant="ghost"

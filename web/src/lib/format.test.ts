@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { i18n, resetLocale, setLocale } from "@/i18n";
-import { bytes, clock, compact, currency, dayLabel, formatUsd, fullDate, messageTime, minutes, number, percent, relLong, relShort, setClock, shortDate, timeOfDay, twelveHour, weekdayClock } from "./format";
+import { bytes, clock, compact, currency, dayLabel, formatUsd, fullDate, messageTime, minutes, number, percent, relLong, relShort, setClock, shortDate, timeOfDay, twelveHour, upcomingTime, weekdayClock } from "./format";
 
 const NOW = Date.parse("2026-10-11T12:00:00Z");
 const ago = (ms: number) => new Date(NOW - ms).toISOString();
@@ -221,5 +221,32 @@ describe("message times", () => {
     expect(messageTime("2026-11-10T00:00:00")).not.toMatch(/·/);
     // The same "now", given rather than read from the clock.
     expect(messageTime("2026-11-09T23:59:00", NOON.getTime())).not.toMatch(/·/);
+  });
+});
+
+describe("upcoming times", () => {
+  // Monday, Nov 9 2026, noon local.
+  const now = new Date(2026, 10, 9, 12, 0).getTime();
+  const at = (y: number, m: number, d: number, h = 8) => new Date(y, m, d, h, 0);
+
+  it("names the weekday within the coming six days", async () => {
+    await i18n.changeLanguage("en-US");
+    expect(sp(upcomingTime(at(2026, 10, 10), now))).toBe("Tue 8:00 AM");
+    expect(sp(upcomingTime(at(2026, 10, 15), now))).toBe("Sun 8:00 AM");
+    await i18n.changeLanguage("en");
+  });
+  it("gives the date a week or more out, so a snooze months away never reads as this week (GH#729)", async () => {
+    await i18n.changeLanguage("en-US");
+    expect(sp(upcomingTime(at(2026, 10, 16), now))).toBe("Nov 16 · 8:00 AM");
+    expect(sp(upcomingTime(at(2027, 1, 24), now))).toBe("Feb 24, 2027 · 8:00 AM");
+    expect(sp(upcomingTime(at(2027, 1, 24).toISOString(), now))).toBe("Feb 24, 2027 · 8:00 AM");
+    await i18n.changeLanguage("de");
+    expect(sp(upcomingTime(at(2027, 1, 24), now))).toBe("24. Feb. 2027 · 8:00");
+    await i18n.changeLanguage("en");
+  });
+  it("gives today's time alone", async () => {
+    await i18n.changeLanguage("en-US");
+    expect(sp(upcomingTime(at(2026, 10, 9, 15), now))).toBe("3:00 PM");
+    await i18n.changeLanguage("en");
   });
 });
