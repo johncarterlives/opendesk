@@ -99,6 +99,7 @@
   "list": {
     "label": "会话",
     "search": "搜索邮件",
+    "searchIn": "搜索{{place}}",
     "selectAll": "全选",
     "selected_other": "已选择 {{count}} 个",
     "dragging_other": "{{count}} 个会话",
@@ -658,7 +659,8 @@
     "goMail": "转到邮件",
     "compose": "撰写邮件",
     "account": "邮件账户",
-    "group": "邮件"
+    "group": "邮件",
+    "seeAll": "查看“{{query}}”的全部邮件"
   },
   "notifications": {
     "assigned": "{{who}} 给你分配了一个会话",

@@ -99,6 +99,7 @@
   "list": {
     "label": "Conversations",
     "search": "Search mail",
+    "searchIn": "Search {{place}}",
     "selectAll": "Select all",
     "selected_one": "{{count}} selected",
     "selected_other": "{{count}} selected",
@@ -697,7 +698,8 @@
     "goMail": "Go to mail",
     "compose": "Compose email",
     "account": "Mail account",
-    "group": "Mail"
+    "group": "Mail",
+    "seeAll": "See all mail for “{{query}}”"
   },
   "notifications": {
     "assigned": "{{who}} assigned you a conversation",

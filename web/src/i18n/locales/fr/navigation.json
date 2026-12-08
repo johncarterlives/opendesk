@@ -165,6 +165,9 @@
   "command": {
     "menu": "Menu de commandes",
     "search": "Recherchez des tickets, des contacts, des articles ou saisissez une commande",
+    "searchMail": "Recherchez des tickets, des e-mails, des contacts, des articles, le wiki ou saisissez une commande",
+    "searchMailNoTickets": "Recherchez des e-mails, des contacts, des articles, le wiki ou saisissez une commande",
+    "searchNoTickets": "Recherchez des contacts, des articles, le wiki ou saisissez une commande",
     "searching": "Recherche en cours",
     "noResults": "Aucun résultat",
     "noResultsHelp": "Essayez un autre mot, un numéro de ticket ou une adresse e-mail.",

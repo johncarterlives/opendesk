@@ -175,6 +175,15 @@ export default function MailPage() {
 
   const boxLabel = isMailBox(box) ? (box === "inbox" && !account ? t("nav.allInboxes") : t(`box.${box}`)) : t("box.folder");
   const title = folder ? folder.name : account ? `${boxLabel} · ${accountName(account)}` : boxLabel;
+  // The search field names what a search here covers (mailListQuery), unless that is all mail:
+  // the command menu searches everything else (GH#735).
+  const searchBox = mailListQuery(box, { ...search, q: "*" }).box;
+  const searchPlace = folder
+    ? folder.name
+    : searchBox === "all" || !searchBox
+      ? account && accountName(account)
+      : `${searchBox === "inbox" && !account ? t("nav.allInboxes") : t(`box.${searchBox}`)}${account ? ` · ${accountName(account)}` : ""}`;
+  const searchLabel = searchPlace ? t("list.searchIn", { place: searchPlace }) : t("list.search");
   useDocumentTitle(openId ? null : title);
   usePageCrumb(openId ? null : title);
   const count = folder
@@ -955,7 +964,7 @@ export default function MailPage() {
           opts.onEscape?.();
         }
       }}
-      placeholder={t("list.search")}
+      placeholder={searchLabel}
       className={opts.className}
     />
   );
@@ -1017,8 +1026,8 @@ export default function MailPage() {
               </div>
               {syncButton}
               {!noAccounts && (
-                <Tooltip content={t("list.search")} shortcut="/">
-                  <Button size="sm" variant="ghost" square icon={<Search />} aria-label={t("list.search")} aria-expanded={searching} onClick={() => setSearchOpen(!searching)} />
+                <Tooltip content={searchLabel} shortcut="/">
+                  <Button size="sm" variant="ghost" square icon={<Search />} aria-label={searchLabel} aria-expanded={searching} onClick={() => setSearchOpen(!searching)} />
                 </Tooltip>
               )}
             </div>

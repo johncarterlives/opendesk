@@ -165,6 +165,9 @@
   "command": {
     "menu": "命令菜单",
     "search": "搜索工单、联系人、文章、Wiki，或输入命令",
+    "searchMail": "搜索工单、邮件、联系人、文章、Wiki，或输入命令",
+    "searchMailNoTickets": "搜索邮件、联系人、文章、Wiki，或输入命令",
+    "searchNoTickets": "搜索联系人、文章、Wiki，或输入命令",
     "searching": "搜索中",
     "noResults": "无结果",
     "noResultsHelp": "试试别的词、工单编号或邮箱。",

@@ -165,6 +165,9 @@
   "command": {
     "menu": "Nabídka příkazů",
     "search": "Hledejte tikety, kontakty, články či wiki nebo zadejte příkaz",
+    "searchMail": "Hledejte tikety, poštu, kontakty, články či wiki nebo zadejte příkaz",
+    "searchMailNoTickets": "Hledejte poštu, kontakty, články či wiki nebo zadejte příkaz",
+    "searchNoTickets": "Hledejte kontakty, články či wiki nebo zadejte příkaz",
     "searching": "Vyhledávání",
     "noResults": "Žádné výsledky",
     "noResultsHelp": "Zkuste jiné slovo, číslo tiketu nebo e-mail.",

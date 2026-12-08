@@ -99,6 +99,7 @@
   "list": {
     "label": "Conversations",
     "search": "Rechercher des messages",
+    "searchIn": "Rechercher dans {{place}}",
     "selectAll": "Tout sélectionner",
     "selected_one": "{{count}} sélectionnée",
     "selected_other": "{{count}} sélectionnées",
@@ -700,7 +701,8 @@
     "goMail": "Aller à la messagerie",
     "compose": "Rédiger un e-mail",
     "account": "Compte de messagerie",
-    "group": "Messagerie"
+    "group": "Messagerie",
+    "seeAll": "Voir tous les e-mails pour « {{query}} »"
   },
   "notifications": {
     "assigned": "{{who}} vous a attribué une conversation",

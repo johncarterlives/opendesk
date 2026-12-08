@@ -96,6 +96,7 @@
   "list": {
     "label": "Unterhaltungen",
     "search": "E-Mails durchsuchen",
+    "searchIn": "{{place}} durchsuchen",
     "selectAll": "Alle auswählen",
     "selected_one": "{{count}} ausgewählt",
     "selected_other": "{{count}} ausgewählt",
@@ -674,7 +675,8 @@
     "goMail": "Zu E-Mail",
     "compose": "E-Mail schreiben",
     "account": "E-Mail-Konto",
-    "group": "E-Mail"
+    "group": "E-Mail",
+    "seeAll": "Alle E-Mails zu „{{query}}“ anzeigen"
   },
   "notifications": {
     "assigned": "{{who}} hat dir eine Unterhaltung zugewiesen",

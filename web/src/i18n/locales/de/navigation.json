@@ -165,6 +165,9 @@
   "command": {
     "menu": "Befehlsmenü",
     "search": "Tickets, Kontakte, Artikel suchen oder einen Befehl eingeben",
+    "searchMail": "Tickets, E-Mails, Kontakte, Artikel, das Wiki suchen oder einen Befehl eingeben",
+    "searchMailNoTickets": "E-Mails, Kontakte, Artikel, das Wiki suchen oder einen Befehl eingeben",
+    "searchNoTickets": "Kontakte, Artikel, das Wiki suchen oder einen Befehl eingeben",
     "searching": "Suche läuft",
     "noResults": "Keine Ergebnisse",
     "noResultsHelp": "Versuch ein anderes Wort, eine Ticketnummer oder eine E-Mail.",

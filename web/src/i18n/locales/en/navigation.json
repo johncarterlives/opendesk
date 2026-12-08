@@ -167,6 +167,9 @@
   "command": {
     "menu": "Command menu",
     "search": "Search tickets, contacts, articles, the wiki, or type a command",
+    "searchMail": "Search tickets, mail, contacts, articles, the wiki, or type a command",
+    "searchMailNoTickets": "Search mail, contacts, articles, the wiki, or type a command",
+    "searchNoTickets": "Search contacts, articles, the wiki, or type a command",
     "searching": "Searching",
     "noResults": "No results",
     "noResultsHelp": "Try another word, a ticket number or an email.",

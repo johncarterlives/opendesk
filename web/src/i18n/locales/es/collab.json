@@ -99,6 +99,7 @@
   "list": {
     "label": "Conversaciones",
     "search": "Buscar correo",
+    "searchIn": "Buscar en {{place}}",
     "selectAll": "Seleccionar todo",
     "selected_one": "{{count}} seleccionada",
     "selected_other": "{{count}} seleccionadas",
@@ -712,7 +713,8 @@
     "goMail": "Ir al correo",
     "compose": "Redactar correo",
     "account": "Cuenta de correo",
-    "group": "Correo"
+    "group": "Correo",
+    "seeAll": "Ver todo el correo de «{{query}}»"
   },
   "notifications": {
     "assigned": "{{who}} te asignó una conversación",

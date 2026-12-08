@@ -99,6 +99,7 @@
   "list": {
     "label": "Konverzace",
     "search": "Hledat v poště",
+    "searchIn": "Hledat: {{place}}",
     "selectAll": "Vybrat vše",
     "selected_one": "Vybráno: {{count}}",
     "selected_few": "Vybráno: {{count}}",
@@ -733,7 +734,8 @@
     "goMail": "Přejít do pošty",
     "compose": "Napsat e-mail",
     "account": "E-mailový účet",
-    "group": "Pošta"
+    "group": "Pošta",
+    "seeAll": "Zobrazit všechnu poštu pro „{{query}}“"
   },
   "notifications": {
     "assigned": "Přiřazení konverzace od uživatele {{who}}",
