@@ -281,8 +281,10 @@ Collab mail counts toward the workspace's Collab storage: each stored message's 
 term late in a long message or a long conversation is found. Mail not imported is not searched: while
 searching, the mail page says how far back the accounts in view go ("Searching mail since …", from
 `oldest_message_at`) and links to the history import of an account that has more at its provider.
-The mail page searches the box in view, except Unread, a filter: a search there asks for `box=all`, so
-read mail is found too, as a search on the inbox spans every category tab.
+The mail page searches the box in view, except the inbox and its views (Inbox, Unread, Needs action,
+Snoozed, Ready for review): a search there asks for `box=all`, as Gmail's search covers All Mail, so read
+and archived mail is found too, a conversation snoozed in Gmail included (it arrives archived, "Snooze"),
+and a search spans every category tab. Folders and the other boxes keep their scope.
 
 ## Conversations
 

@@ -38,7 +38,7 @@ describe("list query", () => {
     expect(mailListQuery("starred", { account: "a1" })).toEqual({ box: "starred", account_id: "a1" });
     expect(mailListQuery("nope", {})).toEqual({ box: "inbox" });
     expect(mailListQuery("inbox", { category: "updates" })).toEqual({ box: "inbox", category: "updates" });
-    expect(mailListQuery("inbox", { category: "updates", q: "x" })).toEqual({ box: "inbox", q: "x" });
+    expect(mailListQuery("inbox", { category: "updates", q: "x" })).toEqual({ box: "all", q: "x" });
     expect(mailListQuery("starred", { category: "updates" })).toEqual({ box: "starred" });
     expect(mailListQuery("all", { with: "dana@client.test" })).toEqual({ box: "all", with: "dana@client.test" });
   });
@@ -46,6 +46,18 @@ describe("list query", () => {
     expect(mailListQuery("unread", { account: "a1" })).toEqual({ box: "unread", account_id: "a1" });
     expect(mailListQuery("unread", { account: "a1", q: "x" })).toEqual({ box: "all", account_id: "a1", q: "x" });
     expect(mailListQuery("starred", { q: "x" })).toEqual({ box: "starred", q: "x" });
+  });
+  it("a search from the inbox or its work queues covers All mail, archived and Gmail-snoozed mail included", () => {
+    for (const box of ["inbox", "needs_action", "snoozed", "ai_review"]) {
+      expect(mailListQuery(box, { account: "a1" })).toEqual({ box, account_id: "a1" });
+      expect(mailListQuery(box, { account: "a1", q: "x", to: "sales@acme.test" })).toEqual({ box: "all", account_id: "a1", q: "x", to: "sales@acme.test" });
+    }
+    expect(mailListQuery("nope", { q: "x" })).toEqual({ box: "all", q: "x" });
+  });
+  it("a search from a place someone chose keeps it", () => {
+    for (const box of ["starred", "sent", "drafts", "archive", "trash", "spam", "all", "shared", "assigned", "mentions"]) {
+      expect(mailListQuery(box, { q: "x" })).toEqual({ box, q: "x" });
+    }
   });
 });
 
