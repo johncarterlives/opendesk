@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n";
 import { SELECT_ALL_MAX } from "@/lib/collab/hooks";
-import { SelectAllBar, type SelectAllBarProps } from "./SelectAllBar";
+import { SelectAllBar, SelectAllCheckbox, type SelectAllBarProps } from "./SelectAllBar";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -79,6 +79,22 @@ describe("SelectAllBar", () => {
     expect(container.textContent).toContain("All 87 conversations matching your search are selected.");
     await show({ loaded: SELECT_ALL_MAX, selected: SELECT_ALL_MAX, hasMore: true, matching: true });
     expect(container.textContent).toContain(`The first ${SELECT_ALL_MAX} conversations matching your search are selected.`);
+  });
+
+  it("gives Spam's checkbox before a selection the same states, and a second click clears (GH#720)", async () => {
+    const onToggle = vi.fn();
+    const render = (selected: number) => act(async () => root.render(<SelectAllCheckbox loaded={12} selected={selected} loading={false} onToggle={onToggle} />));
+    await render(0);
+    expect(box().getAttribute("aria-checked")).toBe("false");
+    expect(box().getAttribute("aria-label")).toBe("Select all");
+    await act(async () => box().click());
+    await render(12);
+    expect(box().getAttribute("aria-checked")).toBe("true");
+    expect(box().getAttribute("aria-label")).toBe("Clear selection");
+    await act(async () => box().click());
+    expect(onToggle).toHaveBeenCalledTimes(2);
+    await render(4);
+    expect(box().getAttribute("aria-checked")).toBe("mixed");
   });
 
   it("lets the checkbox stop loading the rest, and disables it only when the list is empty", async () => {

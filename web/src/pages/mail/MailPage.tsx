@@ -74,7 +74,7 @@ import { holdSend, undoSendSeconds, useUndoneSends } from "@/components/collab/o
 import { SearchCoverage, SpamBesideWork, StorageFullBanner } from "@/components/collab/MailNotices";
 import { AssignPicker, LabelsPicker, MovePicker, type MoveTarget } from "@/components/collab/pickers";
 import { ListShareDialog, SnoozeItems } from "@/components/collab/ThreadMenu";
-import { SelectAllBar } from "@/components/collab/SelectAllBar";
+import { SelectAllBar, SelectAllCheckbox } from "@/components/collab/SelectAllBar";
 import { SnoozeUnavailable } from "@/components/collab/SnoozeUnavailable";
 import { ThreadRow, type AIDraftAction } from "@/components/collab/ThreadRow";
 import { SnoozeMenu } from "@/components/tickets/detail/SnoozeMenu";
@@ -183,9 +183,11 @@ export default function MailPage() {
       ? addressNumbers(account.id, search.to, counts).unread
       : account && box === "inbox"
         ? (counts?.accounts[account.id] ?? account.unread)
-        : !account && isMailBox(box) && box in (counts?.boxes ?? {})
-          ? counts?.boxes[box as "inbox"]
-          : undefined;
+        : account && box === "spam"
+          ? counts && (counts.spam?.[account.id] ?? 0)
+          : !account && isMailBox(box) && box in (counts?.boxes ?? {})
+            ? counts?.boxes[box as "inbox"]
+            : undefined;
 
   // ── Selection and keyboard focus ────────────────────────────────────────
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -927,11 +929,16 @@ export default function MailPage() {
   /** The list's one centred column: the page's name, its tabs and the rows share its edges. */
   const column = "mx-auto w-full max-w-[1080px]";
   const heading = folder ? folder.name : boxLabel;
-  // A folder's and the inbox's number is its unread mail; the other boxes count something else (drafts, open work).
-  const unread = folder || box === "inbox" ? count : undefined;
+  // A folder's, the inbox's and Spam's number is its unread mail; the other boxes count something else (drafts, open work).
+  const unread = folder || box === "inbox" || box === "spam" ? count : undefined;
+  // Spam is cleared all at once: its select-all checkbox is in view before anything is selected,
+  // at the left of the line under its name, and stays there to clear the selection (GH#720).
+  const spamView = !search.q && (folder ? folder.role === "spam" : box === "spam");
+  const earlySelectAll = spamView && threads.length > 0;
   // Under the page's name: whose mail it is, and what is waiting in it.
   const summary = !noAccounts && (
     <>
+      {earlySelectAll && <SelectAllCheckbox loaded={threads.length} selected={selected.size} loading={every.running} onToggle={toggleAll} className="mr-1" />}
       {account && <AccountDot color={account.color} className="size-2" />}
       {account && <span className="truncate">{accountName(account)}</span>}
       {account && unread !== undefined && <span aria-hidden>·</span>}
@@ -1126,6 +1133,7 @@ export default function MailPage() {
               onToggle={toggleAll}
               onSelectEvery={() => void every.start()}
               compact={compact}
+              checkbox={!earlySelectAll}
               actions={
                 selecting ? (
                   <>

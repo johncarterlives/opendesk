@@ -32,12 +32,26 @@ export type SelectAllBarProps = {
   actions?: ReactNode;
   /** A narrow list (beside an open conversation): the count is left to the checkbox and the toolbar's name. */
   compact?: boolean;
+  /** False where the page shows the checkbox already, under its name (Spam, GH#720). */
+  checkbox?: boolean;
 };
 
-export function SelectAllBar({ loaded, selected, hasMore, loading, scope, matching, onToggle, onSelectEvery, actions, compact }: SelectAllBarProps) {
+export type SelectAllCheckboxProps = Pick<SelectAllBarProps, "loaded" | "selected" | "loading" | "onToggle"> & { className?: string };
+
+/**
+ * The master checkbox itself: unticked, ticked or mixed by what is selected of the loaded
+ * conversations. The bar shows it while something is selected; Spam shows it instead on the line
+ * under its name, before anything is selected and after (GH#720).
+ */
+export function SelectAllCheckbox({ loaded, selected, loading, onToggle, className }: SelectAllCheckboxProps) {
+  const { t } = useTranslation("collab");
+  const state = loaded > 0 && selected === loaded ? true : selected > 0 ? "indeterminate" : false;
+  return <Checkbox checked={state} disabled={!loaded} aria-label={selected || loading ? t("list.clear") : t("list.selectAll")} onCheckedChange={onToggle} className={className} />;
+}
+
+export function SelectAllBar({ loaded, selected, hasMore, loading, scope, matching, onToggle, onSelectEvery, actions, compact, checkbox = true }: SelectAllBarProps) {
   const { t } = useTranslation("collab");
   const all = loaded > 0 && selected === loaded;
-  const state = all ? true : selected > 0 ? "indeterminate" : false;
   // The note under the checkbox says what "all" means, never silently more than it is.
   const note = loading
     ? t("list.selecting")
@@ -63,11 +77,11 @@ export function SelectAllBar({ loaded, selected, hasMore, loading, scope, matchi
   return (
     <div className="flex shrink-0 flex-col border-b border-line-soft text-[12px] text-fg-3">
       <div className="flex min-h-9 items-center gap-2.5 px-3.5">
-        <Checkbox checked={state} disabled={!loaded} aria-label={selected || loading ? t("list.clear") : t("list.selectAll")} onCheckedChange={onToggle} />
+        {checkbox && <SelectAllCheckbox loaded={loaded} selected={selected} loading={loading} onToggle={onToggle} />}
         <span className={cn("mono shrink-0 tabular-nums", actions && compact && "sr-only")}>{selected ? t("list.selected", { count: selected }) : t("list.selectAll")}</span>
         {actions ? (
           <div role="toolbar" aria-label={t("list.selected", { count: selected })} className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 py-1">
-            <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />
+            {(checkbox || !compact) && <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />}
             {actions}
           </div>
         ) : (
