@@ -75,7 +75,8 @@ export function leavesList(action: MailThreadAction, place: ListPlace, targetFol
     case "needs_action":
       return where === "snoozed";
     case "snooze":
-      return where === "needs_action";
+      // Inbox and Unread hide a snoozed conversation until it wakes (GH#728); a folder keeps it.
+      return where === "needs_action" || place.box === "inbox" || place.box === "unread";
     default:
       return false;
   }
@@ -166,8 +167,10 @@ export function countsAfter(
   const count = (t: MailThread, sign: 1 | -1) => {
     const has = (r: MailFolder["role"]) => t.folder_ids.some((id) => roles.get(id) === r);
     const inInbox = has("inbox");
+    // A snoozed conversation is out of Inbox and Unread and their numbers until it wakes (GH#728); folders keep it.
+    const hidden = !!t.snoozed_until;
     if (t.unread) {
-      if (inInbox) {
+      if (inInbox && !hidden) {
         out.boxes.inbox = Math.max(0, out.boxes.inbox + sign);
         bump(out.accounts, t.account_id, sign);
         // Its account's addresses on it: the alias it was written to, and those among its people (the list's to=).
@@ -180,7 +183,7 @@ export function countsAfter(
         // Its inbox tab, when its account's inbox is split.
         if (t.category && out.categories?.[t.account_id]) bump(out.categories[t.account_id], t.category, sign);
       }
-      if (!has("trash") && !has("spam")) out.boxes.unread = Math.max(0, out.boxes.unread + sign);
+      if (!has("trash") && !has("spam") && !hidden) out.boxes.unread = Math.max(0, out.boxes.unread + sign);
       // Unread spam, beside Needs action (contracts/collab.md "Spam beside Needs action").
       if (has("spam") && out.spam && out.boxes.spam !== undefined) {
         out.boxes.spam = Math.max(0, out.boxes.spam + sign);
