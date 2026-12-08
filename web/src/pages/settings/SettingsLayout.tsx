@@ -239,6 +239,9 @@ export default function SettingsLayout() {
                     <Link
                       key={i.to}
                       to={i.to}
+                      // `active` picks the one current entry. Exact, so the router doesn't also mark
+                      // /settings/ai (General) current under /settings/ai/tools, or Brands on a brand.
+                      activeOptions={{ exact: true }}
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "group relative flex h-7 items-center gap-2.5 rounded-md px-2 text-[12.5px] outline-none transition-colors focus-visible:shadow-[0_0_0_2px_var(--focus)] [&_svg]:relative [&_svg]:z-10 [&_svg]:size-[14px] [&_svg]:shrink-0",

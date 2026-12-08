@@ -294,6 +294,14 @@ async function capture(browser, shot, theme) {
       try {
         localStorage.setItem('od-theme', theme);
         localStorage.setItem('od-ollie-tips', JSON.stringify({ paused: 8.64e15 }));
+        // No "Allow notifications" banner, "Make the sidebar yours" hint or "Give each inbox
+        // its own section?" offer. The last two are stored per member id, so read as seen.
+        localStorage.setItem('od-notify-ask', String(Date.now()));
+        const seen = ['od-sidebar-hint:', 'od-inbox-offer:'];
+        const get = Storage.prototype.getItem;
+        Storage.prototype.getItem = function (k) {
+          return typeof k === 'string' && seen.some((p) => k.startsWith(p)) ? '1' : get.call(this, k);
+        };
       } catch {}
       // A seeded Math.random, so the mock's ids, avatars and sample data repeat.
       let s = 0x6f64;
