@@ -46,7 +46,7 @@ The common codes:
 | `ai_balance_empty` | 402 | The workspace's AI balance does not cover the call's estimate; the model was not called. Add AI usage or upgrade. Cloud only. |
 | `not_found` | 404 | The resource does not exist in this workspace. |
 | `ai_disabled` | 404 | No AI provider is configured on this instance. |
-| `ai_key_rejected` | 502 | The workspace's own AI provider key was refused by its provider. An admin can replace it in Settings > AI. |
+| `ai_key_rejected` | 502 | The workspace's own AI provider key was refused by its provider. An admin can replace it in Settings > AI > General. |
 | `ai_key_no_funds` | 502 | The provider account behind the workspace's own AI key is out of funds. |
 | `provider_test_failed` | 422 | A provider key failed its test call and was not saved; `detail` says why. |
 | `billing_disabled` | 404 | Billing is not enabled on this instance. |

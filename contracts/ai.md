@@ -50,7 +50,7 @@ text is logged; usage rows store counts only. Workspace admins can turn AI featu
 ## Provider per workspace
 
 A workspace runs its AI on the instance's provider (the default; on Cloud, charged to the workspace's AI balance in US dollars)
-or on its own key. Owners and admins choose in Settings > AI. Kinds:
+or on its own key. Owners and admins choose in Settings > AI > General. Kinds:
 
 | kind | key | where calls go |
 | --- | --- | --- |

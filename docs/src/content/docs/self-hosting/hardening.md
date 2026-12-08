@@ -78,7 +78,7 @@ Replacing the key protects stored values from someone who has the old key but no
 | Collab mail accounts | The same as mailboxes: remove the access or change the password at the provider, then connect the account again. |
 | Webhooks | Create a new endpoint (it gets a new signing secret), move your receiver to it, then delete the old one. See [Webhooks](/api/webhooks/). |
 | Widget secrets | **Rotate secret** on each widget and update your server. See [Identity verification](/guides/live-chat/identity-verification/). |
-| Your own AI provider key | Create a new key at the provider, save it in **Settings, AI, Provider**, then revoke the old one. See [Your own provider key](/guides/ai/#your-own-provider-key). |
+| Your own AI provider key | Create a new key at the provider, save it in **Settings, AI, General**, under **Provider**, then revoke the old one. See [Your own provider key](/guides/ai/#your-own-provider-key). |
 | Integrations and MCP servers | Revoke the token or the app's access at the product, then connect again. See [Integrations](/guides/integrations/). |
 | Slack, Discord and Telegram | Reset the bot token or app credentials at the platform, then connect the channel again. |
 | Imports | Revoke the API token you gave the import at the helpdesk it came from. See [Importing](/guides/importing/). |

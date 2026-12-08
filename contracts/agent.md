@@ -220,7 +220,7 @@ served from `internal/ai/setup_api.go`):
 | `answers_on` | `settings.ai.widget_answers` | |
 | `email_answers` | a mailbox has `ai_answers` on; listed only where that setting exists | yes |
 
-Settings > AI agent > Overview shows it until `complete`, then collapsed. The "Get set up"
+Settings > AI > AI agent shows it until `complete`, then collapsed. The "Get set up"
 checklist (`GET /v1/onboarding`) has a `setup_ai_agent` step that is done when this is `complete`.
 
 ## Report (admin)
