@@ -54,7 +54,11 @@ export const shots = [
   {
     name: 'ai/settings',
     path: '/settings/ai',
-    viewport: { width: 1440, height: 1000 },
+    // Tall enough for the Automatic card below Changes Ollie makes without asking, and
+    // cropped to the page so the settings menu around it doesn't matter.
+    viewport: { width: 1440, height: 2000 },
+    clip: (p) => [title(p, 'AI'), card(p, 'Use AI in this workspace'), card(p, 'Triage new tickets')],
+    pad: 22,
     highlight: [
       { target: (p) => card(p, 'Use AI in this workspace'), label: 1, inset: 4 },
       { target: (p) => card(p, 'Let teammates ask Ollie'), label: 2, inset: 4 },
@@ -127,7 +131,17 @@ export const shots = [
     viewport: { width: 1440, height: 1000 },
     run: async (page) => {
       await openSso(page);
+      // The demo ticket has a shared draft that loads into the reply box at a varying moment,
+      // so the shot came out differently in light and dark. Discard it, start from empty.
+      const discard = page.getByRole('button', { name: 'Discard', exact: true }).first();
+      await discard.waitFor({ timeout: 5000 }).catch(() => {});
+      if (await discard.isVisible()) {
+        await discard.click();
+        await settle(page, 400);
+      }
       await page.locator('[contenteditable="true"]').first().click();
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.press('Backspace');
       await page.keyboard.type('hi dana, got the fingerprint, will add it today and let u know when its live');
       await labelled(page, 'Write with AI').click();
       await settle(page);
