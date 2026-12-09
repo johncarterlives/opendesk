@@ -390,12 +390,55 @@ export default function MailPage() {
     [canAct, query, qc, openId, threads, go, close, action, t, categorized],
   );
 
+  // ── Trash in Drafts discards the drafts ───────────────────────────────────
+  // Trashing keeps a conversation's drafts (Gmail's threads.trash leaves them, Microsoft and IMAP
+  // keep the Drafts copy), so a trashed conversation stays in Drafts. There the list's Trash
+  // discards each conversation's drafts at the provider, as Gmail's Discard drafts and the
+  // composer's Discard do, and the rest of the conversation stays where it is. A drop on Trash
+  // and the open conversation's own Trash button still trash the conversation.
+  const discardDrafts = useCallback(
+    (items: MailThread[]) => {
+      if (!canAct || !items.length) return;
+      const ids = items.map((x) => x.id);
+      const run = async () => {
+        setSelected((s) => (s.size ? new Set([...s].filter((id) => !ids.includes(id))) : s));
+        if (openId && ids.includes(openId)) close();
+        let failed: unknown = null;
+        for (const id of ids) {
+          try {
+            const detail = await api.collab.threads.get(id);
+            for (const m of detail.messages) if (m.draft) await api.collab.drafts.remove(m.draft_id ?? m.id);
+          } catch (e) {
+            failed = e;
+          }
+          void qc.invalidateQueries({ queryKey: qk.mailThread(id) });
+        }
+        void qc.invalidateQueries({ queryKey: qk.mailThreadLists });
+        void qc.invalidateQueries({ queryKey: qk.mailCounts });
+        if (failed) toast.error(failed, t("composer.discardFailed"));
+        else toast.success(t("toast.draftsDiscarded", { count: ids.length }));
+      };
+      confirm.show(t("list.discardDraftsConfirm", { count: ids.length }), () => void run(), {
+        title: t("action.discardDrafts"),
+        confirmLabel: t("composer.discard"),
+        danger: true,
+      });
+    },
+    [canAct, openId, close, qc, confirm, t],
+  );
+  /** The list's Trash (its button, a row's, the row menu's and #): in Drafts it discards the drafts. */
+  const trash = useCallback((items: MailThread[]) => (box === "drafts" ? discardDrafts(items) : act(items, "trash")), [box, discardDrafts, act]);
+  const inDrafts = box === "drafts";
+
   // The rows' callbacks read the latest act through a ref: act changes on every render, and
   // a new callback would redraw every memoized row as the focus moves.
   const actRef = useRef(act);
   actRef.current = act;
+  const trashRef = useRef(trash);
+  trashRef.current = trash;
   const onRowAction = useCallback(
-    (x: MailThread, a: MailThreadAction) => actRef.current([x], a, { silent: a !== "archive" && a !== "trash" && a !== "done" && a !== "needs_action" }),
+    (x: MailThread, a: MailThreadAction) =>
+      a === "trash" ? trashRef.current([x]) : actRef.current([x], a, { silent: a !== "archive" && a !== "done" && a !== "needs_action" }),
     [],
   );
   const onRowSnooze = useCallback((x: MailThread, at: Date) => actRef.current([x], "snooze", { until: at.toISOString() }), []);
@@ -620,8 +663,8 @@ export default function MailPage() {
                 {t("action.inbox")}
               </ContextMenuItem>
             )}
-            <ContextMenuItem icon={<Trash2 />} onSelect={item("trash")}>
-              {t("action.trash")}
+            <ContextMenuItem icon={<Trash2 />} onSelect={() => trash(ts)}>
+              {inDrafts ? t("action.discardDrafts") : t("action.trash")}
             </ContextMenuItem>
             {allSpam ? (
               <ContextMenuItem icon={<ShieldCheck />} onSelect={item("not_spam")}>
@@ -826,7 +869,7 @@ export default function MailPage() {
     "mail.open": () => open(threads[focusIdx]),
     "mail.select": () => threads[focusIdx] && toggle(threads[focusIdx], false),
     "mail.archive": () => act(targets(), "archive"),
-    "mail.trash": () => act(targets(), "trash"),
+    "mail.trash": () => trash(targets()),
     "mail.spam": () => act(targets(), "spam"),
     "mail.star": () => star(),
     "mail.unread": () => act(targets(), "unread", { silent: true }),
@@ -1132,7 +1175,7 @@ export default function MailPage() {
                     <BulkButton label={t("action.archive")} shortcut="e" onClick={() => act(targets(), "archive")}>
                       <Archive />
                     </BulkButton>
-                    <BulkButton label={t("action.trash")} shortcut="#" onClick={() => act(targets(), "trash")}>
+                    <BulkButton label={inDrafts ? t("action.discardDrafts") : t("action.trash")} shortcut="#" onClick={() => trash(targets())}>
                       <Trash2 />
                     </BulkButton>
                     <BulkButton label={t("action.spam")} shortcut="!" onClick={() => act(targets(), "spam")}>
@@ -1254,6 +1297,7 @@ export default function MailPage() {
                       onToggle={toggle}
                       onHover={prefetch}
                       onAction={canAct ? onRowAction : undefined}
+                      discardsDrafts={inDrafts}
                       onSnooze={canAct ? onRowSnooze : undefined}
                       handling={handlingOn(x)}
                       onDragOut={canAct ? onDragOut : undefined}

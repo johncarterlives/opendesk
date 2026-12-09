@@ -325,6 +325,12 @@ changes mail, an action does.
 A `move` to an Outlook category is `422 validation_error` (a category is a label: add it with
 `label`). Moving a Microsoft or IMAP conversation keeps its categories.
 
+`trash` keeps a conversation's drafts (Gmail's `threads.trash` leaves the `DRAFT` message), so a
+trashed conversation with a draft is still in `drafts`. The web app's list Trash in the Drafts box
+(its buttons, the row menu and `#`) therefore discards each conversation's drafts instead
+(`DELETE /v1/collab/drafts/{id}`, "Drafts"), after a confirmation; the open conversation's Trash and
+a drop on Trash still trash the conversation.
+
 Opening a conversation does not mark it read; the web app sends `read` when it is shown (and the
 user can turn that off in the sidebar settings, `mark_read_on_open`). A conversation shown with an
 AI draft waiting in it is not read then: the web app sends `read` once a reply is sent from it, and

@@ -47,6 +47,8 @@ export type ThreadRowProps = {
   onHover?: (t: MailThread) => void;
   /** Hover actions; left out for viewers. */
   onAction?: (t: MailThread, a: MailThreadAction) => void;
+  /** In Drafts the hover Trash discards the conversation's drafts, and says so. */
+  discardsDrafts?: boolean;
   /** Its account has Handling on: hover offers Done or Needs action. */
   handling?: boolean;
   /** Snoozing from the hover buttons (with Handling on), as Gmail offers it there. */
@@ -147,7 +149,7 @@ function Quick({ label, shortcut, onClick, children }: { label: string; shortcut
 }
 
 const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function ThreadRow(
-  { thread: t, active, focused, selected, selecting, compact, accountColor, accountName, pictures, labels, category, ownEmails, onOpen, onToggle, onHover, onAction, handling, onSnooze, onDragOut, onDraft, draftBusy, style, ...trigger },
+  { thread: t, active, focused, selected, selecting, compact, accountColor, accountName, pictures, labels, category, ownEmails, onOpen, onToggle, onHover, onAction, discardsDrafts, handling, onSnooze, onDragOut, onDraft, draftBusy, style, ...trigger },
   ref,
 ) {
   const { t: tr } = useTranslation("collab");
@@ -304,7 +306,7 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
           <Quick label={tr("action.archive")} shortcut="e" onClick={() => onAction(t, "archive")}>
             <Archive />
           </Quick>
-          <Quick label={tr("action.trash")} shortcut="#" onClick={() => onAction(t, "trash")}>
+          <Quick label={discardsDrafts ? tr("action.discardDrafts") : tr("action.trash")} shortcut="#" onClick={() => onAction(t, "trash")}>
             <Trash2 />
           </Quick>
           <Quick label={t.unread ? tr("action.read") : tr("action.unread")} shortcut={t.unread ? "shift i" : "shift u"} onClick={() => onAction(t, t.unread ? "read" : "unread")}>
