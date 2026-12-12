@@ -47,12 +47,24 @@ describe("countsAfter", () => {
 
   it("takes a snoozed conversation out of Inbox and Unread until it wakes, still unread (GH#728)", () => {
     const until = "2027-02-24T15:00:00Z";
-    const snoozed = countsAfter({ ...counts(), boxes: { ...counts().boxes, snoozed: 0 } }, [thread({})], "snooze", folders, undefined, {}, undefined, until);
+    const handling = new Set(["a1"]);
+    const snoozed = countsAfter({ ...counts(), boxes: { ...counts().boxes, snoozed: 0 } }, [thread({})], "snooze", folders, undefined, {}, undefined, until, handling);
     expect(snoozed.boxes).toMatchObject({ inbox: 2, unread: 3, snoozed: 1 });
     expect(snoozed.accounts.a1).toBe(1);
     expect(snoozed.folders.in1).toBe(2);
-    const done = countsAfter(snoozed, [thread({ snoozed_until: until })], "done", folders);
+    const done = countsAfter(snoozed, [thread({ snoozed_until: until })], "done", folders, undefined, {}, undefined, undefined, handling);
     expect(done.boxes).toMatchObject({ inbox: 3, unread: 4, snoozed: 0 });
+  });
+
+  it("counts a conversation with a snooze time in Inbox and Unread when its account has Handling off, as the server does", () => {
+    const until = "2027-02-24T15:00:00Z";
+    const read = countsAfter({ ...counts(), boxes: { ...counts().boxes, snoozed: 0 } }, [thread({ snoozed_until: until })], "read", folders);
+    expect(read.boxes).toMatchObject({ inbox: 2, unread: 3, snoozed: 0 });
+    expect(read.accounts.a1).toBe(1);
+    const handlingElsewhere = countsAfter(counts(), [thread({ snoozed_until: until })], "read", folders, undefined, {}, undefined, undefined, new Set(["a2"]));
+    expect(handlingElsewhere.boxes).toMatchObject({ inbox: 2, unread: 3 });
+    const handlingHere = countsAfter(counts(), [thread({ snoozed_until: until })], "read", folders, undefined, {}, undefined, undefined, new Set(["a1"]));
+    expect(handlingHere.boxes).toMatchObject({ inbox: 3, unread: 4 });
   });
 
   it("does not go below zero", () => {
