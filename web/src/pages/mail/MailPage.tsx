@@ -68,6 +68,7 @@ import { toast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { AIDraftFeedbackDialog } from "@/components/collab/AIDraftFeedback";
 import { AccountDot } from "@/components/collab/bits";
+import { discardOwnDrafts } from "@/components/collab/discardDrafts";
 import { canOfferCategories, CategoryOffer, CategoryTabs, useCategoryReorder, useCategorySettingsTarget } from "@/components/collab/CategoryTabs";
 import { FolderBar } from "@/components/collab/FolderBar";
 import { holdSend, undoSendSeconds, useUndoneSends } from "@/components/collab/outbox";
@@ -393,30 +394,26 @@ export default function MailPage() {
   // ── Trash in Drafts discards the drafts ───────────────────────────────────
   // Trashing keeps a conversation's drafts (Gmail's threads.trash leaves them, Microsoft and IMAP
   // keep the Drafts copy), so a trashed conversation stays in Drafts. There the list's Trash
-  // discards each conversation's drafts at the provider, as Gmail's Discard drafts and the
-  // composer's Discard do, and the rest of the conversation stays where it is. A drop on Trash
-  // and the open conversation's own Trash button still trash the conversation.
+  // discards the caller's own drafts at the provider, as Gmail's Discard drafts and the composer's
+  // Discard do, and the rest of the conversation stays where it is (components/collab/discardDrafts.ts).
+  // A drop on Trash and the open conversation's own Trash button still trash the conversation.
   const discardDrafts = useCallback(
     (items: MailThread[]) => {
       if (!canAct || !items.length) return;
       const ids = items.map((x) => x.id);
       const run = async () => {
+        const me = useSession.getState().user?.id;
+        if (!me) return;
         setSelected((s) => (s.size ? new Set([...s].filter((id) => !ids.includes(id))) : s));
-        if (openId && ids.includes(openId)) close();
-        let failed: unknown = null;
-        for (const id of ids) {
-          try {
-            const detail = await api.collab.threads.get(id);
-            for (const m of detail.messages) if (m.draft) await api.collab.drafts.remove(m.draft_id ?? m.id);
-          } catch (e) {
-            failed = e;
-          }
-          void qc.invalidateQueries({ queryKey: qk.mailThread(id) });
-        }
+        const r = await discardOwnDrafts(ids, me, accountsById, () => {
+          if (openId && ids.includes(openId)) close();
+        });
+        for (const id of ids) void qc.invalidateQueries({ queryKey: qk.mailThread(id) });
         void qc.invalidateQueries({ queryKey: qk.mailThreadLists });
         void qc.invalidateQueries({ queryKey: qk.mailCounts });
-        if (failed) toast.error(failed, t("composer.discardFailed"));
-        else toast.success(t("toast.draftsDiscarded", { count: ids.length }));
+        if (r.failed) toast.error(r.failed, t("composer.discardFailed"));
+        else if (r.discarded) toast.success(t("toast.draftsDiscarded", { count: r.discarded }));
+        else toast.info(t("toast.noOwnDrafts"));
       };
       confirm.show(t("list.discardDraftsConfirm", { count: ids.length }), () => void run(), {
         title: t("action.discardDrafts"),
@@ -424,7 +421,7 @@ export default function MailPage() {
         danger: true,
       });
     },
-    [canAct, openId, close, qc, confirm, t],
+    [canAct, openId, close, qc, confirm, t, accountsById],
   );
   /** The list's Trash (its button, a row's, the row menu's and #): in Drafts it discards the drafts. */
   const trash = useCallback((items: MailThread[]) => (box === "drafts" ? discardDrafts(items) : act(items, "trash")), [box, discardDrafts, act]);

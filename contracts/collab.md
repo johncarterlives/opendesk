@@ -327,9 +327,16 @@ A `move` to an Outlook category is `422 validation_error` (a category is a label
 
 `trash` keeps a conversation's drafts (Gmail's `threads.trash` leaves the `DRAFT` message), so a
 trashed conversation with a draft is still in `drafts`. The web app's list Trash in the Drafts box
-(its buttons, the row menu and `#`) therefore discards each conversation's drafts instead
-(`DELETE /v1/collab/drafts/{id}`, "Drafts"), after a confirmation; the open conversation's Trash and
-a drop on Trash still trash the conversation.
+(its buttons, the row menu and `#`) therefore discards the caller's own drafts in each conversation
+instead (`DELETE /v1/collab/drafts/{id}`, "Drafts"), after a confirmation that says so, and leaves
+the rest of the conversation where it is; the open conversation's Trash and a drop on Trash still
+trash the conversation. Their own are the drafts whose `sent_by` is the caller and, on their own
+private account, also those written in the provider's app (`sent_by` null), as Gmail's Discard
+drafts does. A teammate's draft, a draft from the provider's app on a shared account, an AI draft
+waiting for review (`drafted_by_ai`, "AI drafts") and a draft held in the Undo send window or
+being sent are kept, so a conversation with one stays in `drafts`. Composers open on those
+conversations stop first: a save under way settles, then they save nothing more and close, so no
+draft is made again after the discard.
 
 Opening a conversation does not mark it read; the web app sends `read` when it is shown (and the
 user can turn that off in the sidebar settings, `mark_read_on_open`). A conversation shown with an

@@ -48,10 +48,25 @@ export const useHeldSends = create<Record<string, true>>(() => ({}));
 /** Drafts taken back, by conversation, until that conversation's composer opens them again. */
 export const useUndoneSends = create<Record<string, MailMessage>>(() => ({}));
 
+/** Drafts whose send request is under way, by draft id. */
+const sending = new Set<string>();
+
+/** Marks a draft as being sent until the returned function runs: nothing discards it meanwhile. */
+export function markSending(draftId: string): () => void {
+  sending.add(draftId);
+  return () => sending.delete(draftId);
+}
+
+/** The draft is held in the undo window or being sent: discarding it now would lose the send. */
+export function sendPending(draftId: string): boolean {
+  return held.has(draftId) || sending.has(draftId);
+}
+
 /** Sends a saved draft now, as the account and in the workspace it was written in. */
 async function deliver(h: HeldSend, origin: Origin, opts: { keepalive?: boolean } = {}): Promise<boolean> {
   const here = <T>(fn: () => T) => inWorkspace(origin.workspace, fn);
   const t = i18n.getFixedT(null, "collab");
+  const unmark = markSending(h.draftId);
   try {
     // No body: the draft is sent as saved, so a send that outlives the page stays small.
     const query = sendQuery(h.snoozeUntil, h.followUpHours);
@@ -78,6 +93,8 @@ async function deliver(h: HeldSend, origin: Origin, opts: { keepalive?: boolean 
     here(() => void qc.invalidateQueries({ queryKey: qk.of("collab", "thread") }));
     toast.error(e, t("composer.sendFailed"));
     return false;
+  } finally {
+    unmark();
   }
 }
 
