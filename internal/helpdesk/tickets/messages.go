@@ -328,7 +328,7 @@ func PostMessage(ctx context.Context, tx pgx.Tx, d *deps.Deps, p *auth.Principal
 	if b.Kind == "reply" {
 		ref := templates.Ref{WorkspaceID: wid, TicketID: &tid, AuthorUserID: actor.UserID, MailboxID: mailboxID}
 		if bot != nil {
-			ref.BotName = bot.Name
+			ref.BotName = &bot.Name
 		}
 		var err error
 		if bodyHTML, err = hd.FillReply(ctx, tx, d.Cfg, ref, b.BodyHTML); err != nil {

@@ -45,6 +45,7 @@ func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) {
 		req.Header.Set(t.header, t.value)
 	}
 	res, err := t.base.RoundTrip(req)
+	noteAttempt(req, res, err)
 	if err != nil {
 		if errors.Is(err, netsafe.ErrBlocked) {
 			t.mu.Lock()

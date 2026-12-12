@@ -97,7 +97,7 @@ type Team = { id: string; name: string; member_ids: string[]; created_at: string
 
 type Contact = { id: string; email: string | null; emails: string[] /* extra addresses, beside the primary email ("Contact emails") */; name: string; phone: string; avatar_url: string | null; avatar_source: AvatarSource | null; company: CompanyRef | null; external_id: string | null; notes: string; custom: Record<string, unknown>; tags: TagRef[]; fields: FieldValues; blocked: boolean; ticket_count: number; chat_reachable: boolean /* a chat the team starts reaches them in some brand's widget, by the rule of POST /v1/tickets "Starting a chat"; a chat of one brand needs it in that brand */; verification: ContactVerification /* whether they proved who they are ("Contact verification") */; created_at: string; updated_at: string };
 type ContactRef = { id: string; email: string | null; name: string; avatar_url: string | null };
-type Company = { id: string; name: string; domain: string; external_id: string | null /* the workspace's own id for the account in its product, unique per workspace; the widget's verified identify links a contact to the company by it */; avatar_url: string | null /* logo */; avatar_source: "upload" | "domain" | null; notes: string; custom: Record<string, unknown>; tags: TagRef[]; fields: FieldValues; contact_count: number; created_at: string; updated_at: string };
+type Company = { id: string; name: string; domain: string; external_id: string | null /* the workspace's own id for the account in its product, unique per workspace; the widget's verified identify links a contact to the company by it, and creates the company with it under a valid company_hash */; avatar_url: string | null /* logo */; avatar_source: "upload" | "domain" | null; notes: string; custom: Record<string, unknown>; tags: TagRef[]; fields: FieldValues; contact_count: number; created_at: string; updated_at: string };
 type CompanyRef = { id: string; name: string; domain: string; avatar_url: string | null };
 
 type TicketStatus = "open" | "pending" | "on_hold" | "solved" | "closed";
@@ -617,7 +617,10 @@ Each value is overridable: `NOTIFY_EMAIL_DELAY`, `NOTIFY_EMAIL_COOLDOWNS` (e.g. 
 - Notification emails carry `List-Unsubscribe: <{API_URL}/v1/notifications/unsubscribe/one-click?token=…>` and
   `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058), and a footer link to `{APP_URL}/unsubscribe?token=…`
   and to `/settings/notifications`. The token is a `notification_unsubscribe` JWT (`contracts/tokens.md`). Emails about one
-  ticket carry `References: <ticket-<ticket id>@<mail domain>>` so mail clients thread them per ticket.
+  ticket carry `References: <ticket-<ticket id>@<mail domain>>` so mail clients thread them per ticket. With
+  `NOTIFY_EMAIL_THREAD_SUBJECT=true` (default false) they also carry `In-Reply-To` with the same id and the subject
+  `#<number>: <ticket subject>`, which clients that match subjects (Gmail) need; the sender's display name then says what
+  happened ("New ticket from Sam", "Dana Lee replied"), the address stays `MAIL_FROM`'s.
 - Contents are short and plain: who acted, the ticket number and subject, and at most a 140-character plain-text excerpt
   (mentions, customer replies). Never a full message, an attachment or anything secret.
 - The unsubscribe link turns off email for every type in that workspace and records the choices from before
@@ -974,7 +977,8 @@ A member's own unsent reply on a ticket, saved as they write so it follows them 
 and survives a refresh. It is the member's alone: no teammate, admin or API key reads it. Saving it sends no event;
 scheduling, moving, cancelling, sending or keeping a scheduled reply sends `reply_draft.updated`
 to the member alone (contracts/events.md). The app saves it a moment after typing stops and fills an empty reply box with it
-when the ticket opens; a reply box that already has text keeps it and replaces the saved one.
+when the ticket opens; a reply box that already has text keeps it and replaces the saved one. The reply box has one text for
+replies and notes, saved only while writing a reply; when that text goes out as a note, the app discards the draft it saved.
 
 ```ts
 type ReplyDraft = { ticket_id: string; body_html: string; attachments: Attachment[]; updated_at: string;
@@ -987,7 +991,9 @@ type ReplyDraft = { ticket_id: string; body_html: string; attachments: Attachmen
 
 - One per member and ticket. The member's reply going out on the ticket (`POST /v1/tickets/{id}/messages`,
   a support channel thread or any other path through `domain.AddMessage`) clears their draft; a teammate's
-  reply does not. `PUT` with nothing in it, or `DELETE`, discards it. It goes with the ticket, or the member.
+  reply does not. Their note in the ticket's own conversation (not a side conversation) clears it too when the note's
+  text, whitespace aside, is the draft's or begins with it; a draft with other words stays. A scheduled reply stays
+  until it goes out. `PUT` with nothing in it, or `DELETE`, discards it. It goes with the ticket, or the member.
 - Its recipients come back with it: the app fills To, Cc, Bcc and the address it goes from as they were. An address
   removed or disabled since, or a Collab account the member no longer sees, reads as `null`, and the reply goes from
   the ticket's address. Recipients without words or files are no draft. Scheduling a reply keeps its recipients in the
@@ -1308,7 +1314,7 @@ characters and validated; malformed or incomplete cursors return `400`.
 | method | path | notes |
 | --- | --- | --- |
 | GET | `/v1/widget/config?key=<widget_key>` | `WidgetConfig` below; any widget's key (contracts/teams.md) |
-| POST | `/v1/widget/session` | `{key, visitor_token?, email?, name?, user_id?, user_hash?, avatar_url?, company?: {id}, fields?: Record<string, FieldValue>}` → `{visitor_token, contact: ContactRef, email_collected: boolean, ws_token, gateway_url, unread: number, unread_latest: Message \| null, verification: {status: "verified" \| "unverified" \| "none", email: string \| null, sent_at: string \| null, resend_at: string \| null}}`; `verification` is the visitor's side of "Contact verification": while unverified, the address a link goes to, when the newest link that still works was sent, and when another may be; a session with a valid `user_hash` verifies its contact via `identity`; `unread` counts the team's replies (public, not deleted, AI and bots included) the visitor has not read in their chats of the widget's brand, `unread_latest` is the newest of them as `GET .../messages` returns it, so the widget shows a count and a preview on the launcher without another request; `user_hash` = hex HMAC-SHA256(widget_secret, user_id) marks the session verified, with the secret of the widget whose `key` it is. A session belongs to that widget; a `visitor_token` of another widget of the workspace gives a new session of this widget for the same contact. On a verified session, `company.id` is the host product's own id for the user's account: the contact is linked to the workspace's company with that `external_id`. The `user_hash` covers `user_id` alone, so the page's company is a claim: identify never creates a company or changes one (other keys of `company`, such as `name` or `domain`, are accepted and ignored), and an id no company of the workspace has links nothing, without an error; `fields` sets the contact's custom fields whose key starts with `widget_` (any other key, an archived or `user` field, or a value that does not fit is skipped, never an error), so only the fields a workspace names this way are written from the widget. An anonymous session ignores both. Sending them again on the same session updates them (the widget's `opendesk("update", …)`). `avatar_url` (https) is used only on a verified session: it is fetched server-side as the contact's picture (`avatar_source: "widget"`) unless an agent uploaded one. A session works while used within 90 days, and a verified one for 30 days from its start (the host page verifies the visitor again, which starts a fresh one). A verified session is never resumed without `user_hash`: that request starts an anonymous session. With `require_email` on, an anonymous session is still created (the widget's email form needs one); the address is asked for by `POST /v1/widget/conversations`, which answers `422 email_required` until the contact has supplied one. `email_collected` includes an unverified address held by another contact; it never links that contact or grants access to their conversations |
+| POST | `/v1/widget/session` | `{key, visitor_token?, email?, name?, user_id?, user_hash?, company_hash?, avatar_url?, company?: {id, name?, domain?, fields?: Record<string, FieldValue>}, fields?: Record<string, FieldValue>}` → `{visitor_token, contact: ContactRef, email_collected: boolean, ws_token, gateway_url, unread: number, unread_latest: Message \| null, verification: {status: "verified" \| "unverified" \| "none", email: string \| null, sent_at: string \| null, resend_at: string \| null}}`; `verification` is the visitor's side of "Contact verification": while unverified, the address a link goes to, when the newest link that still works was sent, and when another may be; a session with a valid `user_hash` verifies its contact via `identity`; `unread` counts the team's replies (public, not deleted, AI and bots included) the visitor has not read in their chats of the widget's brand, `unread_latest` is the newest of them as `GET .../messages` returns it, so the widget shows a count and a preview on the launcher without another request; `user_hash` = hex HMAC-SHA256(widget_secret, user_id) marks the session verified, with the secret of the widget whose `key` it is; a `user_id` holding a control character never verifies (`401 invalid_user_hash`). A session belongs to that widget; a `visitor_token` of another widget of the workspace gives a new session of this widget for the same contact. On a verified session, `company.id` is the host product's own id for the user's account: the contact is linked to the workspace's company with that `external_id`. The `user_hash` covers `user_id` alone, so on its own the page's company is a claim: identify then creates and changes no company (`name`, `domain`, `fields` and any other key of `company` are accepted and ignored), and an id no company of the workspace has links nothing, without an error. `company_hash` = hex HMAC-SHA256(widget_secret, `user_id` + `"\n"` + `company.id`) is the host's server vouching that this user belongs to that company. With a valid one, an id no company of the workspace has creates the company (`company.created`), named `company.name` (else the id), with `company.domain` unless another company has that domain; and `company.fields` sets the company's custom fields whose key starts with `widget_`, by the contact rule below (`company.updated`). An existing company's name and domain are never changed from here. A missing or wrong `company_hash`, or a `company.id` holding a control character, leaves the company a claim, never an error. `fields` sets the contact's custom fields whose key starts with `widget_` (any other key, an archived or `user` field, or a value that does not fit is skipped, never an error), so only the fields a workspace names this way are written from the widget. An anonymous session ignores all of these. Sending them again on the same session updates them (the widget's `opendesk("update", …)`). `avatar_url` (https) is used only on a verified session: it is fetched server-side as the contact's picture (`avatar_source: "widget"`) unless an agent uploaded one. A session works while used within 90 days, and a verified one for 30 days from its start (the host page verifies the visitor again, which starts a fresh one). A verified session is never resumed without `user_hash`: that request starts an anonymous session. With `require_email` on, an anonymous session is still created (the widget's email form needs one); the address is asked for by `POST /v1/widget/conversations`, which answers `422 email_required` until the contact has supplied one. `email_collected` includes an unverified address held by another contact; it never links that contact or grants access to their conversations |
 | DELETE | `/v1/widget/session` | → 204: ends the visitor's session at once (the widget's `shutdown`, when the host page signs its user out) |
 | POST | `/v1/widget/verification` | `{resend?: boolean, locale?: string}` → the session's `verification`; `locale` is the language the widget shows the visitor (BCP 47), which the email uses. Emails the visitor a link to verify their address ("Contact verification"): the widget calls it after its email form. While a link still works nothing is sent unless `resend`; a verified visitor or one without an address gets nothing; `429 verification_too_soon` before `resend_at`. The chat goes on either way. Widget events: `contact.verified` `{contact_id, verification}` when the visitor confirms |
 | GET | `/v1/widget/conversations` | visitor's chat tickets of the session's widget's brand `{id, subject, status, last_message_preview, last_message_at, ai_handoff, unread}` (`unread`: the team's replies after the ticket's `visitor_read_at`) (`ai_handoff`: the visitor asked for a person, contracts/ai.md). Conversations of another brand answer 404 |
@@ -1615,11 +1621,24 @@ at (`mailbox_id`).
     could have changed the message or replayed a trusted sealer's results onto another one, and its
     own results name any authserv-id it likes.
 
-  A DMARC `fail` that stands opens a
-  new ticket as spam; on an existing conversation the message is stored with `auth_failed`, the
-  ticket's status does not change (it is never reopened; a `status_changed` activity with
-  `from` = `to`, `reason: "sender_unverified"` and the `message_id` records that it was kept), and no
-  `customer_replied` automation, auto-reply or Ollie answer runs.
+  A DMARC `fail` that stands stores the message with `auth_failed`: the sender is unverified, its
+  `Reply-To` and copies are never used for replies, the merge automation never takes its ticket,
+  and no auto-reply, automation reply or Ollie answer runs for it. Such a message is also held: it
+  opens a new ticket as spam; on an existing conversation the ticket's status does not change (it
+  is never reopened; a `status_changed` activity with `from` = `to`, `reason: "sender_unverified"`
+  and the `message_id` records that it was kept), and no `customer_replied` automation runs.
+
+  A DMARC `fail` the receiving server took no action on is unverified, not spam. The same `dmarc`
+  result states that the disposition it applied was none, as the `From` domain's own policy
+  (`p=none`) asks: `dis=NONE` in the result's comment, as Google and OpenDMARC write it, or
+  `action=none`, as Microsoft writes it; every disposition it states is none. The message keeps
+  `auth_failed` and all that comes with it above, but is not held: it opens a normal ticket, and on
+  an existing conversation it reopens the ticket as any reply does and runs `customer_replied`
+  automations. A `fail`
+  whose result states no disposition, or another one (`dis=QUARANTINE`, `action=oreject`), is held.
+  So is one whose `From` is a workspace address or at the registrable domain of one (mailbox
+  addresses, aliases and connected accounts; a public provider such as `gmail.com` counts by the
+  exact address only), whatever its domain's policy.
 - **Bounces.** A delivery report counts as a bounce only with the null envelope sender (the relay's
   `OD-Envelope-From`, the SMTP receiver's `MAIL FROM`, else the delivering server's `Return-Path`),
   and marks a message `bounced` only when it names a `Message-ID` that mailbox sent. Any other

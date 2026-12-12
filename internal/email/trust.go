@@ -160,10 +160,33 @@ func (s *service) relayed(addr net.Addr) bool {
 // valid ARC chain (arc=pass) whose every sealer is trusted and whose first instance
 // passed DMARC for the same From domain (see forwardedPass).
 func dmarcVerdict(raw []byte, trusted []string) authVerdict {
-	if len(trusted) == 0 {
+	fields := headerFields(raw)
+	v, ok := trustedResults(fields, trusted)
+	if !ok {
 		return authUnknown
 	}
-	fields := headerFields(raw)
+	_, clauses := splitAuthResults(v)
+	results := readResults(clauses)
+	switch results["dmarc"].value {
+	case "pass":
+		return authPass
+	case "fail":
+		if results["compauth"].value == "pass" || (results["arc"].value == "pass" && forwardedPass(fields, trusted)) {
+			return authPass
+		}
+		return authFail
+	}
+	return authUnknown
+}
+
+// trustedResults returns the value of the first Authentication-Results or
+// ARC-Authentication-Results header, from the top, whose authserv-id is trusted (an ARC
+// header without its instance tag), comments kept. That header alone is the receiving
+// server's verdict.
+func trustedResults(fields []headerField, trusted []string) (string, bool) {
+	if len(trusted) == 0 {
+		return "", false
+	}
 	for _, f := range fields {
 		var v string
 		switch strings.ToLower(f.key) {
@@ -178,23 +201,57 @@ func dmarcVerdict(raw []byte, trusted []string) authVerdict {
 		default:
 			continue
 		}
-		id, clauses := splitAuthResults(v)
-		if !slicesContainsExact(trusted, id) {
+		if id, _ := splitAuthResults(v); slicesContainsExact(trusted, id) {
+			return v, true
+		}
+	}
+	return "", false
+}
+
+// dmarcNoAction reports a DMARC failure that the receiving server, in the header
+// dmarcVerdict reads, says it took no action on: the disposition it applied is none, as
+// the From domain's own policy (p=none) asks. Google and OpenDMARC write the disposition in
+// the dmarc result's comment ("dis=NONE"), Microsoft as its action property ("action=none").
+// A result that names no disposition, or any other one, is not this.
+func dmarcNoAction(raw []byte, trusted []string) bool {
+	v, ok := trustedResults(headerFields(raw), trusted)
+	if !ok {
+		return false
+	}
+	// The first dmarc result, split as dmarcVerdict splits it, with the comments written
+	// inside that result.
+	bare, comments := stripCommentsKept(v)
+	for _, span := range splitTopLevelSpans(bare, ';') {
+		method, r := parseResult(bare[span[0]:span[1]])
+		if method != "dmarc" {
 			continue
 		}
-		results := readResults(clauses)
-		switch results["dmarc"].value {
-		case "pass":
-			return authPass
-		case "fail":
-			if results["compauth"].value == "pass" || (results["arc"].value == "pass" && forwardedPass(fields, trusted)) {
-				return authPass
-			}
-			return authFail
+		if r.value != "fail" {
+			return false
 		}
-		return authUnknown
+		// Every disposition the result states is none, and it states one.
+		var stated []string
+		for _, c := range comments {
+			if c.at < span[0] || c.at >= span[1] {
+				continue
+			}
+			for _, t := range strings.FieldsFunc(c.text, func(r rune) bool { return r == ' ' || r == '\t' || r == ',' }) {
+				if k, d, ok := strings.Cut(t, "="); ok && strings.EqualFold(k, "dis") {
+					stated = append(stated, strings.ToLower(d))
+				}
+			}
+		}
+		if a, ok := r.props["action"]; ok {
+			stated = append(stated, a)
+		}
+		for _, d := range stated {
+			if d != "none" {
+				return false
+			}
+		}
+		return len(stated) > 0
 	}
-	return authUnknown
+	return false
 }
 
 // arcSealers are the ARC sealers believed for any route, by the signing domain (d=) of
@@ -402,8 +459,22 @@ func parseResult(c string) (string, authResult) {
 
 // stripComments drops RFC 5322 comments ("(...)", nested) outside quoted strings.
 func stripComments(s string) string {
-	var b strings.Builder
-	depth, quoted := 0, false
+	out, _ := stripCommentsKept(s)
+	return out
+}
+
+// comment is the text of one RFC 5322 comment and the offset it stood at in the string
+// stripComments returns.
+type comment struct {
+	at   int
+	text string
+}
+
+// stripCommentsKept is stripComments, also returning the comments it dropped.
+func stripCommentsKept(s string) (string, []comment) {
+	var b, text strings.Builder
+	var kept []comment
+	depth, quoted, at := 0, false, 0
 	for i := 0; i < len(s); i++ {
 		c := s[i]
 		switch {
@@ -411,27 +482,50 @@ func stripComments(s string) string {
 			if depth == 0 {
 				b.WriteByte(c)
 				b.WriteByte(s[i+1])
+			} else {
+				text.WriteByte(s[i+1])
 			}
 			i++
 		case c == '"' && depth == 0:
 			quoted = !quoted
 			b.WriteByte(c)
 		case c == '(' && !quoted:
+			if depth == 0 {
+				at = b.Len()
+			} else {
+				text.WriteByte(' ')
+			}
 			depth++
 		case c == ')' && !quoted && depth > 0:
 			depth--
 			b.WriteByte(' ')
+			text.WriteByte(' ')
+			if depth == 0 {
+				kept = append(kept, comment{at: at, text: text.String()})
+				text.Reset()
+			}
 		default:
 			if depth == 0 {
 				b.WriteByte(c)
+			} else {
+				text.WriteByte(c)
 			}
 		}
 	}
-	return b.String()
+	return b.String(), kept
 }
 
 func splitTopLevel(s string, sep byte) []string {
 	var out []string
+	for _, p := range splitTopLevelSpans(s, sep) {
+		out = append(out, s[p[0]:p[1]])
+	}
+	return out
+}
+
+// splitTopLevelSpans is splitTopLevel's parts as [start, end) offsets in s.
+func splitTopLevelSpans(s string, sep byte) [][2]int {
+	var out [][2]int
 	quoted, start := false, 0
 	for i := 0; i < len(s); i++ {
 		switch s[i] {
@@ -439,13 +533,13 @@ func splitTopLevel(s string, sep byte) []string {
 			quoted = !quoted
 		case sep:
 			if !quoted {
-				out = append(out, s[start:i])
+				out = append(out, [2]int{start, i})
 				start = i + 1
 			}
 		}
 	}
 	if rest := strings.TrimSpace(s[start:]); rest != "" {
-		out = append(out, s[start:])
+		out = append(out, [2]int{start, len(s)})
 	}
 	return out
 }

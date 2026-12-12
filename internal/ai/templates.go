@@ -17,7 +17,7 @@ func (s *Service) fillAnswer(ctx context.Context, tx pgx.Tx, wid, tid uuid.UUID,
 	if !templates.HasTags(body) {
 		return body
 	}
-	filled, err := hd.FillReply(ctx, tx, s.d.Cfg, templates.Ref{WorkspaceID: wid, TicketID: &tid, BotName: bot}, body)
+	filled, err := hd.FillReply(ctx, tx, s.d.Cfg, templates.Ref{WorkspaceID: wid, TicketID: &tid, BotName: &bot}, body)
 	if err != nil {
 		s.d.Log.Warn("answer not filled", "ticket_id", tid, "error", err)
 		return body

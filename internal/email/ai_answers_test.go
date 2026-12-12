@@ -140,6 +140,7 @@ func TestAIAnswersSetting(t *testing.T) {
 func TestAIReplySentAsBot(t *testing.T) {
 	w := newWorld(t)
 	m := w.mailbox(InboundForwarding, OutboundSystem, nil)
+	mustExec(t, w.d, `UPDATE mailboxes SET signature_html = '<p>{% if agent.type == "ai" %}Sent by the assistant{% endif %}</p>' WHERE id = $1`, m.ID)
 	in := w.receive(m, fixture(t, "new_plain.eml", "{{FROM}}", customer(), "{{TO}}", "", "{{ID}}", "bot"+crypto.RandomString(6)))
 	tk := w.messageFor(in).TicketID
 	var sent []byte
@@ -165,6 +166,9 @@ func TestAIReplySentAsBot(t *testing.T) {
 	if !strings.Contains(raw, "Ollie at Acme Support") || !strings.Contains(raw, "Auto-Submitted: auto-generated") || !strings.Contains(raw, "In-Reply-To:") {
 		t.Fatalf("headers %s", raw)
 	}
+	if !strings.Contains(raw, "<p>Sent by the assistant</p>") {
+		t.Fatalf("missing assistant signature: %s", raw)
+	}
 	if got := w.message(mid); got.Delivery != "sent" {
 		t.Fatalf("delivery %s", got.Delivery)
 	}
@@ -176,7 +180,8 @@ func TestAIReplySentAsBot(t *testing.T) {
 func TestAPIKeyReplySentAsBot(t *testing.T) {
 	w := newWorld(t)
 	m := w.mailbox(InboundForwarding, OutboundSystem, nil)
-	mustExec(t, w.d, `UPDATE mailboxes SET from_name_format = '{agent} - LampTwist Support' WHERE id = $1`, m.ID)
+	mustExec(t, w.d, `UPDATE mailboxes SET from_name_format = '{agent} - LampTwist Support',
+		signature_html = '<p>Author: {{ agent.type | default: "none" }}</p>' WHERE id = $1`, m.ID)
 	in := w.receive(m, fixture(t, "new_plain.eml", "{{FROM}}", customer(), "{{TO}}", "", "{{ID}}", "key"+crypto.RandomString(6)))
 	tk := w.messageFor(in).TicketID
 	bot := uuid.New()
@@ -211,9 +216,15 @@ func TestAPIKeyReplySentAsBot(t *testing.T) {
 	if !strings.Contains(raw, "Julia - LampTwist Support") || !strings.Contains(raw, "Auto-Submitted: auto-generated") {
 		t.Fatalf("as a bot: %s", raw)
 	}
+	if !strings.Contains(raw, "Author: ai") {
+		t.Fatalf("missing bot author type: %s", raw)
+	}
 	raw = send(nil, "Acme Support")
 	head, _, _ := strings.Cut(raw, "\r\n\r\n")
 	if strings.Contains(head, "Julia") || strings.Contains(head, "Auto-Submitted") {
 		t.Fatalf("as itself: %s", head)
+	}
+	if !strings.Contains(raw, "Author: none") {
+		t.Fatalf("API key without a bot has an author type: %s", raw)
 	}
 }

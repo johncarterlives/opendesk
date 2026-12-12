@@ -220,7 +220,7 @@ served from `internal/ai/setup_api.go`):
 | `answers_on` | `settings.ai.widget_answers` | |
 | `email_answers` | a mailbox has `ai_answers` on; listed only where that setting exists | yes |
 
-Settings > AI agent > Overview shows it until `complete`, then collapsed. The "Get set up"
+Settings > AI > AI agent shows it until `complete`, then collapsed. The "Get set up"
 checklist (`GET /v1/onboarding`) has a `setup_ai_agent` step that is done when this is `complete`.
 
 ## Report (admin)
@@ -512,6 +512,12 @@ interface McpTool {
   development instance. Calls time out after 20 s (listing 15 s); responses over 1 MB are refused;
   tool output given to the model is the text content, truncated to 8,000 characters, inside a
   `<tool_output>` data block.
+- An agent's tool call that meets its server briefly unreachable (a connection error, or
+  `502`/`503`/`504`) is tried again after 1.5 s, 3 s and 4.5 s within its 20 s: a read-only tool
+  always, another tool only when no request reached the server. The calls during one outage of a
+  server share its waits, which end at most 10 s after its first failure (an outage ends at the next
+  answer, or 30 s after the last failure). A `4xx`, a refused credential, a protocol error or a
+  tool's own error result is never retried.
 - Each tool call sends `_meta: {"opendesk/visitor": {verified, user_id?, email?, name?, contact_id,
   conversation_id}, "opendesk/workspace": {id, name}}`. Only `verified: true` sessions carry
   `user_id`/`email` from the verified identity; MCP servers should trust identity only from there,
@@ -658,11 +664,12 @@ no severity to filter on, set or create with.
 | tool | scope | does |
 | --- | --- | --- |
 | `search_tickets` | `tickets:read` | filters (status, assignee, team, label, priority, text, dates), at most 50 |
-| `get_ticket` | `tickets:read` | a ticket with its thread (notes included), team, brand, `received_at` and the reply address |
+| `get_ticket` | `tickets:read` | a ticket with its thread (notes included), team, brand, `received_at`, the reply address and its `links` (id, url, title, provider and the item's state, as `GET /v1/tickets/{id}/links`) |
 | `list_custom_fields` | `tickets:read` | custom field definitions (`GET /v1/custom-fields`): key, name, entity, type, options (id, label), `required_on_solve`; optional `entity`, archived left out unless `include_archived` |
 | `reply_to_ticket` | `tickets:write` | a public reply (`body` markdown), optional `attachment_ids`; `direction: "inbound"` logs it as the contact's own words instead (`POST /v1/tickets/{id}/messages` rules: nothing sent, no `cc`, not on a chat) |
 | `draft_reply` | `tickets:write` | stages the ticket's shared draft (`body` markdown) without sending; a teammate sends it from the composer (`contracts/api.md` "Drafts") |
 | `add_note` | `tickets:write` | an internal note, optional `attachment_ids` |
+| `link_ticket` | `tickets:write` | a link from the ticket to an item in another tool (`url` https, optional `title`), as `POST /v1/tickets/{id}/links`: the same URL again returns the link that is there. Not destructive, idempotent |
 | `update_ticket` | `tickets:write` | status, priority, severity, assignee, team, labels, `fields` (custom field values by key, merged; null clears one); returns the ticket with its `fields` |
 | `create_ticket` | `tickets:write` | a ticket for a contact email, with optional `fields` and `attachment_ids`; `direction: "inbound"` logs the first message as the contact's request (`POST /v1/tickets` rules); returns the ticket with its `fields` |
 | `upload_attachment` | `tickets:write` | a file from an https `url` (fetched through the SSRF guard, at most 3 redirects, 25 MB) or `content_base64` (6 MB) with `filename`, uploaded as `POST /v1/attachments` → `attachment_id` |
@@ -778,7 +785,8 @@ token, secret or verifier.
 ### Settings > AI clients
 
 `GET /v1/ai-clients/server` (members) describes the server for setup screens: `url`,
-`resource_metadata`, `authorization_server`, `scopes` and every tool with its scopes.
+`resource_metadata`, `authorization_server`, `scopes` and every tool with its scopes (all needed for the tool to be
+offered; an empty list, never null, for a tool that needs none of its own, such as the API bridge's).
 `GET /v1/ai-clients/connections` lists connected clients (your own; admins see every member's):
 client name, redirect host, user, scopes, created and last used. `DELETE
 /v1/ai-clients/connections/{id}` disconnects one. Clients that send a header instead of OAuth

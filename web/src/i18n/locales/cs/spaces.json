@@ -18,6 +18,7 @@
   },
   "switcher": {
     "spaces": "Spaces",
+    "hint": "Vlastní postranní panel: sekce řádků z libovolného ze svých workspace.",
     "picked": "Vybráno",
     "more": "Další možnosti pro {{name}}"
   },
@@ -124,7 +125,7 @@
       "teams": "Týmy",
       "views": "Pohledy",
       "mail": "Pošta",
-      "pages": "Workspace",
+      "pages": "Další",
       "everywhere": "Napříč vašimi workspace",
       "wiki": "Stránky",
       "teamspaces": "Teamspaces"

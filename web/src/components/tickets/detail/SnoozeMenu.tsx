@@ -7,7 +7,7 @@ import { Popover } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { DateField, TimeField, parseDay, parseTime } from "@/components/ui/date-picker";
 import { Tooltip } from "@/components/ui/tooltip";
-import { weekdayClock } from "@/lib/format";
+import { upcomingTime } from "@/lib/format";
 import { q } from "@/lib/queries";
 import { snoozeAt, snoozeLabel, snoozePresets } from "./snooze";
 
@@ -107,7 +107,7 @@ export function SnoozeMenu({
           className="flex h-8 w-full items-center justify-between rounded-md px-2 text-[12.5px] outline-none transition-colors hover:bg-hover focus-visible:bg-hover"
         >
           {o.label}
-          <span className="mono text-[11px] text-fg-4">{weekdayClock(o.at)}</span>
+          <span className="mono text-[11px] text-fg-4">{upcomingTime(o.at, now.getTime())}</span>
         </button>
       ))}
       <div className="mt-1 border-t border-line p-1.5 pt-2">

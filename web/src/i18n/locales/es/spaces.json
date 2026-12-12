@@ -17,6 +17,7 @@
   },
   "switcher": {
     "spaces": "Espacios",
+    "hint": "Una barra lateral propia: secciones de filas de cualquiera de tus espacios de trabajo.",
     "picked": "Elegido",
     "more": "Más de {{name}}"
   },
@@ -122,7 +123,7 @@
       "teams": "Equipos",
       "views": "Vistas",
       "mail": "Correo",
-      "pages": "Espacio de trabajo",
+      "pages": "Más",
       "everywhere": "En tus espacios de trabajo",
       "wiki": "Páginas",
       "teamspaces": "Espacios de equipo"

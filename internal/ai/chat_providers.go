@@ -175,8 +175,9 @@ func (o *OpenAI) chatBody(req ChatRequest) map[string]any {
 			msgs = append(msgs, oaChatMessage{Role: "user", Content: strPtr(t.Text)})
 		}
 	}
-	body := map[string]any{"model": req.Model, "messages": msgs, "max_tokens": max(req.MaxTokens, 256),
+	body := map[string]any{"model": req.Model, "messages": msgs,
 		"stream": true, "stream_options": map[string]any{"include_usage": true}}
+	o.setTokenLimit(body, req.Model, req.MaxTokens)
 	if len(req.Tools) > 0 {
 		var tools []map[string]any
 		for _, t := range req.Tools {
@@ -203,8 +204,7 @@ type oaChatChunk struct {
 func (o *OpenAI) Chat(ctx context.Context, req ChatRequest, onDelta func(string)) (ChatResponse, error) {
 	ctx, cancel := context.WithTimeout(ctx, streamTimeout)
 	defer cancel()
-	body := o.chatBody(req)
-	res, err := o.send(ctx, func(int32) map[string]any { return body }, false, true)
+	res, err := o.send(ctx, func(int32) map[string]any { return o.chatBody(req) }, false, true)
 	if err != nil {
 		return ChatResponse{}, err
 	}

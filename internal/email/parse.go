@@ -248,7 +248,7 @@ var (
 	ourMsgIDRe     = regexp.MustCompile(`<[ma]_([0-9a-f-]{36})\.t(\d{1,18})@[^<>\s]+>`)
 	bodyMsgIDRe    = regexp.MustCompile(`(?im)^message-id:\s*(<[^<>\s]+>)`)
 	dsnStatusRe    = regexp.MustCompile(`(?im)^status:\s*([245]\.\d{1,3}\.\d{1,3})`)
-	dsnDiagRe      = regexp.MustCompile(`(?im)^diagnostic-code:\s*(?:smtp;\s*)?(.+)$`)
+	dsnDiagRe      = regexp.MustCompile(`(?im)^diagnostic-code:[ \t]*(?:smtp;[ \t]*)?(.*(?:\r?\n[ \t]+.*)*)`)
 	dsnRecipientRe = regexp.MustCompile(`(?im)^final-recipient:\s*(?:rfc822;\s*)?(\S+)`)
 )
 
@@ -281,13 +281,42 @@ func bounceDetail(raw []byte) string {
 	if m := dsnStatusRe.FindSubmatch(raw); m != nil {
 		parts = append(parts, "status "+string(m[1]))
 	}
-	if m := dsnDiagRe.FindSubmatch(raw); m != nil {
-		parts = append(parts, cleanLine(string(m[1]), 200))
+	if d := bounceDiagnostic(raw); d != "" {
+		parts = append(parts, d)
 	}
 	if len(parts) == 0 {
 		return "The recipient's mail server returned the message."
 	}
 	return "The recipient's mail server returned the message: " + strings.Join(parts, "; ")
+}
+
+var (
+	// smtpCodeRe is a reply code with its enhanced status ("550-5.7.1", "550 5.7.1"), which a
+	// multi-line answer repeats on every line.
+	smtpCodeRe = regexp.MustCompile(`\b[245]\d\d[ -][245]\.\d{1,3}\.\d{1,3}\b`)
+	// smtpLeadRe is a bare reply code that opens the answer ("552-Requested mail action ...").
+	smtpLeadRe = regexp.MustCompile(`^[245]\d\d[ -]`)
+	// gsmtpTailRe is Google's trace at the end of an answer ("... - gcdp d75a77b6-55d7.224 - gsmtp").
+	gsmtpTailRe = regexp.MustCompile(`(?:\s+-\s+gcdp)?(?:\s+[0-9A-Za-z]+-[0-9A-Za-z.]+)?\s+-\s+gsmtp$`)
+)
+
+// bounceDiagnosticMax keeps the server's answer readable in delivery_error.
+const bounceDiagnosticMax = 400
+
+// bounceDiagnostic is the recipient server's answer in a delivery report: the lines it is
+// folded over joined, the reply codes a multi-line answer repeats on each line left out (the
+// report's Status gives the code once) and Google's trace dropped, at most
+// bounceDiagnosticMax characters.
+func bounceDiagnostic(raw []byte) string {
+	m := dsnDiagRe.FindSubmatch(raw)
+	if m == nil {
+		return ""
+	}
+	s := strings.Join(strings.Fields(string(m[1])), " ")
+	s = strings.Join(strings.Fields(smtpCodeRe.ReplaceAllString(s, "")), " ")
+	s = smtpLeadRe.ReplaceAllString(s, "")
+	s = gsmtpTailRe.ReplaceAllString(s, "")
+	return cleanLine(strings.TrimLeft(s, " -;:"), bounceDiagnosticMax)
 }
 
 func cleanLine(s string, n int) string {

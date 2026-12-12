@@ -71,7 +71,7 @@ export function useReplyDraftSync({
   /** The ticket's own address, which a draft does not name. */
   ticketMailboxId: string | null;
   onRestore: (draft: ReplyDraft, recipients: ReplyRecipients) => void;
-}): { settled: boolean; draft: ReplyDraft | null | undefined } {
+}): { settled: boolean; draft: ReplyDraft | null | undefined; noteSent: () => void } {
   // A scheduled reply going out, or kept with why it did not, arrives as reply_draft.updated.
   const { data, isPending, isError } = useQuery({ ...q.replyDraft(ticketId), enabled });
   const scheduled = useRef(false);
@@ -134,5 +134,13 @@ export function useReplyDraftSync({
     [ticketId, push],
   );
 
-  return { settled, draft: data };
+  // The composer's text went out as a note. Replies and notes share it, and it is saved in reply
+  // mode only: what was saved, or still waits to be saved, is that note, and would come back as
+  // the reply. A scheduled reply is not this text, and stays.
+  const noteSent = useCallback(() => {
+    if (pending.current?.ticketId === ticketId) pending.current = null;
+    if (synced.get(ticketId)) push({ ticketId, html: "", attachmentIds: [], extras: {} });
+  }, [ticketId, push]);
+
+  return { settled, draft: data, noteSent };
 }

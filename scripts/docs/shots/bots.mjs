@@ -2,7 +2,7 @@
 // Personality and Test tabs, picking a bot for a widget and a mailbox, and a chat
 // answered by a custom bot.
 import { around, button, labelled, settle, text } from '../helpers.mjs';
-import { framed, row, title } from './ai.mjs';
+import { framed, row, showNavLink, title } from './ai.mjs';
 
 const TALL = { width: 1440, height: 1400 };
 const main = (p) => p.locator('main');
@@ -37,6 +37,7 @@ export const shots = [
     name: 'bots/open-settings',
     path: '/settings/ai/bots',
     dim: true,
+    run: (page) => showNavLink(page, '/settings/ai/bots'),
     clip: () => [{ x: 0, y: 0, width: 1, height: 1 }, { x: 860, y: 999, width: 1, height: 1 }],
     viewport: { width: 1440, height: 1000 },
     pad: 0,

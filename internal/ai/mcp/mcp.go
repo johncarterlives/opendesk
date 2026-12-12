@@ -84,6 +84,8 @@ type Registry struct {
 	mu    sync.Mutex
 	conns map[uuid.UUID]*conn
 	dials map[uuid.UUID]*sync.Mutex
+	// outages are the servers' current outages, for the retries of a tool call.
+	outages *outages
 }
 
 var (
@@ -106,7 +108,8 @@ func For(d *deps.Deps) *Registry {
 }
 
 func newRegistry(d *deps.Deps, dev bool) *Registry {
-	r := &Registry{d: d, now: time.Now, conns: map[uuid.UUID]*conn{}, dials: map[uuid.UUID]*sync.Mutex{}}
+	r := &Registry{d: d, now: time.Now, conns: map[uuid.UUID]*conn{}, dials: map[uuid.UUID]*sync.Mutex{},
+		outages: newOutages()}
 	r.setDev(dev)
 	return r
 }
@@ -160,7 +163,8 @@ func (r *Registry) Tools(ctx context.Context, wid uuid.UUID, verified bool) ([]T
 
 // Call runs one enabled tool with _meta {"opendesk/visitor": ..., "opendesk/workspace":
 // {id, name}}. Output text is truncated to MaxOutput characters. A tool that reports a
-// failure is a Result with IsError; err is for a server that cannot be used.
+// failure is a Result with IsError; err is for a server that cannot be used. A server that
+// is briefly unreachable is tried again after a short wait (callWithRetry).
 func (r *Registry) Call(ctx context.Context, wid, serverID uuid.UUID, tool string, args json.RawMessage, v Visitor) (Result, error) {
 	s, err := loadServer(ctx, r.d.DB.Pool, wid, serverID)
 	if err != nil {
@@ -180,7 +184,7 @@ func (r *Registry) Call(ctx context.Context, wid, serverID uuid.UUID, tool strin
 	if !st.Enabled || (st.VerifiedOnly && !v.Verified) {
 		return Result{}, ErrToolDenied
 	}
-	return r.call(ctx, s, tool, args, v)
+	return r.callWithRetry(ctx, s, tool, args, v)
 }
 
 // Register adds the MCP connection routes.

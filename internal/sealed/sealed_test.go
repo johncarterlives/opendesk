@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -17,6 +16,7 @@ import (
 
 	"github.com/useopendesk/opendesk/internal/crypto"
 	"github.com/useopendesk/opendesk/internal/db"
+	"github.com/useopendesk/opendesk/internal/testdb"
 )
 
 var migrateOnce sync.Once
@@ -24,12 +24,9 @@ var migrateOnce sync.Once
 // pool is a migrated test database (OPENDESK_TEST_DATABASE_URL or TEST_DATABASE_URL).
 func pool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := os.Getenv("OPENDESK_TEST_DATABASE_URL")
+	url := testdb.URL()
 	if url == "" {
-		url = os.Getenv("TEST_DATABASE_URL")
-	}
-	if url == "" {
-		t.Skip("set OPENDESK_TEST_DATABASE_URL to run database tests")
+		t.Skip(testdb.SkipMessage)
 	}
 	ctx := context.Background()
 	var merr error

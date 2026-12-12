@@ -16,6 +16,7 @@
   },
   "switcher": {
     "spaces": "Spaces",
+    "hint": "A sidebar of your own: sections of rows from any of your workspaces.",
     "picked": "Picked",
     "more": "More for {{name}}"
   },
@@ -120,7 +121,7 @@
       "teams": "Teams",
       "views": "Views",
       "mail": "Mail",
-      "pages": "Workspace",
+      "pages": "More",
       "everywhere": "Across your workspaces",
       "wiki": "Pages",
       "teamspaces": "Teamspaces"

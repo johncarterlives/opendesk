@@ -90,7 +90,7 @@ import { AssignPicker, LabelsPicker, MovePicker, type MoveTarget } from "./picke
 import { ShareDialog } from "./ShareDialog";
 import { SnoozeUnavailable } from "./SnoozeUnavailable";
 import { SnoozeMenu } from "@/components/tickets/detail/SnoozeMenu";
-import { weekdayClock } from "@/lib/format";
+import { fullDate, upcomingTime } from "@/lib/format";
 
 export type ThreadViewHandle = { reply: (mode: ComposeMode) => void; comment: () => void; move: () => void; labels: () => void; people: () => void };
 
@@ -669,8 +669,9 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                   note={account.provider === "google" ? t("action.snoozeGmailNote") : undefined}
                 />
                 {th.snoozed_until && (
-                  <span className="mono ml-1 hidden whitespace-nowrap text-[11px] text-fg-4 sm:inline" title={t("thread.snoozedUntil", { when: weekdayClock(new Date(th.snoozed_until)) })}>
-                    {weekdayClock(new Date(th.snoozed_until))}
+                  // The date when it is a week or more away, so a snooze in February never reads as this week (GH#729).
+                  <span className="mono ml-1 hidden whitespace-nowrap text-[11px] text-fg-4 sm:inline" title={t("thread.snoozedUntil", { when: fullDate(th.snoozed_until) })}>
+                    {upcomingTime(th.snoozed_until)}
                   </span>
                 )}
               </>

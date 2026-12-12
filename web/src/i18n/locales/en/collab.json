@@ -45,7 +45,7 @@
       "inbox": "Inbox",
       "teams": "Teams",
       "views": "Views",
-      "workspace": "Workspace",
+      "workspace": "More",
       "pages": "Pages"
     },
     "show": "Show {{name}}",
@@ -87,7 +87,7 @@
       "none": "None"
     },
     "pages": {
-      "workspace": "Workspace pages",
+      "workspace": "Pages for everyone",
       "teamspaces": "Teamspaces",
       "private": "Private pages",
       "today": "Today's note",
@@ -103,6 +103,8 @@
     "selectAll": "Select all",
     "selected_one": "{{count}} selected",
     "selected_other": "{{count}} selected",
+    "discardDraftsConfirm_one": "Discard your drafts in this conversation? They are deleted from the mail account too. A teammate's draft, an AI draft waiting for review and mail on its way out stay, and so does the conversation.",
+    "discardDraftsConfirm_other": "Discard your drafts in {{count}} conversations? They are deleted from the mail account too. A teammate's draft, an AI draft waiting for review and mail on its way out stay, and so do the conversations.",
     "dragging_one": "1 conversation",
     "dragging_other": "{{count}} conversations",
     "clear": "Clear selection",
@@ -189,6 +191,7 @@
     "archive": "Archive",
     "inbox": "Move to inbox",
     "trash": "Move to trash",
+    "discardDrafts": "Discard drafts",
     "spam": "Report spam",
     "notSpam": "Not spam",
     "move": "Move to",
@@ -246,6 +249,9 @@
     "archived_other": "{{count}} conversations archived",
     "trashed_one": "Conversation moved to trash",
     "trashed_other": "{{count}} conversations moved to trash",
+    "draftsDiscarded_one": "Draft discarded",
+    "draftsDiscarded_other": "{{count}} drafts discarded",
+    "noOwnDrafts": "None of these drafts are yours to discard",
     "spammed_one": "Conversation reported as spam",
     "spammed_other": "{{count}} conversations reported as spam",
     "moved_one": "Conversation moved to {{folder}}",
@@ -1155,7 +1161,7 @@
     },
     "minimal": {
       "name": "Minimal",
-      "hint": "Favorites, the inbox, mail and pages. Teams, views and Workspace are hidden."
+      "hint": "Favorites, the inbox, mail and pages. Teams, views and More are hidden."
     }
   },
   "section": {

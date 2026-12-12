@@ -408,8 +408,9 @@ func (r *Registry) call(ctx context.Context, s *server, tool string, args json.R
 			return toResult(res), nil
 		}
 		var rpcErr *jsonrpc.Error
-		if errors.As(err, &rpcErr) && !c.tr.state().authFail {
-			// The server answered with a protocol error (unknown tool, bad arguments).
+		if errors.As(err, &rpcErr) && !c.tr.state().authFail && !rejectedByTransport(rpcErr) {
+			// The server answered with a protocol error (unknown tool, bad arguments). The
+			// SDK's "rejected by transport" (a request it could not deliver) is not one.
 			return Result{Text: "The tool could not run: " + cleanText(rpcErr.Message, 300), IsError: true}, nil
 		}
 		st := c.tr.state()

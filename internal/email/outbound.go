@@ -528,7 +528,7 @@ func (s *service) composeAndSend(ctx context.Context, wid, mid, ticketID uuid.UU
 	}
 	ref := templates.Ref{WorkspaceID: wid, TicketID: &ticketID, AuthorUserID: authorID, MailboxID: &m.ID, MailboxEmail: firstNonEmpty(alias, m.Email)}
 	if authorID == nil && bot.ai {
-		ref.BotName = bot.name
+		ref.BotName = &bot.name
 	}
 	mail, err := s.renderEmail(ctx, ref, templates.Parts{Content: html, ContentText: bodyText}, &mid)
 	if err != nil {

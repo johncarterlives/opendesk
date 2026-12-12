@@ -11,8 +11,9 @@ import (
 )
 
 // FieldPrefix starts the key of a custom field the host page may set: a contact field from a
-// signed-in visitor's identify, a ticket field on the visitor's own chats. The workspace opts a
-// field in by naming it so, and a field without the prefix is never written from the widget.
+// signed-in visitor's identify, a company field when the host's server vouches for the company
+// (company_hash), a ticket field on the visitor's own chats. The workspace opts a field in by
+// naming it so, and a field without the prefix is never written from the widget.
 const FieldPrefix = "widget_"
 
 // syncProfile applies what a verified session carries beyond who the user is: a link to the

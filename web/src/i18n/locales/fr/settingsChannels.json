@@ -51,7 +51,7 @@
     "disabled": "Désactivée"
   },
   "list": {
-    "title": "Boîtes mail",
+    "title": "Boîtes mail des tickets",
     "description": "Les adresses e-mail dont le courrier devient des tickets. Les réponses sont envoyées depuis la même adresse.",
     "add": "Ajouter une boîte mail",
     "addFirst": "Ajouter une boîte mail",

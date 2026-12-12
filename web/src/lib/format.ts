@@ -147,6 +147,15 @@ export function weekdayClock(d: Date | string): string {
   return dtf({ weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(d));
 }
 
+/** When something due later happens (a snooze ends, a follow-up goes): the weekday within the coming
+ * six days ("Wed 9:00 AM"), else the date ("Feb 24 · 9:00 AM", the year outside this one), and today's
+ * time alone, so a time a week or months out never reads as this week. */
+export function upcomingTime(d: Date | string, now = Date.now()): string {
+  const iso = new Date(d).toISOString();
+  const days = Math.round((startOfDay(new Date(iso)) - startOfDay(new Date(now))) / 86_400_000);
+  return days >= 1 && days <= 6 ? weekdayClock(iso) : messageTime(iso, now);
+}
+
 /** Whether times of day read on the 12-hour clock (the person's choice in the agent app, else the locale's). */
 export function twelveHour(): boolean {
   const hc = dtf({ hour: "numeric", minute: "2-digit" }).resolvedOptions().hourCycle;

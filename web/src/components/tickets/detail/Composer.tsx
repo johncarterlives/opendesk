@@ -599,6 +599,7 @@ export const Composer = forwardRef<
       // answering the customer.
       const attachments = uploads.filter((u) => u.attachment).map((u) => u.attachment!.id);
       void backToNote(tempMessage({ kind: "note", body_html: draft.html }, `tmp-${Date.now().toString(36)}`), draft.fromNote, draft.html, attachments, me);
+      ownDraft.noteSent();
       uploads.forEach((u) => u.preview && URL.revokeObjectURL(u.preview));
       setUploads([]);
       setDraft({ html: "", to: undefined, cc: [], bcc: [], replyAll: undefined, showCc: false, mailboxId: undefined, fromAccount: undefined, fromNote: undefined, savedReplyIds: undefined, mode: "reply" });
@@ -639,6 +640,8 @@ export const Composer = forwardRef<
     else {
       uploads.forEach((u) => u.preview && URL.revokeObjectURL(u.preview));
       void deliver(temp, body, me, { warn });
+      // Not saved back as my reply draft.
+      ownDraft.noteSent();
     }
     setSentWith(status);
     setSent(true);

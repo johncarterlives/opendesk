@@ -468,7 +468,7 @@
     "undoOff": "Aus",
     "undoSeconds": "{{n}} s",
     "snoozePresets": "Zeiten zum Zurückstellen",
-    "snoozePresetsHint": "Die Zeiten, die das Zurückstellen-Menü eines Tickets anbietet, in dieser Reihenfolge und nach der Uhr jedes Agenten. Agenten können weiterhin jeden anderen Tag und jede andere Uhrzeit wählen.",
+    "snoozePresetsHint": "Die Zeiten, die das Zurückstellen-Menü bei Tickets und in Mail anbietet, in dieser Reihenfolge und nach der Uhr jedes Agenten. Agenten können weiterhin jeden anderen Tag und jede andere Uhrzeit wählen.",
     "snoozeKind": "Art der Zeit",
     "snoozeKindHours": "In … Stunden",
     "snoozeKindDays": "In … Tagen",

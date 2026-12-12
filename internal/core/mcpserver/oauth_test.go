@@ -347,9 +347,31 @@ func TestOAuthFullFlow(t *testing.T) {
 
 	// The server description lists every tool.
 	var srv AIClientServer
-	e.Do("GET", "/v1/ai-clients/server", e.WS.Viewer.As(e.WS), nil).Want(t, 200).JSON(t, &srv)
+	srvRes := e.Do("GET", "/v1/ai-clients/server", e.WS.Viewer.As(e.WS), nil).Want(t, 200)
+	srvRes.JSON(t, &srv)
 	if srv.URL != "http://api.test/mcp" || len(srv.Tools) != len(tools()) || len(srv.Scopes) != len(oauthgrant.Scopes) {
 		t.Fatalf("server: %+v", srv)
+	}
+	// Every tool's scopes are a list, also for the API bridge tools, which need none of their own.
+	var raw struct {
+		Tools []struct {
+			Name   string          `json:"name"`
+			Scopes json.RawMessage `json:"scopes"`
+		} `json:"tools"`
+	}
+	srvRes.JSON(t, &raw)
+	bridge := 0
+	for _, tl := range raw.Tools {
+		var scopes []string
+		if !strings.HasPrefix(string(tl.Scopes), "[") || json.Unmarshal(tl.Scopes, &scopes) != nil {
+			t.Fatalf("tool %s scopes: %s", tl.Name, tl.Scopes)
+		}
+		if len(scopes) == 0 {
+			bridge++
+		}
+	}
+	if bridge == 0 {
+		t.Fatal("no tool without scopes of its own, so the empty list goes untested")
 	}
 }
 

@@ -71,7 +71,7 @@ const SLOTS = new Set(["content", "signature", "history", "survey"]);
 /** The values a template sees: the ticket (or sample data), its brand and team, and the person writing. */
 function valuesFor(
   ws: WsData,
-  opts: { ticket?: Ticket; brandId?: string; teamId?: string; mailboxId?: string; alias?: string },
+  opts: { ticket?: Ticket; brandId?: string; teamId?: string; mailboxId?: string; alias?: string; noAuthor?: boolean },
 ): { text: Record<string, string>; html: Record<string, string> } {
   const t = opts.ticket;
   const brand = brandOf(ws, opts.brandId ?? t?.brand_id);
@@ -97,13 +97,16 @@ function valuesFor(
     "ticket.status": t ? t.status.replace(/^\w/, (c) => c.toUpperCase()) : "Open",
     "ticket.priority": t ? t.priority.replace(/^\w/, (c) => c.toUpperCase()) : "Normal",
     "ticket.created_date": new Date(t?.created_at ?? Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
-    "agent.name": user.name,
-    "agent.first_name": aFirst,
-    "agent.last_name": aRest.join(" "),
-    "agent.title": prof.title,
-    "agent.phone": prof.phone,
-    "agent.pronouns": prof.pronouns,
-    "agent.avatar_url": user.avatar_url ?? "",
+    ...(opts.noAuthor ? {} : {
+      "agent.name": user.name,
+      "agent.type": "human",
+      "agent.first_name": aFirst,
+      "agent.last_name": aRest.join(" "),
+      "agent.title": prof.title,
+      "agent.phone": prof.phone,
+      "agent.pronouns": prof.pronouns,
+      "agent.avatar_url": user.avatar_url ?? "",
+    }),
     "team.name": team?.name ?? brand.name,
     "team.description": team?.description ?? "",
     "brand.name": brand.name,
@@ -115,7 +118,7 @@ function valuesFor(
     "workspace.name": ws.workspace.name,
     "date.today": new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
   };
-  const html: Record<string, string> = { "agent.signature": fill(prof.signature_html, { text, html: {} }) };
+  const html: Record<string, string> = { "agent.signature": opts.noAuthor ? "" : fill(prof.signature_html, { text, html: {} }) };
   return { text, html };
 }
 
@@ -149,11 +152,14 @@ function applyFilters(value: string, filters: string[]): string {
   return v;
 }
 
-/** Fills a template: if/else on a variable, then each {{ variable | filters }}; slots and HTML variables go in unescaped. */
+/** Fills basic conditions, then variables and filters. Slots and HTML variables go in unescaped. */
 function fill(src: string, vals: { text: Record<string, string>; html: Record<string, string> }): string {
-  const truthy = (k: string) => !!(vals.text[k] || vals.html[k]);
-  let out = src.replace(/\{%-?\s*if\s+([\w.]+)\s*-?%\}([\s\S]*?)(?:\{%-?\s*else\s*-?%\}([\s\S]*?))?\{%-?\s*endif\s*-?%\}/g, (_, k: string, yes: string, no = "") =>
-    truthy(k) ? yes : no,
+  let out = src.replace(
+    /\{%-?\s*if\s+([\w.]+)(?:\s*==\s*(["'])(.*?)\2)?\s*-?%\}([\s\S]*?)(?:\{%-?\s*else\s*-?%\}([\s\S]*?))?\{%-?\s*endif\s*-?%\}/g,
+    (_, key: string, _quote: string | undefined, expected: string | undefined, yes: string, no = "") => {
+      const value = vals.text[key] || vals.html[key] || "";
+      return (expected === undefined ? Boolean(value) : value === expected) ? yes : no;
+    },
   );
   out = out.replace(/\{%[\s\S]*?%\}/g, "");
   return out.replace(/\{\{\s*([\w.]+)\s*((?:\|[^}]*)?)\}\}/g, (whole, key: string, rest: string) => {
@@ -262,7 +268,10 @@ function preview(ws: WsData, b: Record<string, unknown>): TemplatePreview {
   const alias = mailboxAlias(ws.mailboxes.find((m) => m.id === mailboxId), typeof b.alias === "string" ? b.alias : undefined) ?? undefined;
   const aliasBrand = alias ? ws.mailboxes.find((m) => m.id === mailboxId)?.alias_settings?.[alias]?.brand_id : undefined;
   const brand = brandOf(ws, typeof b.brand_id === "string" ? b.brand_id : (aliasBrand ?? ticket?.brand_id));
-  const vals = valuesFor(ws, { ticket, brandId: brand.id, teamId: typeof b.team_id === "string" ? b.team_id : undefined, mailboxId, alias });
+  const vals = valuesFor(ws, {
+    ticket, brandId: brand.id, teamId: typeof b.team_id === "string" ? b.team_id : undefined, mailboxId, alias,
+    noAuthor: kind === "auto_reply" || kind === "csat",
+  });
   const layout = templateOut(ws, brand.id, "layout");
   const csat = templateOut(ws, brand.id, "csat");
   let o = layout.options;

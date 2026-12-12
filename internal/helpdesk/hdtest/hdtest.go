@@ -1,5 +1,5 @@
 // Package hdtest is the integration test harness for the helpdesk packages. It runs the
-// real middleware, huma API and Postgres (TEST_DATABASE_URL, defaulting to the local
+// real middleware, huma API and Postgres (OPENDESK_TEST_DATABASE_URL or TEST_DATABASE_URL, defaulting to the local
 // helpdesk database). Each test creates its own workspaces, so packages run in parallel.
 package hdtest
 
@@ -38,6 +38,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/ids"
 	"github.com/useopendesk/opendesk/internal/natsx"
 	"github.com/useopendesk/opendesk/internal/storage"
+	"github.com/useopendesk/opendesk/internal/testdb"
 )
 
 const defaultDSN = "postgres://opendesk:opendesk@localhost:55432/opendesk_helpdesk?sslmode=disable"
@@ -66,10 +67,7 @@ func Main(m *testing.M) {
 func Deps(t testing.TB) *deps.Deps {
 	t.Helper()
 	once.Do(func() {
-		dsn := os.Getenv("TEST_DATABASE_URL")
-		if dsn == "" {
-			dsn = defaultDSN
-		}
+		dsn := testdb.Or(defaultDSN)
 		ctx := context.Background()
 		if initErr = db.Migrate(ctx, dsn); initErr != nil {
 			return

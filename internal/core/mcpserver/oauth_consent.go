@@ -294,8 +294,9 @@ func (o *oauth) registerAPI(api huma.API) {
 			out := AIClientServer{URL: Resource(o.d), ResourceMetadata: ResourceMetadataURL(o.d), AuthorizationServer: o.issuer(),
 				Scopes: oauthgrant.Scopes, Tools: []AIClientTool{}}
 			for _, t := range tools() {
-				out.Tools = append(out.Tools, AIClientTool{Name: t.Name, Title: t.Title, Description: t.Description, Scopes: t.Scopes,
-					ReadOnly: t.ReadOnly, Destructive: t.Destructive})
+				// A tool without scopes of its own (the API bridge) lists none: an empty list, never null.
+				out.Tools = append(out.Tools, AIClientTool{Name: t.Name, Title: t.Title, Description: t.Description,
+					Scopes: append([]string{}, t.Scopes...), ReadOnly: t.ReadOnly, Destructive: t.Destructive})
 			}
 			return &struct{ Body AIClientServer }{out}, nil
 		})

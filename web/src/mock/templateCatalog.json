@@ -440,6 +440,15 @@
       "list": false
     },
     {
+      "key": "agent.type",
+      "group": "agent",
+      "label": "Author type",
+      "description": "Human replies use human, bot replies use ai, and emails without an author leave this empty.",
+      "example": "human",
+      "html": false,
+      "list": false
+    },
+    {
       "key": "agent.first_name",
       "group": "agent",
       "label": "First name",

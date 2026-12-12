@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 import { api, type CollabDraftBody, type CollabSendBody } from "@/lib/api/endpoints";
+import { compose } from "@/lib/collab/compose";
 import { sendQuery } from "@/lib/collab/sendQuery";
 import { isApiError } from "@/lib/api/client";
 import type { Attachment, MailAccount, MailAddress, MailAttachment, MailIdentity, MailMessage, MailThreadDetail } from "@/lib/api/types";
@@ -38,7 +39,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { AccountDot } from "./bits";
 import { FollowUpMenu } from "./FollowUps";
 import { MailSavedReplyButton, useMailSavedReplies } from "./MailSavedReplies";
-import { holdSend, reopenDraft, undoSendSeconds } from "./outbox";
+import { holdSend, markSending, reopenDraft, undoSendSeconds } from "./outbox";
 import { RecipientField } from "./RecipientField";
 
 type Upload = { key: string; file: File; status: "uploading" | "done" | "error"; attachment?: Attachment; preview?: string };
@@ -54,6 +55,8 @@ export type ComposerDraft = {
   showBcc: boolean;
   /** The draft it is saved as (the /v1/collab/drafts id), once saved. */
   draftId?: string | null;
+  /** The conversation of the stored draft it opened, if any. */
+  threadId?: string;
   /** The draft's own files (not inline images), kept on it while listed. */
   kept?: MailAttachment[];
   /** The account's address it goes out from; the account's default when not set. */
@@ -64,6 +67,21 @@ export type ComposerDraft = {
 
 // Inline drafts survive moving between conversations (memory only).
 const useDrafts = create<Record<string, ComposerDraft>>(() => ({}));
+
+/** A composer on screen, as stopComposers reaches it. */
+type LiveComposer = { thread: () => string | null; stop: () => Promise<void> };
+const live = new Set<LiveComposer>();
+
+/**
+ * Stops writing in these conversations before their drafts are discarded elsewhere (the Drafts
+ * list): their composers save nothing more and close (once a save under way has settled, so the
+ * draft it saved is the one discarded), and their unsent text kept in memory goes, so nothing
+ * makes the draft again.
+ */
+export async function stopComposers(threadIds: ReadonlySet<string>): Promise<void> {
+  useDrafts.setState((s) => Object.fromEntries(Object.entries(s).filter(([id]) => !threadIds.has(id))), true);
+  await Promise.all([...live].filter((c) => threadIds.has(c.thread() ?? "")).map((c) => c.stop()));
+}
 
 /** What the account adds under what you write: its signature, as one block sent as stored. */
 function withSignature(signature: string | undefined) {
@@ -94,6 +112,7 @@ export function draftFromMessage(m: MailMessage): ComposerDraft {
     showCc: m.cc.length > 0,
     showBcc: m.bcc.length > 0,
     draftId: m.draft_id ?? m.id,
+    threadId: m.thread_id,
     kept: m.attachments.filter((a) => !a.inline),
     from: m.from.email || undefined,
   };
@@ -174,6 +193,8 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
   latest.current = { draft, uploads, keptFiles, forwardFiles, accountId, message, fromEmail };
   const onDraftIdRef = useRef(onDraftId);
   onDraftIdRef.current = onDraftId;
+  // Its conversation: the one replied in, or the stored draft's (a new message's, once saved).
+  const thread = useRef<string | null>(threadId ?? initial.threadId ?? null);
 
   const contentOf = (s: typeof latest.current) => {
     const html = editor.current?.editor?.getHTML() ?? s.draft.html;
@@ -233,6 +254,7 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
         }
         draftIdRef.current = m.id;
         lastSaved.current = m;
+        thread.current = threadId ?? m.thread_id;
         setKeptFiles(m.attachments.filter((a) => !a.inline));
         setUploads((u) => u.filter((x) => !savedUploads.includes(x.key)));
         setDraftState((d) => {
@@ -276,6 +298,22 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
     () => [SignatureBlock.configure({ onSettings: () => void navigate({ to: "/settings/mail-accounts/$accountId", params: { accountId: accountIdRef.current } }) }), replyExtension],
     [navigate, replyExtension],
   );
+
+  // Its drafts discarded from the Drafts list: it saves nothing more and closes.
+  useEffect(() => {
+    const c: LiveComposer = {
+      thread: () => thread.current,
+      stop: async () => {
+        gone.current = true;
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = null;
+        await inflight.current;
+        if (variant === "floating") compose.close();
+      },
+    };
+    live.add(c);
+    return () => void live.delete(c);
+  }, [variant]);
 
   // Closing (or moving to another conversation) saves what is not saved yet.
   useEffect(
@@ -367,7 +405,9 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
     // With a draft, the draft is sent (saved with what the composer shows first).
     mutationFn: (v: { draftId: string | null; body: CollabSendBody; draftBody: CollabDraftBody; snoozeUntil?: string; followUpHours?: number }) => {
       const query = sendQuery(v.snoozeUntil, v.followUpHours);
-      return v.draftId ? api.collab.drafts.send(v.draftId, v.draftBody, query ? { query } : undefined) : api.collab.send(v.body, query);
+      if (!v.draftId) return api.collab.send(v.body, query);
+      const unmark = markSending(v.draftId);
+      return api.collab.drafts.send(v.draftId, v.draftBody, query ? { query } : undefined).finally(unmark);
     },
     onSuccess: (m, v) => {
       // The conversation shows it at once; collab.changed brings the rest.

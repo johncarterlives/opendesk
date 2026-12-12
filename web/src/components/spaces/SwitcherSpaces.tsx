@@ -1,7 +1,8 @@
 // The Spaces in the workspace switcher (contracts/spaces.md "Spaces in the switcher"): each
 // Space picks with a click or Alt+n, and has its own menu (Edit, Duplicate, Move up, Move down,
 // Delete). New Space starts the editor blank, from a workspace's own sidebar, or from a
-// workspace's starter Space. With no Spaces yet the group is just New Space, to be found.
+// workspace's starter Space. With no Spaces yet the group is a line saying what a Space is, and
+// New Space, to be found.
 
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Check, Copy, Ellipsis, Pencil, Plus, Square, Trash2 } from "lucide-react";
@@ -95,6 +96,8 @@ export function SwitcherSpaces({ spaces, picked, starters }: { spaces: Space[]; 
   return (
     <>
       <MenuLabel>{t("switcher.spaces")}</MenuLabel>
+      {/* Until someone has a Space, say what one is: the workspaces below are something else. */}
+      {spaces.length === 0 && <p className="px-2 pb-1 text-[11.5px] text-fg-4">{t("switcher.hint")}</p>}
       {spaces.map((s, i) => (
         <SpaceEntry key={s.id} space={s} n={i + 1} picked={s.id === picked} spaces={spaces} actions={actions} />
       ))}

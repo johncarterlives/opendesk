@@ -294,6 +294,14 @@ async function capture(browser, shot, theme) {
       try {
         localStorage.setItem('od-theme', theme);
         localStorage.setItem('od-ollie-tips', JSON.stringify({ paused: 8.64e15 }));
+        // No "Allow notifications" banner, "Make the sidebar yours" hint or "Give each inbox
+        // its own section?" offer. The last two are stored per member id, so read as seen.
+        localStorage.setItem('od-notify-ask', String(Date.now()));
+        const seen = ['od-sidebar-hint:', 'od-inbox-offer:'];
+        const get = Storage.prototype.getItem;
+        Storage.prototype.getItem = function (k) {
+          return typeof k === 'string' && seen.some((p) => k.startsWith(p)) ? '1' : get.call(this, k);
+        };
       } catch {}
       // A seeded Math.random, so the mock's ids, avatars and sample data repeat.
       let s = 0x6f64;
@@ -318,7 +326,13 @@ async function capture(browser, shot, theme) {
     await page.waitForLoadState('networkidle');
     await page.evaluate(async () => {
       await document.fonts.ready;
-      await Promise.all([...document.images].filter((i) => !i.complete).map((i) => new Promise((r) => { i.onload = i.onerror = r; })));
+      // Capped: an image that never loads (a lazy one off screen) would otherwise hang the run.
+      const loaded = (i) => new Promise((r) => {
+        i.addEventListener('load', r, { once: true });
+        i.addEventListener('error', r, { once: true });
+        setTimeout(r, 3000);
+      });
+      await Promise.all([...document.images].filter((i) => !i.complete).map(loaded));
     });
     // Let the last state settle, and drop focus rings and hover from clicks.
     await page.mouse.move(viewport.width - 1, viewport.height - 1);

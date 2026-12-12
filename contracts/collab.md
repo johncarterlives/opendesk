@@ -281,8 +281,10 @@ Collab mail counts toward the workspace's Collab storage: each stored message's 
 term late in a long message or a long conversation is found. Mail not imported is not searched: while
 searching, the mail page says how far back the accounts in view go ("Searching mail since …", from
 `oldest_message_at`) and links to the history import of an account that has more at its provider.
-The mail page searches the box in view, except Unread, a filter: a search there asks for `box=all`, so
-read mail is found too, as a search on the inbox spans every category tab.
+The mail page searches the box in view, except the inbox and its views (Inbox, Unread, Needs action,
+Snoozed, Ready for review): a search there asks for `box=all`, as Gmail's search covers All Mail, so read
+and archived mail is found too, a conversation snoozed in Gmail included (it arrives archived, "Snooze"),
+and a search spans every category tab. Folders and the other boxes keep their scope.
 
 ## Conversations
 
@@ -324,6 +326,19 @@ changes mail, an action does.
 
 A `move` to an Outlook category is `422 validation_error` (a category is a label: add it with
 `label`). Moving a Microsoft or IMAP conversation keeps its categories.
+
+`trash` keeps a conversation's drafts (Gmail's `threads.trash` leaves the `DRAFT` message), so a
+trashed conversation with a draft is still in `drafts`. The web app's list Trash in the Drafts box
+(its buttons, the row menu and `#`) therefore discards the caller's own drafts in each conversation
+instead (`DELETE /v1/collab/drafts/{id}`, "Drafts"), after a confirmation that says so, and leaves
+the rest of the conversation where it is; the open conversation's Trash and a drop on Trash still
+trash the conversation. Their own are the drafts whose `sent_by` is the caller and, on their own
+private account, also those written in the provider's app (`sent_by` null), as Gmail's Discard
+drafts does. A teammate's draft, a draft from the provider's app on a shared account, an AI draft
+waiting for review (`drafted_by_ai`, "AI drafts") and a draft held in the Undo send window or
+being sent are kept, so a conversation with one stays in `drafts`. Composers open on those
+conversations stop first: a save under way settles, then they save nothing more and close, so no
+draft is made again after the discard.
 
 Opening a conversation does not mark it read; the web app sends `read` when it is shown (and the
 user can turn that off in the sidebar settings, `mark_read_on_open`). A conversation shown with an

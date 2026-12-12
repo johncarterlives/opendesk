@@ -229,7 +229,7 @@ The app saves the reply a member is writing, so it comes back after a refresh or
 | `PUT` | `/v1/tickets/{id}/reply-draft` | `{ body_html, attachment_ids? }` saves it, replacing the one before. Nothing in it discards it |
 | `DELETE` | `/v1/tickets/{id}/reply-draft` | discards it (`204`) |
 
-These need a signed-in member with the agent role; an API key gets `403`. `attachment_ids` are your uploads that are not on a message yet. Sending your reply on the ticket clears the draft; a teammate's reply does not. A draft untouched for 30 days is removed.
+These need a signed-in member with the agent role; an API key gets `403`. `attachment_ids` are your uploads that are not on a message yet. Sending your reply on the ticket clears the draft; a teammate's reply does not. A note you post with the draft's words, or that begins with them, clears it too. A draft untouched for 30 days is removed.
 
 ## Merge
 

@@ -480,7 +480,7 @@
     "undoOff": "Desactivado",
     "undoSeconds": "{{n}}s",
     "snoozePresets": "Opciones para posponer",
-    "snoozePresetsHint": "Las horas que ofrece el menú de posponer de un ticket, en este orden, según el reloj de cada agente. Los agentes pueden igual elegir cualquier otro día y hora.",
+    "snoozePresetsHint": "Las horas que ofrece el menú de posponer en los tickets y en Correo, en este orden, según el reloj de cada agente. Los agentes pueden igual elegir cualquier otro día y hora.",
     "snoozeKind": "Tipo de tiempo",
     "snoozeKindHours": "En … horas",
     "snoozeKindDays": "En … días",

@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -32,6 +31,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/natsx"
 	"github.com/useopendesk/opendesk/internal/storage"
+	"github.com/useopendesk/opendesk/internal/testdb"
 )
 
 // testEnv is a core API backed by a real Postgres (OPENDESK_TEST_DATABASE_URL).
@@ -46,9 +46,9 @@ var migrateOnce sync.Once
 
 func newEnv(t *testing.T) *testEnv {
 	t.Helper()
-	url := os.Getenv("OPENDESK_TEST_DATABASE_URL")
+	url := testdb.URL()
 	if url == "" {
-		t.Skip("set OPENDESK_TEST_DATABASE_URL to run database tests")
+		t.Skip(testdb.SkipMessage)
 	}
 	ctx := context.Background()
 	var merr error

@@ -7,7 +7,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/httpx"
 )
 
-// SnoozePreset is one of the times a ticket's snooze menu offers (settings.snooze_presets).
+// SnoozePreset is one of the times the snooze menu offers on tickets and in Mail (settings.snooze_presets).
 // The app works the time out on the agent's own clock when the menu opens: "hours" is the
 // top of the hour at least that many hours away, "days" that many days from today at time,
 // "week" next Monday at time.

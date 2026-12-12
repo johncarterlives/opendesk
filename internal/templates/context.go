@@ -22,9 +22,9 @@ import (
 type Ref struct {
 	WorkspaceID uuid.UUID
 	TicketID    *uuid.UUID
-	// AuthorUserID is the person sending; BotName the AI agent's name when it sends.
+	// AuthorUserID is the person sending. A non-nil BotName identifies a bot reply.
 	AuthorUserID *uuid.UUID
-	BotName      string
+	BotName      *string
 	// MailboxID is the sending address (else the ticket's); MailboxEmail overrides its
 	// address (the alias replies go out as). An alias of the address, named here or else the
 	// one the ticket was written to, brings its display name and signature
@@ -295,6 +295,7 @@ func Load(ctx context.Context, q db.Querier, cfg *config.Config, ref Ref) (*Cont
 		if err == nil {
 			name = displayname.Displayable(name)
 			v["agent.name"] = name
+			v["agent.type"] = "human"
 			v["agent.first_name"], v["agent.last_name"] = splitName(name)
 			v["agent.title"], v["agent.phone"], v["agent.pronouns"] = title, phone, pronouns
 			if avatar != nil {
@@ -302,9 +303,10 @@ func Load(ctx context.Context, q db.Querier, cfg *config.Config, ref Ref) (*Cont
 			}
 			c.PersonalSignature = sig
 		}
-	case strings.TrimSpace(ref.BotName) != "":
-		name := displayname.Displayable(ref.BotName)
+	case ref.BotName != nil:
+		name := displayname.Displayable(*ref.BotName)
 		v["agent.name"] = name
+		v["agent.type"] = "ai"
 		v["agent.first_name"], v["agent.last_name"] = splitName(name)
 	}
 	// A value is never read as a template, not even after it lands in a reply that is

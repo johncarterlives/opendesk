@@ -422,7 +422,7 @@
     "csat": "Enquête de satisfaction",
     "csatHint": "Demandez aux clients d’évaluer la conversation après la résolution d’un ticket.",
     "snoozePresets": "Options de mise en attente",
-    "snoozePresetsHint": "Les moments que propose le menu « Mettre en attente » d’un ticket, dans cet ordre, à l’heure de chaque agent. Les agents peuvent toujours choisir un autre jour et une autre heure.",
+    "snoozePresetsHint": "Les moments que propose le menu « Mettre en attente » dans les tickets et dans Mail, dans cet ordre, à l’heure de chaque agent. Les agents peuvent toujours choisir un autre jour et une autre heure.",
     "snoozeKind": "Type de moment",
     "snoozeKindHours": "Dans … heures",
     "snoozeKindDays": "Dans … jours",

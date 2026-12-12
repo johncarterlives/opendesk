@@ -970,7 +970,7 @@ func createTicket(ctx context.Context, tx pgx.Tx, d *deps.Deps, p *auth.Principa
 		if kind == "reply" && templates.HasTags(b.BodyHTML) {
 			ref := templates.Ref{WorkspaceID: wid, TicketID: &t.ID, AuthorUserID: actor.UserID, MailboxID: nt.MailboxID}
 			if bot != nil {
-				ref.BotName = bot.Name
+				ref.BotName = &bot.Name
 			}
 			if bodyHTML, err = hd.FillReply(ctx, tx, d.Cfg, ref, b.BodyHTML); err != nil {
 				return domain.Ticket{}, err

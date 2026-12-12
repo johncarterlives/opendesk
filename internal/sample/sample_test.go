@@ -39,9 +39,10 @@ import (
 	"github.com/useopendesk/opendesk/internal/plan"
 	"github.com/useopendesk/opendesk/internal/sample"
 	"github.com/useopendesk/opendesk/internal/storage"
+	"github.com/useopendesk/opendesk/internal/testdb"
 )
 
-// The harness: a real Postgres (TEST_DATABASE_URL, default opendesk_sample on
+// The harness: a real Postgres (OPENDESK_TEST_DATABASE_URL or TEST_DATABASE_URL, default opendesk_sample on
 // localhost:55432), the core, helpdesk and Collab routes behind the real auth middleware,
 // billing off. Workspaces are created through core's own route, so they have its defaults
 // (brand, widget, labels, views, SLA policy).
@@ -64,10 +65,7 @@ type env struct {
 func testEnv(t *testing.T) *env {
 	t.Helper()
 	once.Do(func() {
-		dsn := os.Getenv("TEST_DATABASE_URL")
-		if dsn == "" {
-			dsn = defaultDSN
-		}
+		dsn := testdb.Or(defaultDSN)
 		ctx := context.Background()
 		if setup = db.Migrate(ctx, dsn); setup != nil {
 			return

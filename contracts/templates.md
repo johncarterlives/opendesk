@@ -69,7 +69,7 @@ customer, team or brand, so it takes the `agent`, `mailbox`, `workspace` and `da
 | contact | `contact.name`, `contact.first_name`, `contact.last_name`, `contact.email`, `contact.phone`, `contact.labels` (list), `contact.fields.<key>` |
 | company | `company.name`, `company.domain`, `company.labels` (list), `company.fields.<key>` |
 | ticket | `ticket.number`, `ticket.subject`, `ticket.status`, `ticket.priority`, `ticket.channel`, `ticket.created_date`, `ticket.labels` (list), `ticket.fields.<key>` |
-| agent | `agent.name`, `agent.first_name`, `agent.last_name`, `agent.title`, `agent.phone`, `agent.pronouns`, `agent.avatar_url`, `agent.signature` (HTML) |
+| agent | `agent.name`, `agent.type`, `agent.first_name`, `agent.last_name`, `agent.title`, `agent.phone`, `agent.pronouns`, `agent.avatar_url`, `agent.signature` (HTML) |
 | team | `team.name`, `team.description` |
 | brand | `brand.name`, `brand.color`, `brand.logo_url`, `brand.help_center_url` |
 | mailbox | `mailbox.name`, `mailbox.email` |
@@ -78,6 +78,8 @@ customer, team or brand, so it takes the `agent`, `mailbox`, `workspace` and `da
 
 - `agent.*` is the reply's author: the person sending it, the AI agent's bot name for Ollie's
   replies (no title or phone), and empty for automations, auto-replies and CSAT emails.
+- `agent.type` is `human` for a person and `ai` for Ollie or a workspace bot. Emails without
+  an author leave it empty.
 - `team.name` reads the brand when the ticket has no team (as before). `mailbox.email` is the
   alias when replies go out as one; `mailbox.name` is the alias's `display_name` for mail as an
   alias that has one (contracts/teams.md "Aliases"), else the address's `display_name`, else `name`.
