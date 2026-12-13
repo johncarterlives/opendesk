@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"net"
 	"net/mail"
+	"strings"
 	"time"
 
 	"github.com/emersion/go-sasl"
@@ -161,6 +162,20 @@ func ParseHTML(s string) *xhtml.Node { return parseFragment(s) }
 
 // RenderHTML renders a tree back to HTML.
 func RenderHTML(n *xhtml.Node) string { return render(n) }
+
+// AttributionBefore is the "On … wrote:" block right before a quote (blank blocks between
+// skipped), or nil. A rich editor can move it out of the quote's wrapper into a block of its
+// own, as Collab's composer does with a gmail_quote reply.
+func AttributionBefore(quote *xhtml.Node) *xhtml.Node {
+	prev := quote.PrevSibling
+	for prev != nil && isBlank(prev) {
+		prev = prev.PrevSibling
+	}
+	if prev != nil && prev.Type == xhtml.ElementNode && onWroteRe.MatchString(strings.TrimSpace(nodeText(prev))) {
+		return prev
+	}
+	return nil
+}
 
 func lowerASCII(s string) string {
 	b := []byte(s)

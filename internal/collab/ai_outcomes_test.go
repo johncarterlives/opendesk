@@ -271,6 +271,13 @@ func TestDraftWords(t *testing.T) {
 		{"<p>Hello  there</p>", "<div>Hello there</div>"},
 		{"<p>Hi</p>", `<p>Hi</p><div class="od-signature"><p>All the best,<br>Justin</p></div>`},
 		{"<p>Hi</p>", `<p>Hi</p><blockquote>On Monday Frank wrote: price?</blockquote>`},
+		// A Gmail-style quote as an API client saves it, and as the composer sends it: the
+		// wrapper gone and its "On … wrote:" line a paragraph of its own (GH#746).
+		{`<p>Hi</p><div class="gmail_quote"><div>On Mon, Dec 7, 2026 at 9:00 AM, Frank &lt;frank@example.com&gt; wrote:</div>` +
+			`<blockquote class="gmail_quote"><p>Price for 500?</p></blockquote></div>`,
+			`<p>Hi</p><p>On Mon, Dec 7, 2026 at 9:00 AM, Frank &lt;frank@example.com&gt; wrote:</p><p></p>` +
+				`<blockquote class="gmail_quote"><p>Price for 500?</p></blockquote>`},
+		{"<p>Hi</p>", `<p>Hi</p><p>On Mon, Dec 7, 2026 at 9:00 AM, Frank wrote:</p><blockquote><p>Price?</p></blockquote>`},
 	} {
 		if draftWords(c.a) != draftWords(c.b) {
 			t.Errorf("%q vs %q: %q != %q", c.a, c.b, draftWords(c.a), draftWords(c.b))
@@ -278,5 +285,9 @@ func TestDraftWords(t *testing.T) {
 	}
 	if draftWords("<p>$2 each</p>") == draftWords("<p>$1.90 each</p>") {
 		t.Fatal("an edit reads as unchanged")
+	}
+	// Only the line right before a quote is its attribution; the person's words stay.
+	if got := draftWords(`<p>On Monday the price went up.</p><p>See below.</p><blockquote><p>Price?</p></blockquote>`); got != "On Monday the price went up. See below." {
+		t.Fatalf("kept words: %q", got)
 	}
 }
