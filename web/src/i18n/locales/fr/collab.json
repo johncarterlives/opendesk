@@ -479,6 +479,8 @@
   "accounts": {
     "title": "Comptes de messagerie",
     "description": "Vos propres comptes de messagerie, pour lire et répondre dans opendesk comme dans un client de messagerie. Chaque modification est aussi appliquée chez votre fournisseur.",
+    "otherKind": "Pour que le courrier d’une adresse devienne des tickets, ajoutez-la dans <page>Boîtes mail des tickets</page>.",
+    "alsoTicketMailbox": "Aussi une boîte mail des tickets",
     "connect": "Connecter un compte",
     "yours": "Vos comptes",
     "sharedWithYou": "Partagés avec vous",

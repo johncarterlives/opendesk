@@ -432,6 +432,8 @@
   "accounts": {
     "title": "邮件账户",
     "description": "你自己的邮件账户，在 opendesk 里像邮件客户端一样阅读和回复。每次改动也会同步到你的服务商。",
+    "otherKind": "要让某个地址的邮件变成工单，请在<page>工单邮箱</page>中添加。",
+    "alsoTicketMailbox": "也是工单邮箱",
     "connect": "连接账户",
     "yours": "你的",
     "sharedWithYou": "共享给你的",

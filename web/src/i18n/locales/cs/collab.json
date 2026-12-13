@@ -507,6 +507,8 @@
   "accounts": {
     "title": "E-mailové účty",
     "description": "Vaše vlastní e-mailové účty, jejichž poštu čtete a vyřizujete v opendesk jako v poštovním klientovi. Každá změna se projeví i u poskytovatele.",
+    "otherKind": "Aby se pošta na adresu měnila v tikety, přidejte ji do <page>Schránky pro tikety</page>.",
+    "alsoTicketMailbox": "Je také schránkou pro tikety",
     "connect": "Připojit účet",
     "yours": "Vaše",
     "sharedWithYou": "Sdílené s vámi",

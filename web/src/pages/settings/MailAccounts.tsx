@@ -2,10 +2,11 @@
 // with who connected them, private or shared, and how their sync is doing. Connect
 // one with Google, Microsoft or IMAP, privately or shared with your team.
 
-import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ChevronRight, Lock, Plus, RefreshCw, Users } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useQuery } from "@tanstack/react-query";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { ChevronRight, Inbox, Lock, Plus, RefreshCw, Users } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { ListRow, Section, SettingsPage } from "@/components/layout";
 import { SettingsEmpty } from "@/components/settings2/SettingsEmpty";
 import { ListSkeleton, StatePill, type ItemState } from "@/components/settings2/bits";
@@ -22,6 +23,8 @@ import type { MailAccount } from "@/lib/api/types";
 import { errorMessage } from "@/lib/api/client";
 import { useCanAct, useCollab, useSettingsAccounts } from "@/lib/collab/hooks";
 import { relLong } from "@/lib/format";
+import { useProducts } from "@/lib/products";
+import { q } from "@/lib/queries";
 import { atLeast, useRole, useSession } from "@/lib/session";
 
 const stateOf: Record<MailAccount["status"], ItemState> = { active: "active", syncing: "pending", error: "failing", paused: "paused" };
@@ -67,8 +70,30 @@ export default function MailAccounts() {
   const canAct = useCanAct();
   const me = useSession((s) => s.user?.id);
   // Plan and billing is for owners and admins: they're the ones who can upgrade.
-  const canUpgrade = atLeast(useRole(), "admin");
+  const admin = atLeast(useRole(), "admin");
+  const canUpgrade = admin;
   const { data, isLoading } = useSettingsAccounts();
+  // Ticket mailboxes are the other place an address can be connected, and admins' to set up:
+  // say so, and link an address set up in both to its ticket mailbox (#725).
+  const tickets = useProducts().tickets;
+  const { data: mailboxes } = useQuery({ ...q.mailboxes(), enabled: admin && tickets });
+  const mailboxOf = useMemo(
+    () => new Map((mailboxes ?? []).flatMap((m) => [m.email, ...(m.aliases ?? [])].map((e) => [e.toLowerCase(), m.id] as const))),
+    [mailboxes],
+  );
+  const description =
+    admin && tickets ? (
+      <>
+        {t("accounts.description")}{" "}
+        <Trans
+          t={t}
+          i18nKey="accounts.otherKind"
+          components={{ page: <Link to="/settings/mailboxes" className="text-fg-2 underline decoration-line-strong underline-offset-2 hover:text-fg" /> }}
+        />
+      </>
+    ) : (
+      t("accounts.description")
+    );
   // First run for a shared inbox lands here with the Connect dialog open (?connect=1).
   const [connect, setConnect] = useState(search.connect === "1");
   const summary = useAudienceSummary();
@@ -129,6 +154,19 @@ export default function MailAccounts() {
             {a.visibility === "private" ? <Lock className="size-2.5" /> : <Users className="size-2.5" />}
             {t(`accounts.badge.${a.visibility}`)}
           </Badge>
+          {mailboxOf.get(a.email.toLowerCase()) && (
+            <Link
+              to="/settings/mailboxes/$mailboxId"
+              params={{ mailboxId: mailboxOf.get(a.email.toLowerCase())! }}
+              onClick={(e) => e.stopPropagation()}
+              className="flex shrink-0 rounded-sm outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+            >
+              <Badge tone="outline">
+                <Inbox className="size-2.5" />
+                {t("accounts.alsoTicketMailbox")}
+              </Badge>
+            </Link>
+          )}
         </div>
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] text-fg-3">
           <span className="mono truncate" data-ph-mask>
@@ -168,7 +206,7 @@ export default function MailAccounts() {
   );
 
   return (
-    <SettingsPage title={t("accounts.title")} description={t("accounts.description")} actions={data?.length ? connectButton : undefined}>
+    <SettingsPage title={t("accounts.title")} description={description} actions={data?.length ? connectButton : undefined}>
       {isLoading || !collab.isFetched ? (
         <Section flush>
           <ListSkeleton rows={3} />

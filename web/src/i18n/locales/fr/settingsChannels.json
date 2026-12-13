@@ -53,6 +53,8 @@
   "list": {
     "title": "Boîtes mail des tickets",
     "description": "Les adresses e-mail dont le courrier devient des tickets. Les réponses sont envoyées depuis la même adresse.",
+    "otherKind": "Pour lire et répondre à votre propre courrier dans opendesk, connectez-le dans <page>Comptes mail</page>.",
+    "alsoMailAccount": "Aussi un compte mail",
     "add": "Ajouter une boîte mail",
     "addFirst": "Ajouter une boîte mail",
     "count_one": "{{count}} boîte mail",

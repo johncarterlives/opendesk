@@ -485,6 +485,8 @@
   "accounts": {
     "title": "Cuentas de correo",
     "description": "Tus propias cuentas de correo, que lees y respondes en opendesk como en un cliente de correo. Cada cambio también ocurre en tu proveedor.",
+    "otherKind": "Para que el correo de una dirección se convierta en tickets, añádela en <page>Buzones de tickets</page>.",
+    "alsoTicketMailbox": "También es un buzón de tickets",
     "connect": "Conectar una cuenta",
     "yours": "Tuyas",
     "sharedWithYou": "Compartidas contigo",
