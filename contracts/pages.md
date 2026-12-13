@@ -52,7 +52,13 @@ procedures read both areas while Pages is on.
   workspace's home.
 - **The sidebar.** The main sidebar's Pages section (contracts/wiki.md "In the main sidebar") is
   Pages' tree; the wiki keeps its own column at `/wiki`. On a page of Pages the page list beside it is
-  hidden while the section shows, unless the member shows it.
+  hidden while the section shows, unless the member shows it. While Pages is on and the wiki has no
+  page the member sees, More's **Wiki** row (`page:wiki`) waits: the sidebar and edit mode leave it
+  out, and Customize sidebar lists it with "Shows once the wiki has a page"
+  (`web/src/lib/wiki/area.tsx` `useWikiRowWaiting`). A name or emoji of the member's own for it
+  (`names`/`icons`) shows it anyway, and `hidden` still hides it. `/wiki`, `g w`, the command menu and
+  Move to the wiki stay; the first page brings the row back. A Space showing More, and a row of it in
+  the member's own sections, show it as before.
 - **Home.** Ways to start (a page, a database, a canvas, an import), the member's favorites of Pages,
   the pages edited lately and the databases with their row counts; the shared empty state with the
   same ways in while there are none.

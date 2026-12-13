@@ -583,7 +583,8 @@ function WorkspaceEditor() {
       });
       return [...pins, ...stars];
     }
-    let items: Item[] = itemsOf(id);
+    // A row waiting to show (More's Wiki before the wiki's first page) isn't in the sidebar, so not here either; Customize notes it.
+    let items: Item[] = itemsOf(id).filter((x) => !x.waiting);
     // In the sidebar Mail shows its boxes and accounts; folders and the every-account boxes are arranged under More options.
     if (id === "mail") items = items.filter((x) => !x.depth && !x.key.startsWith("every:"));
     const keyOf = (x: Item) => x.hideId ?? x.key;

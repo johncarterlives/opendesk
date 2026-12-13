@@ -2,9 +2,12 @@
 // pages beside it. Both are the same engine; a view reads the area it is in from AreaProvider
 // (the /wiki and /pages layouts, the main sidebar's Pages section) and a page carries its own.
 
+import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext, type ReactNode } from "react";
-import type { WikiArea, WikiNode } from "@/lib/api/types";
+import type { SidebarPrefs, WikiArea, WikiNode } from "@/lib/api/types";
+import { hid } from "@/lib/collab/sidebarPrefs";
 import { useProducts } from "@/lib/products";
+import { q } from "@/lib/queries";
 
 const AreaCtx = createContext<WikiArea>("wiki");
 
@@ -37,6 +40,22 @@ export const inArea = (area: WikiArea) => (n: Pick<WikiNode, "area">) => areaOf(
 /** Where a page opens: /pages/<id> for Pages', /wiki/<id> for the wiki's. */
 export function pageTo(n: Pick<WikiNode, "id" | "area">) {
   return areaOf(n) === "pages" ? ({ to: "/pages/$pageId", params: { pageId: n.id } } as const) : ({ to: "/wiki/$pageId", params: { pageId: n.id } } as const);
+}
+
+/**
+ * Whether More's Wiki row waits for the wiki's first page (contracts/pages.md "The sidebar"): while
+ * Pages is on, the wiki has no page the member sees and they haven't named the row or given it an
+ * emoji, so Pages is the one tree a new member meets. The wiki stays open at /wiki (the command menu,
+ * `g w`, a page's Move to the wiki), and its first page brings the row back.
+ */
+export function useWikiRowWaiting(prefs: SidebarPrefs): boolean {
+  const pages = useProducts().pages;
+  const { data } = useQuery({ ...q.wikiTree(), enabled: pages });
+  // Until the tree is in, the row shows, as it did before.
+  if (!pages || !data) return false;
+  const key = hid.page("wiki");
+  if (prefs.names[key] || prefs.icons[key]) return false;
+  return !data.some(inArea("wiki"));
 }
 
 /** An area's home. */

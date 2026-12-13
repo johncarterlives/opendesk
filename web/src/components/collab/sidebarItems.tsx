@@ -17,7 +17,7 @@ import { groupViews, findSection } from "@/lib/viewSections";
 import { TeamDot, useTeamsCtx } from "@/components/tickets/teams";
 import { ViewIcon, viewName } from "@/components/tickets/ViewIcon";
 import { PageIcon } from "@/components/wiki/PageTree";
-import { inArea } from "@/lib/wiki/area";
+import { inArea, useWikiRowWaiting } from "@/lib/wiki/area";
 import { AccountDot, boxIcon, FolderGlyph } from "./bits";
 
 export type ItemBadge = { key: string; kind: BadgeKind; sections: SidebarSectionId[]; fallback?: MailBadge | TicketBadge };
@@ -27,7 +27,7 @@ export type ItemBadge = { key: string; kind: BadgeKind; sections: SidebarSection
  * goes into a section of the member's own (a favorite's kind, or a page, teamspace or
  * Workspace row); `depth` nests it under the row before.
  */
-export type Item = { key: string; label: string; icon: ReactNode; hideId?: string; pin?: SidebarPin; row?: OwnRow; badge?: ItemBadge; depth?: number; note?: string };
+export type Item = { key: string; label: string; icon: ReactNode; hideId?: string; pin?: SidebarPin; row?: OwnRow; badge?: ItemBadge; depth?: number; note?: string; waiting?: boolean };
 
 /** The kinds of favorite that are also rows of the member's own sections (a view section is not). */
 export function ownRowOf(item: Pick<Item, "pin" | "row">): OwnRow | null {
@@ -48,6 +48,7 @@ export function useSidebarItems() {
   const { data: views } = useQuery(q.views());
   const { data: pages } = useQuery(q.wikiTree());
   const teams = useTeamsCtx();
+  const wikiWaiting = useWikiRowWaiting(prefs);
 
   const mailBadge = (key: string, fallback?: MailBadge): ItemBadge => ({ key, kind: "mail", sections: ["mail"], fallback });
   const ticketBadge = (key: string, section: SidebarSectionId): ItemBadge => ({ key, kind: section === "teams" ? "team" : "ticket", sections: [section] });
@@ -145,7 +146,15 @@ export function useSidebarItems() {
         return [
           { key: "contacts", label: tShell("nav.contacts"), icon: <Users />, hideId: hid.page("contacts"), row: { kind: "page", id: "contacts" } },
           { key: "knowledge", label: tShell("nav.kb"), icon: <BookOpen />, hideId: hid.page("knowledge"), row: { kind: "page", id: "knowledge" } },
-          { key: "wiki", label: tShell("nav.wiki"), icon: <NotebookText />, hideId: hid.page("wiki"), row: { kind: "page", id: "wiki" } },
+          {
+            key: "wiki",
+            label: tShell("nav.wiki"),
+            icon: <NotebookText />,
+            hideId: hid.page("wiki"),
+            row: { kind: "page", id: "wiki" },
+            // Out of the sidebar until the wiki's first page (lib/wiki/area.tsx useWikiRowWaiting).
+            ...(wikiWaiting ? { waiting: true, note: t("customize.wikiWaiting") } : {}),
+          },
           { key: "reports", label: tShell("nav.reports"), icon: <BarChart3 />, hideId: hid.page("reports"), row: { kind: "page", id: "reports" } },
         ];
     }

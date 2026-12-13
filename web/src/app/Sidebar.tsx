@@ -63,6 +63,7 @@ import type { SidebarPrefs, SidebarSectionId } from "@/lib/api/types";
 import { RowMenu } from "@/components/collab/RowMenu";
 import { useCollab, useSidebarPrefs } from "@/lib/collab/hooks";
 import { useProducts } from "@/lib/products";
+import { useWikiRowWaiting } from "@/lib/wiki/area";
 import { ticketRowNumbers } from "@/lib/collab/badges";
 import { badgeFor, hid, isHidden, pickCount, type BadgeNumbers } from "@/lib/collab/sidebarPrefs";
 import { entryKey, visibleEntries } from "@/lib/collab/ownSections";
@@ -411,6 +412,7 @@ function BuiltinSection({ id, first, rail, drawer }: { id: SidebarSectionId; fir
   const shown = (key: string, section: SidebarSectionId, nums: BadgeNumbers) => pickCount(badgeFor(prefs, key, section, "ticket"), nums);
   const waitingFor = useWaitingFor();
   const folders = useTicketFolders();
+  const wikiWaiting = useWikiRowWaiting(prefs);
   // Tickets off: its folders, teams and views are not there; Mail and the rest stay.
   if (!products.tickets && (id === "inbox" || id === "teams" || id === "views")) return null;
   switch (id) {
@@ -614,7 +616,12 @@ function BuiltinSection({ id, first, rail, drawer }: { id: SidebarSectionId; fir
           ),
         },
       ];
-      const rows = applyRowOrder(pages.filter((x) => !hidden.has(hid.page(x.id))), (x) => hid.page(x.id), shownPrefs.row_order.workspace);
+      // The Wiki row waits for the wiki's first page while Pages is on (lib/wiki/area.tsx useWikiRowWaiting).
+      const rows = applyRowOrder(
+        pages.filter((x) => !hidden.has(hid.page(x.id)) && !(x.id === "wiki" && wikiWaiting)),
+        (x) => hid.page(x.id),
+        shownPrefs.row_order.workspace,
+      );
       if (!rows.length) return null;
       return (
         <Section id="workspace" label={t("nav.workspace")} rail={rail} first={first}>
