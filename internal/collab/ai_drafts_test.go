@@ -1,6 +1,7 @@
 package collab
 
 import (
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
@@ -9,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/useopendesk/opendesk/internal/auth"
+	"github.com/useopendesk/opendesk/internal/email"
 	"github.com/useopendesk/opendesk/internal/ids"
 )
 
@@ -223,6 +225,77 @@ func TestAIClientDraftsReadyForReviewInSent(t *testing.T) {
 	if st := doJSON(t, "GET", human.URL+"/v1/collab/counts", nil, &counts); st != 200 || counts.Boxes.AIReview != 1 || counts.AIReview[a.ID] != 1 {
 		t.Fatalf("ready for review counts: %d %+v", st, counts)
 	}
+}
+
+// An AI key's reply draft quotes the message it answers, as the composer's and the MCP
+// tool's do, whichever client saved it: once, below the key's text, kept when the key saves
+// again, and left out when the key asks (GH#722).
+func TestAIClientDraftQuote(t *testing.T) {
+	w := newWorld(t)
+	g := newFakeGmail(t)
+	w.useGmail(g)
+	a := w.account(w.agent, ProviderGoogle, VisibilityPrivate, Audience{})
+	g.add("m1", "t1", []string{"INBOX"}, testMail{from: "Frank <frank@example.com>", to: a.Email, subject: "Quote?", msgID: "h1@example.com", body: "Price for 500?"})
+	if err := w.s.syncAccount(w.ctx, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	m1 := w.messageByRemote(a, "m1")
+	ai := w.api(w.key(w.agent, "Local drafter", auth.ScopeCollabDraft))
+	human := w.api(w.agent)
+	quotes := func(m MailMessage) int { return strings.Count(m.BodyHTML, `<blockquote class="gmail_quote">`) }
+	check := func(what string, m MailMessage, text string, want int) {
+		t.Helper()
+		if quotes(m) != want || strings.Count(m.BodyText, "Price for 500?") != want || !strings.HasPrefix(m.BodyText, text) {
+			t.Fatalf("%s: %s", what, m.BodyHTML)
+		}
+		if want == 1 && (!strings.Contains(m.BodyHTML, "From: Frank &lt;frank@example.com&gt;") || !strings.Contains(m.BodyHTML, "Subject: Quote?")) {
+			t.Fatalf("%s: quote headers: %s", what, m.BodyHTML)
+		}
+	}
+	reply := func(c *httptest.Server, body map[string]any) MailMessage {
+		t.Helper()
+		body["account_id"], body["mode"], body["message_id"], body["to"], body["subject"] = a.ID, "reply", m1.ID, []string{"frank@example.com"}, ""
+		var d MailMessage
+		if st := doJSON(t, "POST", c.URL+"/v1/collab/drafts", body, &d); st != 200 {
+			t.Fatalf("create: %d %+v", st, d)
+		}
+		return d
+	}
+	again := func(d MailMessage, body map[string]any) MailMessage {
+		t.Helper()
+		body["to"], body["subject"] = []string{"frank@example.com"}, "Re: Quote?"
+		var out MailMessage
+		if st := doJSON(t, "PUT", ai.URL+"/v1/collab/drafts/"+d.ID.String(), body, &out); st != 200 {
+			t.Fatalf("save again: %d %+v", st, out)
+		}
+		return out
+	}
+
+	// A plain body gets the quote below it, and saving again keeps it once.
+	d := reply(ai, map[string]any{"body_html": "<p>About $2 each.</p>"})
+	check("create", d, "About $2 each.", 1)
+	d = again(d, map[string]any{"body_html": "<p>About $1.90 each.</p>"})
+	check("save again", d, "About $1.90 each.", 1)
+	d = again(d, map[string]any{"body_html": "<p>About $1.80 each.</p>" + email.SavedReplyQuote(d.BodyHTML)})
+	check("save again with the quote", d, "About $1.80 each.", 1)
+	// Asked for none, it has none, and saving again does not bring it back from nowhere.
+	d = again(d, map[string]any{"body_html": "<p>No quote.</p>", "include_quote": false})
+	check("save again without the quote", d, "No quote.", 0)
+	d = again(d, map[string]any{"body_html": "<p>Still none.</p>"})
+	check("save again after dropping the quote", d, "Still none.", 0)
+
+	// A body that quotes already is kept as written.
+	own := `<p>Yes.</p><blockquote class="gmail_quote"><p>Their own quote</p></blockquote>`
+	d = reply(ai, map[string]any{"body_html": own})
+	if quotes(d) != 1 || strings.Contains(d.BodyText, "Price for 500?") || !strings.Contains(d.BodyText, "Their own quote") {
+		t.Fatalf("own quote: %s", d.BodyHTML)
+	}
+	d = reply(ai, map[string]any{"body_html": "<p>Plain.</p>", "include_quote": false})
+	check("create without the quote", d, "Plain.", 0)
+
+	// A person's draft is the composer's to quote: the API adds nothing.
+	d = reply(human, map[string]any{"body_html": "<p>Mine</p>"})
+	check("person", d, "Mine", 0)
 }
 
 // A person and an AI key saving one draft at the same moment: the changes run one at a

@@ -339,12 +339,7 @@ type conversationOut struct {
 	TextSpent      bool            `json:"text_truncated,omitempty"`
 }
 
-func addressText(a mailAddress) string {
-	if a.Name != "" && !strings.EqualFold(a.Name, a.Email) {
-		return a.Name + " <" + a.Email + ">"
-	}
-	return a.Email
-}
+func addressText(a mailAddress) string { return email.AddressText(a.Name, a.Email) }
 
 func emailsOf(list []mailAddress) []string {
 	out := make([]string, 0, len(list))
@@ -725,7 +720,7 @@ func draftCollabReply(ctx context.Context, c *caller, raw json.RawMessage) (any,
 		if a.Cc != nil {
 			cc = a.Cc
 		}
-		body := map[string]any{"to": to, "cc": cc, "subject": draft.Subject, "body_html": html}
+		body := map[string]any{"to": to, "cc": cc, "subject": draft.Subject, "body_html": html, "include_quote": includeQuote}
 		if len(a.AttachmentIDs) > 0 {
 			body["attachment_ids"] = a.AttachmentIDs
 		}
@@ -743,9 +738,7 @@ func draftCollabReply(ctx context.Context, c *caller, raw json.RawMessage) (any,
 		if err != nil {
 			return nil, err
 		}
-		if includeQuote {
-			html += collabReplyQuote(orig)
-		}
+		// The API quotes the message replied to below the reply (contracts/collab.md "AI drafts").
 		to, cc := replyRecipients(d, orig, a.ReplyAll)
 		if a.To != nil {
 			to = a.To
@@ -761,7 +754,7 @@ func draftCollabReply(ctx context.Context, c *caller, raw json.RawMessage) (any,
 			mode = "reply_all"
 		}
 		body := map[string]any{"account_id": d.Account.ID, "mode": mode, "message_id": orig.ID, "to": to, "cc": cc,
-			"subject": "", "body_html": html}
+			"subject": "", "body_html": html, "include_quote": includeQuote}
 		if len(a.AttachmentIDs) > 0 {
 			body["attachment_ids"] = a.AttachmentIDs
 		}

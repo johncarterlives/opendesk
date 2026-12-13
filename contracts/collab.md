@@ -857,6 +857,13 @@ Any AI client, whatever model runs it (local or hosted), may draft replies for a
   `POST /v1/collab/draft-attachments` and use its returned id in `attachment_ids` on either save.
   The files must be unattached uploads from the same API key in the workspace. Draft saves apply
   the usual file and provider size limits. `forward_attachments` remains unavailable to the key.
+- **Quote** (GH#722): the server quotes the message a key's reply draft answers, so every client's
+  AI drafts read alike. `POST /v1/collab/drafts` adds the quote `draft_collab_reply` uses (one
+  `<blockquote class="gmail_quote">` with the original's visible headers and text) below
+  `body_html`, unless `body_html` has a `gmail_quote` blockquote of its own (kept as written) or
+  `include_quote: false`. `PUT /v1/collab/drafts/{id}` keeps the draft's saved quote when the new
+  `body_html` has none, unless `include_quote: false`. A person's draft is quoted by the composer:
+  the API adds nothing to it.
   The key can also call the outcome feed ("AI draft outcomes") and `POST
   /v1/collab/threads/{id}/comments` for an AI note ("AI notes"). Routes outside these grants and the separately enabled organization scope refuse
   it (`403`): the draft scope cannot send, discard, mark read or unread, move, label, assign or share, and

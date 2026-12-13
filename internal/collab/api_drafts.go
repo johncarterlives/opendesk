@@ -51,6 +51,7 @@ type draftContent struct {
 	KeepAttachments []string `json:"keep_attachments,omitempty" maxItems:"100" doc:"The draft's own files to keep (MailAttachment ids); left out keeps them all"`
 	FromEmail       string   `json:"from_email,omitempty" maxLength:"254" doc:"One of the account's usable addresses; left out keeps the draft's"`
 	ClientRef       string   `json:"client_ref,omitempty" maxLength:"200" doc:"AI keys: a label of your own for the instructions behind this draft, returned with its outcome; left out keeps it"`
+	IncludeQuote    *bool    `json:"include_quote,omitempty" doc:"AI keys: keep the draft's quote of the message replied to when body_html has none (default true)"`
 }
 
 type draftCreateInput struct {
@@ -69,6 +70,7 @@ type draftCreateInput struct {
 		ClaimToken         *uuid.UUID  `json:"claim_token,omitempty" doc:"AI queue: the claim this reply reports back on; refused once that claim has expired or passed on"`
 		ClientRef          string      `json:"client_ref,omitempty" maxLength:"200" doc:"AI keys: a label of your own for the instructions behind this draft, returned with its outcome"`
 		AINote             string      `json:"ai_note,omitempty" maxLength:"20000" doc:"AI keys: an internal note for the team, saved as an AI note on the conversation with the draft (never sent)"`
+		IncludeQuote       *bool       `json:"include_quote,omitempty" doc:"AI keys: quote the message replied to below body_html unless it has a quote of its own (default true)"`
 	}
 }
 
@@ -154,8 +156,12 @@ func (s *service) registerDraftRoutes(api huma.API) {
 				}
 				defer unlock()
 			}
+			body := b.BodyHTML
+			if viaAIClient(p) && t.orig != nil {
+				body = aiReplyBody(body, b.IncludeQuote, func() string { return replyQuoteOf(t.orig) })
+			}
 			id, _, err := s.saveDraft(ctx, p, t, nil, threadRemote, threadID, composeIn{Mode: b.Mode, To: b.To, Cc: b.Cc, Bcc: b.Bcc,
-				Subject: b.Subject, BodyHTML: b.BodyHTML, AttachmentIDs: b.AttachmentIDs, ForwardAttachments: b.ForwardAttachments, FromEmail: b.FromEmail,
+				Subject: b.Subject, BodyHTML: body, AttachmentIDs: b.AttachmentIDs, ForwardAttachments: b.ForwardAttachments, FromEmail: b.FromEmail,
 				ClientRef: b.ClientRef, AINote: note})
 			if err != nil {
 				return nil, err
@@ -189,6 +195,10 @@ func (s *service) registerDraftRoutes(api huma.API) {
 			// under the draft's lock, so a person's save cannot land in between.
 			if viaAIClient(p) && (m.AIAPIKeyID == nil || *m.AIAPIKeyID != p.APIKeyID) {
 				return nil, errAIDraftNotOwn
+			}
+			if viaAIClient(p) {
+				// The key's new text keeps the quote the draft was saved with.
+				in.Body.BodyHTML = aiReplyBody(in.Body.BodyHTML, in.Body.IncludeQuote, func() string { return email.SavedReplyQuote(m.BodyHTML) })
 			}
 			id, _, err := s.saveDraft(ctx, p, target{a: a}, m, t.RemoteID, &t.ID, draftCompose(m, &in.Body, false))
 			if err != nil {
@@ -334,6 +344,29 @@ func (s *service) registerDraftRoutes(api huma.API) {
 			}
 			return &messageBody{out}, nil
 		})
+}
+
+// aiReplyBody is the HTML an AI key's reply draft is saved with ("AI drafts"): the key's own
+// and, below it, quote (the message replied to, or the draft's saved quote), unless the HTML
+// quotes already or the key asked for none. Every client's AI drafts then quote alike.
+func aiReplyBody(body string, include *bool, quote func() string) string {
+	if (include != nil && !*include) || email.SavedReplyQuote(body) != "" {
+		return body
+	}
+	return body + quote()
+}
+
+// replyQuoteOf is the quote of a stored message that a reply answers (email.ReplyQuote).
+func replyQuoteOf(m *messageRow) string {
+	texts := func(list []Address) []string {
+		out := make([]string, len(list))
+		for i, a := range list {
+			out[i] = email.AddressText(a.Name, a.Email)
+		}
+		return out
+	}
+	return email.ReplyQuote(email.QuotedMessage{From: email.AddressText(m.From.Name, m.From.Email), To: texts(m.To), Cc: texts(m.Cc),
+		Sent: m.SentAt, Subject: m.Subject, Text: m.BodyText})
 }
 
 // draftCompose is the compose input of a draft saved again: its Message-ID, its replies'
