@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"sync/atomic"
 )
 
@@ -29,6 +30,50 @@ type OpenAI struct {
 	// cacheParts sends system blocks as content parts with cache_control markers, which
 	// OpenRouter forwards to models that support prompt caching.
 	cacheParts bool
+	// completionTokens holds the models that refused max_tokens and take
+	// max_completion_tokens, learnt from their first refusal.
+	completionTokens sync.Map
+}
+
+// reasoningHeadroom is added to the token limit of a model that takes
+// max_completion_tokens: its reasoning counts toward that limit, so the answer keeps
+// the room the feature asked for.
+const reasoningHeadroom = 8192
+
+// setTokenLimit puts the request's output limit in body: max_tokens, or for OpenAI's
+// reasoning models (o-series, GPT-5), which refuse it, max_completion_tokens.
+func (o *OpenAI) setTokenLimit(body map[string]any, model string, n int) {
+	n = max(n, 256)
+	if o.takesCompletionTokens(model) {
+		body["max_completion_tokens"] = n + reasoningHeadroom
+		return
+	}
+	body["max_tokens"] = n
+}
+
+func (o *OpenAI) takesCompletionTokens(model string) bool {
+	if _, ok := o.completionTokens.Load(model); ok {
+		return true
+	}
+	return o.name == "openai" && openAIReasoningModel(model)
+}
+
+// openAIReasoningModel reports whether model is one of OpenAI's reasoning models by its
+// name: gpt-5 and later 5.x, o1, o3, o4 and their variants.
+func openAIReasoningModel(model string) bool {
+	m := strings.ToLower(model)
+	if i := strings.LastIndex(m, "/"); i >= 0 {
+		m = m[i+1:]
+	}
+	return strings.HasPrefix(m, "gpt-5") || (len(m) >= 2 && m[0] == 'o' && m[1] >= '1' && m[1] <= '9')
+}
+
+// refusedMaxTokens reports whether a 400 refused max_tokens and asked for
+// max_completion_tokens (OpenAI's "unsupported_parameter"), so the request is sent
+// again with it rather than stepping the JSON mode down.
+func refusedMaxTokens(sent map[string]any, errBody []byte) bool {
+	_, had := sent["max_tokens"]
+	return had && bytes.Contains(errBody, []byte("max_completion_tokens"))
 }
 
 // NewOpenAI returns an OpenAI-compatible provider for baseURL (e.g. https://api.openai.com/v1).
@@ -116,7 +161,8 @@ func (o *OpenAI) body(req Request, stream bool, mode int32) map[string]any {
 		}
 		msgs = append(msgs, oaMessage{Role: role, Content: strings.Join(parts, "\n\n")})
 	}
-	body := map[string]any{"model": req.Model, "messages": msgs, "max_tokens": max(req.MaxTokens, 256)}
+	body := map[string]any{"model": req.Model, "messages": msgs}
+	o.setTokenLimit(body, req.Model, req.MaxTokens)
 	if stream {
 		body["stream"] = true
 		body["stream_options"] = map[string]any{"include_usage": true}
@@ -149,7 +195,8 @@ func (o *OpenAI) send(ctx context.Context, build func(mode int32) map[string]any
 	for {
 		attempt++
 		mode := o.jsonMode.Load()
-		raw, _ := json.Marshal(build(mode))
+		sent := build(mode)
+		raw, _ := json.Marshal(sent)
 		hr, err := http.NewRequestWithContext(ctx, http.MethodPost, o.baseURL+"/chat/completions", bytes.NewReader(raw))
 		if err != nil {
 			return nil, ErrUnavailable
@@ -190,6 +237,13 @@ func (o *OpenAI) send(ctx context.Context, build func(mode int32) map[string]any
 		res.Body.Close()
 		if res.StatusCode == http.StatusTooManyRequests && bytes.Contains(errBody, []byte("insufficient_quota")) {
 			return nil, errors.Join(ErrUnavailable, ErrNoFunds)
+		}
+		if res.StatusCode == http.StatusBadRequest && refusedMaxTokens(sent, errBody) {
+			if model, _ := sent["model"].(string); model != "" {
+				if _, known := o.completionTokens.LoadOrStore(model, struct{}{}); !known {
+					continue
+				}
+			}
 		}
 		if res.StatusCode == http.StatusBadRequest && jsonReq && mode > 0 {
 			o.jsonMode.CompareAndSwap(mode, mode-1)

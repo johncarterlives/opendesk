@@ -29,6 +29,8 @@ import { TicketLinks } from "./TicketLinks";
 import { TicketWiki } from "./TicketWiki";
 import { TicketPanels } from "./TicketPanels";
 import { SideConversations } from "./SideConversations";
+import { FoldTitle } from "./DetailsFold";
+import { useDetailsFold } from "@/lib/ticketDetails";
 import { importedFrom } from "@/components/imports/sources";
 import { useDisplay, type FieldPatch, type TicketWithFields } from "../fields";
 import { useUpdateTicket } from "../useTicketActions";
@@ -110,6 +112,7 @@ function SlaTimers({ t }: { t: Ticket }) {
   const { t: tr } = useTranslation("inbox");
   const now = useNow();
   const { data: policies } = useQuery(q.slaPolicies());
+  const fold = useDetailsFold("sla");
   if (!t.sla) return null;
   const policy = policies?.find((p) => p.id === t.sla!.policy_id);
   const rows: { kind: string; label: string; due: string | null; done: string | null }[] = [
@@ -117,13 +120,24 @@ function SlaTimers({ t }: { t: Ticket }) {
     { kind: "Resolution", label: tr("sla.resolution"), due: t.sla.resolution_due_at, done: t.solved_at },
   ];
   const active = slaState(t, now);
+  // Folded, the timer running now (else the first) stays in sight.
+  const shown = rows.find((r) => r.kind === active?.kind && r.due) ?? rows.find((r) => r.due);
+  const timeText = (r: (typeof rows)[number]) => {
+    const left = Math.round((Date.parse(r.due!) - now) / 60000);
+    const met = r.done && Date.parse(r.done) <= Date.parse(r.due!);
+    return r.done ? (met ? tr("sla.met") : tr("sla.missed")) : left < 0 ? tr("sla.over", { time: minutes(-left) }) : tr("sla.left", { time: minutes(left) });
+  };
   return (
-    <section className="border-b border-line-soft px-4 py-3.5">
-      <div className="mb-2 flex items-center justify-between">
-        <h3 className="label-caps">{tr("sla.title")}</h3>
-        {policy && <span className="truncate text-[11px] text-fg-4">{policy.name}</span>}
-      </div>
-      <div className="flex flex-col gap-1.5">
+    <section className="border-b border-line-soft px-4 py-3.5" aria-label={tr("sla.title")}>
+      <FoldTitle
+        title={tr("sla.title")}
+        open={fold.open}
+        onToggle={fold.toggle}
+        summary={shown ? `${shown.label} ${timeText(shown)}` : undefined}
+        className={fold.open ? "mb-2" : undefined}
+        controls={policy && <span className="truncate text-[11px] text-fg-4">{policy.name}</span>}
+      />
+      {fold.open && <div className="flex flex-col gap-1.5">
         {rows.map((r) => {
           if (!r.due) return null;
           const left = Math.round((Date.parse(r.due) - now) / 60000);
@@ -148,13 +162,13 @@ function SlaTimers({ t }: { t: Ticket }) {
                     missed ? tone.red.chip : soon ? tone.amber.chip : met ? tone.green.text : isActive ? "text-fg" : "text-fg-3",
                   )}
                 >
-                  {r.done ? (met ? tr("sla.met") : tr("sla.missed")) : left < 0 ? tr("sla.over", { time: minutes(-left) }) : tr("sla.left", { time: minutes(left) })}
+                  {timeText(r)}
                 </span>
               </Tooltip>
             </div>
           );
         })}
-      </div>
+      </div>}
     </section>
   );
 }
@@ -647,15 +661,25 @@ export function TicketProperties({
   const origin = ctx.mailbox(t.origin_mailbox_id);
   const receivedAt = t.received_at || origin?.email || "";
   const imported = importedFrom(t.custom);
+  const display = useDisplay();
+  const propsFold = useDetailsFold("properties");
+  const customerFold = useDetailsFold("customer");
+  const csatFold = useDetailsFold("satisfaction");
+  const detailsFold = useDetailsFold("details");
 
   const customer = (
     <>
-      <section className="border-b border-line-soft" data-contact-section>
+      <section className="border-b border-line-soft" data-contact-section aria-label={tr("props.contact")}>
         <div className="px-4 py-3.5">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 className="label-caps">{tr("props.contact")}</h3>
-            {/* A live chat stays with the visitor who started it. */}
-            {t.channel !== "chat" && <Picker
+          <FoldTitle
+            title={tr("props.contact")}
+            open={customerFold.open}
+            onToggle={customerFold.toggle}
+            summary={t.contact ? t.contact.name || t.contact.email : tr("props.noContact")}
+            className={customerFold.open ? "mb-3" : undefined}
+            controls={
+            /* A live chat stays with the visitor who started it. */
+            t.channel !== "chat" && <Picker
               open={picker === "contact"}
               onOpenChange={(open) => {
                 onPicker(open ? "contact" : null);
@@ -685,8 +709,8 @@ export function TicketProperties({
                 </button>
               }
             />}
-          </div>
-          {t.contact ? <ContactCard contactId={t.contact.id} compact excludeTicketId={t.id} /> : <p className="text-xs text-fg-4">{tr("props.noContact")}</p>}
+          />
+          {customerFold.open && (t.contact ? <ContactCard contactId={t.contact.id} compact excludeTicketId={t.id} /> : <p className="text-xs text-fg-4">{tr("props.noContact")}</p>)}
         </div>
       </section>
 
@@ -712,9 +736,16 @@ export function TicketProperties({
           )}
         </>
       ) : (
-        <section className="border-b border-line-soft px-2.5 py-2.5">
-          <PropertyControls t={t} picker={picker} onPicker={onPicker} />
-          {t.required_skills.length > 0 && (
+        <section className="border-b border-line-soft px-2.5 py-2.5" aria-label={tr("props.properties")}>
+          <FoldTitle
+            title={tr("props.properties")}
+            open={propsFold.open}
+            onToggle={propsFold.toggle}
+            summary={`${display.status(t.status)} · ${t.assignee?.name ?? tr("props.unassigned")}`}
+            className="px-1.5 pb-1.5 pt-1"
+          />
+          {propsFold.open && <PropertyControls t={t} picker={picker} onPicker={onPicker} />}
+          {propsFold.open && t.required_skills.length > 0 && (
             <Prop label={tr("props.requiredSkills")}>
               <div className="flex min-w-0 flex-wrap gap-1 py-1">
                 {t.required_skills.map((skill) => <TagChip key={skill.id} name={skill.name} color="violet" />)}
@@ -727,6 +758,7 @@ export function TicketProperties({
       <FieldsSection
         key={t.id}
         collapseEmpty
+        foldable
         values={(t as TicketWithFields).fields ?? {}}
         disabled={!canEdit}
         onChange={(key, v) => update.mutate({ id: t.id, patch: { fields: { [key]: v } } as FieldPatch })}
@@ -755,8 +787,15 @@ export function TicketProperties({
       )}
 
       {t.csat && (
-        <section className="border-b border-line-soft px-4 py-3.5">
-          <h3 className="label-caps mb-2">{tr("props.satisfaction")}</h3>
+        <section className="border-b border-line-soft px-4 py-3.5" aria-label={tr("props.satisfaction")}>
+          <FoldTitle
+            title={tr("props.satisfaction")}
+            open={csatFold.open}
+            onToggle={csatFold.toggle}
+            summary={`${t.csat.score}/5`}
+            className={csatFold.open ? "mb-2" : undefined}
+          />
+          {csatFold.open && <>
           <div className="flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((i) => (
               <Star key={i} className={cn("size-3.5", i <= t.csat!.score ? "fill-tone-amber-solid stroke-tone-amber-solid" : "text-line-strong")} />
@@ -768,13 +807,15 @@ export function TicketProperties({
               “{t.csat.comment}”
             </p>
           )}
+          </>}
         </section>
       )}
 
       {!bar && customer}
 
-      <section className="flex flex-col gap-1.5 px-4 py-3.5 text-[12px]">
-        <h3 className="label-caps mb-1">{tr("props.details")}</h3>
+      <section className="flex flex-col gap-1.5 px-4 py-3.5 text-[12px]" aria-label={tr("props.details")}>
+        <FoldTitle title={tr("props.details")} open={detailsFold.open} onToggle={detailsFold.toggle} summary={`#${t.number}`} className={detailsFold.open ? "mb-1" : undefined} />
+        {detailsFold.open && <>
         <div className="flex items-center gap-2 text-fg-3">
           <Hash className="size-3.5" />
           <span className="flex-1">{tr("props.ticket")}</span>
@@ -832,6 +873,7 @@ export function TicketProperties({
             )}
           </div>
         )}
+        </>}
       </section>
     </div>
   );

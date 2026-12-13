@@ -363,6 +363,15 @@
       "h12": "12hodinový (2:05 PM)",
       "h24": "24hodinový (14:05)",
       "saved": "Formát času uložen"
+    },
+    "inbox": {
+      "title": "Doručená pošta",
+      "hint": "Platí pro váš účet ve všech prohlížečích.",
+      "label": "Rozložení doručené pošty",
+      "labelHint": "Na širokém displeji. Rozdělené zobrazení ukazuje vedle seznamu náhled vybraného ticketu. Zobrazení seznamu ukazuje jen seznam a kliknutí ticket otevře.",
+      "split": "Rozdělené zobrazení",
+      "list": "Zobrazení seznamu",
+      "saved": "Rozložení doručené pošty uloženo"
     }
   },
   "pages": {
@@ -489,7 +498,7 @@
     "undoOff": "Vypnuto",
     "undoSeconds": "{{n}} s",
     "snoozePresets": "Možnosti odložení",
-    "snoozePresetsHint": "Časy nabízené v nabídce odložení tiketu v tomto pořadí, podle místního času každého agenta. Agenti si mohou zvolit i jiný den a čas.",
+    "snoozePresetsHint": "Časy nabízené v nabídce odložení u tiketů a v Poště, v tomto pořadí, podle místního času každého agenta. Agenti si mohou zvolit i jiný den a čas.",
     "snoozeKind": "Typ času",
     "snoozeKindHours": "Za … hodin",
     "snoozeKindDays": "Za … dní",
@@ -746,6 +755,10 @@
       "scheduled_reply_failed": {
         "label": "Neodeslané naplánované odpovědi",
         "hint": "Naplánovanou odpověď se nepodařilo odeslat a vrátila se do vašich konceptů"
+      },
+      "reply_not_delivered": {
+        "label": "Nedoručené odpovědi",
+        "hint": "Odpověď, kterou jste napsali, nebo odpověď na tiketu přiřazeném vám, nebyla doručena zákazníkovi"
       },
       "ai_handoff": {
         "label": "Předání člověku",

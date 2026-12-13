@@ -329,7 +329,7 @@ struct ReplyPreviewSheet: View {
             return
         }
         do {
-            preview = try await store.previewReply(html: html, mailboxID: ticket.mailboxID)
+            preview = try await store.previewReply(html: html, mailboxID: store.replyMailboxID)
         } catch {
             if !error.isCancellation { self.error = error.userMessage }
         }

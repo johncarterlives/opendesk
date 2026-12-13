@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -435,8 +436,30 @@ func TestRewriteTranslateAskKB(t *testing.T) {
 	if kb.Title != "Get a refund" || strings.Contains(kb.BodyHTML, "script") || !strings.Contains(kb.BodyHTML, "<ol>") {
 		t.Fatalf("%+v", kb)
 	}
+	// The article is written in the help center's language: the workspace's, then the
+	// default brand's over it, and a language on the request over both.
+	system := func() string {
+		var b strings.Builder
+		for _, blk := range e.F.last()["system"].([]any) {
+			b.WriteString(fmt.Sprint(blk.(map[string]any)["text"]))
+		}
+		return b.String()
+	}
+	draftIn := func(body map[string]any, want string) {
+		t.Helper()
+		e.Do("POST", "/v1/kb/articles/ai/draft", e.agent(), body).Want(t, 200)
+		if !strings.Contains(system(), "Language: write in "+want+",") {
+			t.Fatalf("want %s: %s", want, system())
+		}
+	}
+	draftIn(map[string]any{"topic": "Refunds"}, "en")
+	e.Exec(`UPDATE workspaces SET settings = settings || '{"locale":"nl"}' WHERE id = $1`, e.WS.ID)
+	draftIn(map[string]any{"topic": "Refunds"}, "nl")
+	e.Exec(`UPDATE brands SET locale = 'de' WHERE workspace_id = $1 AND is_default`, e.WS.ID)
+	draftIn(map[string]any{"topic": "Refunds"}, "de")
+	draftIn(map[string]any{"topic": "Refunds", "language": "fr-CA"}, "fr-CA")
 	// Without billing usage is still recorded (for reports), with no balance.
-	if n := e.count(`SELECT count(*) FROM ai_usage WHERE workspace_id = $1`, e.WS.ID); n != 7 {
+	if n := e.count(`SELECT count(*) FROM ai_usage WHERE workspace_id = $1`, e.WS.ID); n != 11 {
 		t.Fatalf("usage rows %d", n)
 	}
 }

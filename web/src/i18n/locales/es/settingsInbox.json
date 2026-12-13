@@ -398,7 +398,13 @@
     "noSeverity": "Sin severidad",
     "replyVariablesHint": "Las variables del remitente, como el nombre del agente, quedan vacías en las respuestas automáticas.",
     "chooseValue": "Elige un valor",
-    "chooseLine": "Elige una línea"
+    "chooseLine": "Elige una línea",
+    "chooseWebhook": "Elige un webhook",
+    "sendWebhookHint": "Envía este ticket al webhook una vez por ejecución, sin importar los eventos a los que esté suscrito.",
+    "webhookOff": "Desactivado",
+    "webhookUnverified": "Sin verificar",
+    "manageWebhooks": "Gestionar webhooks",
+    "newWebhook": "Nuevo webhook"
   },
   "triggers": {
     "ticket_created": "Se crea un ticket",
@@ -463,7 +469,8 @@
     "delete_ticket": "Eliminar ticket",
     "merge_into_open_ticket": "Fusionar con el ticket abierto del contacto",
     "set_field": "Definir campo",
-    "set_reply_address": "Definir la dirección de respuesta"
+    "set_reply_address": "Definir la dirección de respuesta",
+    "send_webhook": "Enviar webhook"
   },
   "unsaved": {
     "title": "¿Salir sin guardar?",

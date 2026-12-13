@@ -342,6 +342,15 @@
       "h12": "12 小时制（2:05 PM）",
       "h24": "24 小时制（14:05）",
       "saved": "时间格式已保存"
+    },
+    "inbox": {
+      "title": "收件箱",
+      "hint": "对你的账户生效，在所有浏览器中保持一致。",
+      "label": "收件箱布局",
+      "labelHint": "在宽屏上。分栏视图会在列表旁显示所选工单的预览。列表视图只显示列表，点击即可打开工单。",
+      "split": "分栏视图",
+      "list": "列表视图",
+      "saved": "收件箱布局已保存"
     }
   },
   "pages": {
@@ -462,7 +471,7 @@
     "undoOff": "关闭",
     "undoSeconds": "{{n}} 秒",
     "snoozePresets": "稍后处理选项",
-    "snoozePresetsHint": "工单的稍后处理菜单按此顺序提供的选项，使用每位客服自己的时间。客服仍可选择其他日期和时间。",
+    "snoozePresetsHint": "工单和邮件中的稍后处理菜单按此顺序提供的选项，使用每位客服自己的时间。客服仍可选择其他日期和时间。",
     "snoozeKind": "时间类型",
     "snoozeKindHours": "… 小时后",
     "snoozeKindDays": "… 天后",
@@ -710,6 +719,10 @@
       "scheduled_reply_failed": {
         "label": "定时回复未发送",
         "hint": "你安排的回复未能发出，已回到草稿中"
+      },
+      "reply_not_delivered": {
+        "label": "未送达的回复",
+        "hint": "你写的回复，或分配给你的工单上的回复，没有送达客户"
       },
       "ai_handoff": {
         "label": "转接给人工",

@@ -375,7 +375,13 @@
     "noSeverity": "Kein Schweregrad",
     "replyVariablesHint": "Absender-Variablen wie der Name des Agenten sind in automatischen Antworten leer.",
     "chooseValue": "Wert wählen",
-    "chooseLine": "Leitung wählen"
+    "chooseLine": "Leitung wählen",
+    "chooseWebhook": "Webhook wählen",
+    "sendWebhookHint": "Sendet dieses Ticket einmal je Lauf an den Webhook, unabhängig von seinen abonnierten Ereignissen.",
+    "webhookOff": "Aus",
+    "webhookUnverified": "Nicht bestätigt",
+    "manageWebhooks": "Webhooks verwalten",
+    "newWebhook": "Neuer Webhook"
   },
   "triggers": {
     "ticket_created": "Ein Ticket wird erstellt",
@@ -440,7 +446,8 @@
     "delete_ticket": "Ticket löschen",
     "merge_into_open_ticket": "Mit dem offenen Ticket des Kontakts zusammenführen",
     "set_field": "Feld setzen",
-    "set_reply_address": "Antwortadresse setzen"
+    "set_reply_address": "Antwortadresse setzen",
+    "send_webhook": "Webhook senden"
   },
   "unsaved": {
     "title": "Ohne Speichern verlassen?",

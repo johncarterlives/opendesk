@@ -46,15 +46,21 @@ export function parseMailSearch(raw: Record<string, unknown>): MailSearch {
   return { account: str(raw.account), folder: str(raw.folder), q: str(raw.q), to: str(raw.to), with: str(raw.with), category: str(raw.category) };
 }
 
+/**
+ * The inbox and the views of it (filters and work queues, not places someone chose): a search
+ * from one covers All mail, as Gmail's search does, so archived mail is found too, a conversation
+ * snoozed in Gmail included (it reaches opendesk as archived).
+ */
+const SEARCH_ALL_FROM: readonly MailBox[] = ["inbox", "unread", "needs_action", "snoozed", "ai_review"];
+
 /** The thread list query for a route: a folder replaces the box. */
 export function mailListQuery(box: string, s: MailSearch): CollabThreadQuery {
   const q: CollabThreadQuery = {};
   if (s.folder) q.folder_id = s.folder;
   else {
     q.box = isMailBox(box) ? box : "inbox";
-    // Unread filters mail rather than holding it, so a search there finds read mail too: All mail,
-    // which holds everything Unread and Inbox show.
-    if (s.q && q.box === "unread") q.box = "all";
+    // All mail holds everything those views show, read and archived mail included.
+    if (s.q && SEARCH_ALL_FROM.includes(q.box)) q.box = "all";
     if (s.account) q.account_id = s.account;
   }
   if (s.q) q.q = s.q;

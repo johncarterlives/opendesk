@@ -99,7 +99,11 @@ export type WidgetSession = {
   /** Supplied address, even when another contact owns it. Older servers omit this. */
   email_collected?: boolean;
   visitor_token: string;
-  contact: ContactRef;
+  /**
+   * Null until the visitor starts a conversation, which makes their contact; ws_token is
+   * empty until then.
+   */
+  contact: ContactRef | null;
   ws_token: string;
   gateway_url: string;
   /** The team's replies not read yet in this widget's chats, and the newest of them. */
@@ -193,11 +197,19 @@ export type TicketFields = Record<string, string | number | boolean | string[] |
 export type SessionIdentity = {
   user_id?: string;
   user_hash?: string;
+  /** hex HMAC-SHA256(widget secret, user_id + "\n" + company.id): lets `company` create the company and set its fields. */
+  company_hash?: string;
   email?: string;
   name?: string;
-  /** The user's account in the host product: `id` is the host's own id for it, linked to the workspace's company with that external id. */
-  company?: { id: string };
+  /**
+   * The user's account in the host product: `id` is the host's own id for it, linked to the workspace's company with that
+   * external id. With a valid `company_hash`, an unknown id creates the company with `name` and `domain`, and `fields` sets
+   * its fields whose key starts with `widget_`.
+   */
+  company?: { id: string; name?: string; domain?: string; fields?: Record<string, string | number | boolean | null> };
   /** Contact custom fields by key; only fields whose key starts with `widget_` are set. */
   fields?: Record<string, string | number | boolean | null>;
   avatar_url?: string;
+  /** The user's phone number, set only while the contact has none (a verified identity only). */
+  phone?: string;
 };

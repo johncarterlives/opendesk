@@ -135,3 +135,66 @@ func TestAPIKeyCollabDraftOnlyFromItsCreator(t *testing.T) {
 		t.Fatalf("remove collab:draft: %d %s", r.Status, r.Raw)
 	}
 }
+
+func TestAPIKeyMailOrganizationGrants(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	c, email := e.signup("mailorg")
+	workspace := c.newWorkspace("Mail keys")
+	other, secondWorkspace := uuid.New(), c.newWorkspace("Other workspace")
+	c.workspace = workspace
+	allowed, next := uuid.New(), uuid.New()
+	for _, fixture := range []struct {
+		id        uuid.UUID
+		workspace string
+	}{{allowed, c.workspace}, {next, c.workspace}, {other, secondWorkspace}} {
+		if _, err := e.d.DB.Pool.Exec(ctx, `INSERT INTO collab_accounts (id, workspace_id, owner_id, provider, email)
+			VALUES ($1, $2, (SELECT id FROM users WHERE email = $3), 'microsoft', $4)`,
+			fixture.id, uuid.MustParse(fixture.workspace), email, fixture.id.String()+"@example.test"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	create := func(scopes []string, ids ...uuid.UUID) resp {
+		return c.do("POST", "/v1/api-keys", map[string]any{"name": "Triage", "scopes": scopes, "mail_account_ids": ids})
+	}
+	organize := []string{"tickets:read", "collab:organize"}
+	if r := create(organize); r.Status != 422 {
+		t.Fatalf("scope without accounts: %d %s", r.Status, r.Raw)
+	}
+	if r := create([]string{"tickets:read"}, allowed); r.Status != 422 {
+		t.Fatalf("accounts without scope: %d %s", r.Status, r.Raw)
+	}
+	if r := create(organize, other); r.Status != 404 {
+		t.Fatalf("account from another workspace: %d %s", r.Status, r.Raw)
+	}
+	r := create(organize, allowed, allowed)
+	if r.Status != 201 {
+		t.Fatalf("grant: %d %s", r.Status, r.Raw)
+	}
+	id := uuid.MustParse(r.str("id"))
+	path := "/v1/api-keys/" + id.String()
+	var grants []uuid.UUID
+	load := func() []uuid.UUID {
+		t.Helper()
+		if err := e.d.DB.Pool.QueryRow(ctx, `SELECT mail_account_ids FROM api_keys WHERE id = $1`, id).Scan(&grants); err != nil {
+			t.Fatal(err)
+		}
+		return grants
+	}
+	if !slices.Equal(load(), []uuid.UUID{allowed}) {
+		t.Fatalf("saved grants: %v", grants)
+	}
+	if _, err := e.d.DB.Pool.Exec(ctx, `UPDATE sessions SET created_at = now() - interval '13 hours'
+		WHERE user_id = (SELECT id FROM users WHERE email = $1)`, email); err != nil {
+		t.Fatal(err)
+	}
+	if r := c.do("PATCH", path, map[string]any{"mail_account_ids": []uuid.UUID{allowed, next}}); r.Status != 403 || r.str("code") != "reauth_required" {
+		t.Fatalf("add mailbox with an old session: %d %s", r.Status, r.Raw)
+	}
+	if !slices.Equal(load(), []uuid.UUID{allowed}) {
+		t.Fatalf("refused change modified grants: %v", grants)
+	}
+	if r := c.do("PATCH", path, map[string]any{"scopes": []string{"tickets:read"}}); r.Status != 200 || len(load()) != 0 {
+		t.Fatalf("remove scope and grants: %d %s, grants %v", r.Status, r.Raw, grants)
+	}
+}

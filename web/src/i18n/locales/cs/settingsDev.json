@@ -165,6 +165,15 @@
       "save": "Uložit",
       "error": "Bota klíče se nepodařilo změnit"
     },
+    "organize": {
+      "label": "Třídit poštu",
+      "accounts": "Poštovní účty",
+      "hint": "Vyberte účty, ve kterých může tento klíč archivovat konverzace a přesouvat je do stávajících složek.",
+      "required": "Vyberte alespoň jeden poštovní účet.",
+      "noAccounts": "Nejsou k dispozici žádné poštovní účty.",
+      "loadError": "Poštovní účty se nepodařilo načíst.",
+      "unavailable": "Nedostupný poštovní účet"
+    },
     "scopes": {
       "menu": "Upravit oprávnění",
       "title": "Oprávnění klíče {{name}}",
@@ -190,11 +199,15 @@
         "write": "pouze zápis",
         "read": "pouze čtení",
         "subscribe": "živé události (odběr)",
-        "draft": "připravuje koncepty odpovědí vaším jménem"
+        "draft": "připravuje koncepty odpovědí vaším jménem",
+        "organize": "třídí poštu",
+        "draftOrganize": "připravuje koncepty a třídí poštu"
       },
       "word": {
         "subscribe": "odběr",
-        "draft": "připravuje koncepty vaším jménem"
+        "draft": "připravuje koncepty vaším jménem",
+        "organize": "třídění",
+        "draftOrganize": "koncepty a třídění"
       },
       "full": "Plný přístup",
       "readOnly": "Pouze čtení",
@@ -514,7 +527,7 @@
     "agentOn": "Ollie odpovídá na nové chaty jako první",
     "agentOff": "AI agent je vypnutý",
     "agentHint": "Jméno, pokyny, nástroje a bezpečnostní omezení najdete v nastavení AI agenta.",
-    "identifyBody": "Na serveru vypočítejte user_hash jako hexadecimální HMAC-SHA256 hodnoty user_id s tajným klíčem widgetu. Tajný klíč nikdy nevkládejte do kódu prohlížeče. Relace bez platného hashe fungují dál, ale jsou označené jako neověřené. S platným hashem propojí company uživatele s firmou s daným externím ID, pokud existuje, a fields nastaví pole kontaktu, jejichž klíč začíná na widget_. Při jejich změně znovu zavolejte opendesk('update', …).",
+    "identifyBody": "Na serveru vypočítejte user_hash jako hexadecimální HMAC-SHA256 hodnoty user_id s tajným klíčem widgetu. Tajný klíč nikdy nevkládejte do kódu prohlížeče. Relace bez platného hashe fungují dál, ale jsou označené jako neověřené. S platným hashem propojí company uživatele s firmou s daným externím ID, pokud existuje, a fields nastaví pole kontaktu, jejichž klíč začíná na widget_. S platným company_hash, tedy HMAC z user_id, konce řádku a company.id, se neznámá firma navíc vytvoří se svým názvem a company.fields nastaví její pole, jejichž klíč začíná na widget_. Při jejich změně znovu zavolejte opendesk('update', …).",
     "rotate": "Vyměnit tajný klíč",
     "rotateTitle": "Vyměnit tajný klíč widgetu?",
     "rotateBody": "Identifikované relace se přestanou ověřovat, dokud nenasadíte nový tajný klíč. Existující chaty fungují dál.",

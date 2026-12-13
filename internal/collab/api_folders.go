@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -96,7 +97,16 @@ func (s *service) registerFolderRoutes(api huma.API) {
 	collabOp(api, huma.Operation{OperationID: "list-collab-folders", Method: http.MethodGet, Path: "/v1/collab/accounts/{id}/folders",
 		Summary: "List an account's folders and labels"},
 		func(ctx context.Context, in *accountIDInput) (*struct{ Body []MailFolder }, error) {
-			p, err := s.require(ctx, auth.RoleViewer)
+			var p *auth.Principal
+			var grants []uuid.UUID
+			var err error
+			caller := auth.FromContext(ctx)
+			key := caller != nil && caller.Kind == auth.KindAPIKey
+			if key {
+				p, grants, err = s.collabKeyMember(ctx, s.d.DB.Pool, auth.RoleViewer, auth.ScopeCollabOrganize, false)
+			} else {
+				p, err = s.require(ctx, auth.RoleViewer)
+			}
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
@@ -104,7 +114,13 @@ func (s *service) registerFolderRoutes(api huma.API) {
 			if err != nil {
 				return nil, err
 			}
-			if _, err := visibleAccount(ctx, s.d.DB.Pool, p, id); err != nil {
+			var account *accountRow
+			if key {
+				account, err = organizedAccount(ctx, s.d.DB.Pool, p, grants, id)
+			} else {
+				account, err = visibleAccount(ctx, s.d.DB.Pool, p, id)
+			}
+			if err != nil {
 				return nil, notFound(err, "Account")
 			}
 			rows, err := s.d.DB.Pool.Query(ctx, `SELECT `+folderOutColumns+` FROM collab_folders f
@@ -115,6 +131,9 @@ func (s *service) registerFolderRoutes(api huma.API) {
 			out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (MailFolder, error) { return scanFolderOut(r) })
 			if err != nil {
 				return nil, httpx.Wrap(err)
+			}
+			if key {
+				out = slices.DeleteFunc(out, func(f MailFolder) bool { return !organizationDestination(account.Provider, f.Kind, f.Role) })
 			}
 			if out == nil {
 				out = []MailFolder{}

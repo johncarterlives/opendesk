@@ -52,11 +52,13 @@ type updateAccountInput struct {
 		Visibility      *string `json:"visibility,omitempty" enum:"private,shared"`
 		HandlingEnabled *bool   `json:"handling_enabled,omitempty" doc:"Track work separately from unread for this shared account"`
 		// MarkInbox is the one-time offer when handling turns on (GH#430).
-		MarkInbox   bool       `json:"mark_inbox_needs_action,omitempty" doc:"With handling_enabled turning on: put the conversations now in its inbox with mail from the last 30 days in Needs action, except those it answered last"`
-		ReplyAll    *bool      `json:"reply_all,omitempty" doc:"Reply answers everyone on the message by default, for everyone who answers from this account"`
-		SharedWith  *Audience  `json:"shared_with,omitempty"`
-		IMAP        *imapPatch `json:"imap,omitempty"`
-		DefaultFrom *string    `json:"default_from,omitempty" maxLength:"254" doc:"The address new mail goes out from: the account's own or one of its usable addresses"`
+		MarkInbox bool  `json:"mark_inbox_needs_action,omitempty" doc:"With handling_enabled turning on: put the conversations now in its inbox with mail from the last 30 days in Needs action, except those it answered last"`
+		ReplyAll  *bool `json:"reply_all,omitempty" doc:"Reply answers everyone on the message by default, for everyone who answers from this account"`
+		// FileAnswered is the folder answered mail moves to ("Filing answered mail"); "" turns it off.
+		FileAnswered *string    `json:"file_answered_folder_id,omitempty" maxLength:"36" doc:"The folder the message an answer replies to moves to from the inbox once the answer is sent; \"\" turns it off"`
+		SharedWith   *Audience  `json:"shared_with,omitempty"`
+		IMAP         *imapPatch `json:"imap,omitempty"`
+		DefaultFrom  *string    `json:"default_from,omitempty" maxLength:"254" doc:"The address new mail goes out from: the account's own or one of its usable addresses"`
 	}
 }
 
@@ -200,6 +202,15 @@ func (s *service) registerAccountRoutes(api huma.API) {
 			if b.ReplyAll != nil && *b.ReplyAll != a.ReplyAll {
 				a.ReplyAll, changed = *b.ReplyAll, append(changed, "reply_all")
 			}
+			if b.FileAnswered != nil {
+				folder, err := s.fileAnsweredTarget(ctx, a, *b.FileAnswered)
+				if err != nil {
+					return nil, err
+				}
+				if !sameIDPtr(folder, a.FileAnsweredFolderID) {
+					a.FileAnsweredFolderID, changed = folder, append(changed, "file_answered_folder_id")
+				}
+			}
 
 			// IMAP servers: tried before anything is saved.
 			var sealed []byte
@@ -250,8 +261,11 @@ func (s *service) registerAccountRoutes(api huma.API) {
 					return err
 				}
 				if _, err := tx.Exec(ctx, `UPDATE collab_accounts SET name = $3, display_name = $4, color = $5, signature_html = $6,
-					visibility = $7, handling_enabled = $8, reply_all = $9, updated_at = now() WHERE workspace_id = $1 AND id = $2`,
-					p.WorkspaceID, a.ID, a.Name, a.DisplayName, a.Color, a.SignatureHTML, a.Visibility, a.HandlingEnabled, a.ReplyAll); err != nil {
+					visibility = $7, handling_enabled = $8, reply_all = $9, file_answered_folder_id = $10,
+					file_answered_since = CASE WHEN $10::uuid IS NULL THEN NULL WHEN $11 THEN now() ELSE file_answered_since END,
+					updated_at = now() WHERE workspace_id = $1 AND id = $2`,
+					p.WorkspaceID, a.ID, a.Name, a.DisplayName, a.Color, a.SignatureHTML, a.Visibility, a.HandlingEnabled, a.ReplyAll,
+					a.FileAnsweredFolderID, slices.Contains(changed, "file_answered_folder_id")); err != nil {
 					return err
 				}
 				if err := s.recordAccountPatch(ctx, tx, a.ID, pushed, changed); err != nil {

@@ -46,6 +46,8 @@ export const USER_ROOTS = new Set(["auth-config", "me", "public", "invitation-lo
 
 /** Conversations per page of a Collab mail list. */
 export const MAIL_PAGE_SIZE = 50;
+/** Conversations the command menu shows for a search; See all mail lists the rest. */
+export const MAIL_SEARCH_LIMIT = 5;
 
 export const qk = {
   /** Every key of one workspace (default: the one in scope). */
@@ -120,6 +122,7 @@ export const qk = {
   },
   emailTemplates: (brandId: string) => w(["email-templates", brandId] as const),
   ticketVariables: (id: string, mailboxId: string | null) => w(["tickets", "variables", id, mailboxId] as const),
+  newTicketVariables: (mailboxId: string, teamId: string | null) => w(["tickets", "variables", "new", mailboxId, teamId] as const),
   get views() {
     return w(["views"] as const);
   },
@@ -218,6 +221,11 @@ export const qk = {
     return w(["imports"] as const);
   },
   ticketLinks: (id: string) => w(["tickets", "links", id] as const),
+  /** The tickets a ticket is linked to (GET /v1/tickets/{id}/related). */
+  ticketRelations: (id: string) => w(["tickets", "related", id] as const),
+  get ticketRelationLists() {
+    return w(["tickets", "related"] as const);
+  },
   /** Wiki pages that mention a ticket (GET /v1/tickets/{id}/wiki). */
   ticketWiki: (id: string) => w(["tickets", "wiki", id] as const),
   get auditLogs() {
@@ -395,6 +403,8 @@ export const qk = {
     return w(["collab", "threads"] as const);
   },
   mailThreads: (q: CollabThreadQuery) => w(["collab", "threads", q] as const),
+  /** The command menu's few conversations for a search, apart from the lists' pages (lib/collab/cache.ts reads those). */
+  mailSearch: (term: string) => w(["collab", "search", term] as const),
   mailThread: (id: string) => w(["collab", "thread", id] as const),
   get mailPeople() {
     return w(["collab", "person"] as const);
@@ -516,6 +526,8 @@ export const q = {
   emailTemplates: (brandId: string) => queryOptions({ queryKey: qk.emailTemplates(brandId), queryFn: () => api.emailTemplates.get(brandId) }),
   ticketVariables: (id: string, mailboxId: string | null) =>
     queryOptions({ queryKey: qk.ticketVariables(id, mailboxId), queryFn: () => api.tickets.variables(id, mailboxId), staleTime: 30_000 }),
+  newTicketVariables: (mailboxId: string, teamId: string | null) =>
+    queryOptions({ queryKey: qk.newTicketVariables(mailboxId, teamId), queryFn: () => api.tickets.newVariables(mailboxId, teamId), staleTime: 30_000 }),
   views: () => list(qk.views, () => api.views.list({ limit: 100 })),
   slaPolicies: () => list(qk.slaPolicies, () => api.slaPolicies.list({ limit: 100 })),
   automations: () => list(qk.automations, () => api.automations.list({ limit: 100 })),
@@ -559,6 +571,7 @@ export const q = {
     list(qk.supportChannelAvailableDestinations(id), () => api.supportChannels.availableDestinations(id), { staleTime: 30_000 }),
   imports: () => list(qk.imports, () => api.imports.list()),
   ticketLinks: (id: string) => list(qk.ticketLinks(id), () => api.tickets.links(id)),
+  ticketRelations: (id: string) => list(qk.ticketRelations(id), () => api.tickets.related(id)),
   ticketWiki: (id: string) => list(qk.ticketWiki(id), () => api.tickets.wiki(id)),
   ticketPanels: () => list(qk.ticketPanels, () => api.ticketPanels.list()),
   // The server keeps an answer for a minute too; reopening a ticket shows it at once.
@@ -684,6 +697,14 @@ export const q = {
       initialPageParam: null as string | null,
       getNextPageParam: (last) => last.next_cursor,
       staleTime: 15_000,
+    }),
+  /** The newest conversations a search finds in every account the caller sees, the way All mail searches (GH#735). */
+  mailSearch: (term: string) =>
+    queryOptions({
+      queryKey: qk.mailSearch(term),
+      queryFn: () => api.collab.threads.list({ box: "all", q: term, limit: MAIL_SEARCH_LIMIT }).then((r) => r.data),
+      enabled: term.trim().length > 1,
+      staleTime: 10_000,
     }),
   mailThread: (id: string) => queryOptions({ queryKey: qk.mailThread(id), queryFn: () => api.collab.threads.get(id) }),
   mailPerson: (email: string, exclude: string) =>

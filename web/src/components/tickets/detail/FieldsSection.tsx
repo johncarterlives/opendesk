@@ -11,6 +11,8 @@ import { useTranslation } from "react-i18next";
 import { q } from "@/lib/queries";
 import { cn } from "@/lib/cn";
 import { ease } from "@/lib/motion";
+import { useDetailsFold } from "@/lib/ticketDetails";
+import { FoldTitle } from "./DetailsFold";
 import { isTone, tone, toneFor } from "@/lib/tones";
 import { Picker } from "@/components/ui/picker";
 import { Avatar } from "@/components/ui/avatar";
@@ -203,6 +205,7 @@ export function FieldsSection({
   className,
   labelWidth,
   collapseEmpty,
+  foldable,
 }: {
   values: Record<string, FieldValue>;
   onChange: (key: string, v: FieldValue | null) => void;
@@ -214,6 +217,8 @@ export function FieldsSection({
   labelWidth?: string;
   /** Fold empty optional fields behind a "show" link. Required ones always show. */
   collapseEmpty?: boolean;
+  /** A section of a ticket's details column: its title folds the whole section, the member's choice. */
+  foldable?: boolean;
 }) {
   const { t } = useTranslation("inbox");
   const reduce = useReducedMotion();
@@ -224,15 +229,35 @@ export function FieldsSection({
   const [showAll, setShowAll] = useState(false);
   // Fields shown when folded: filled, required, or asked for.
   const [kept, setKept] = useState<Set<string>>(new Set());
+  const fold = useDetailsFold("fields");
+  const open = !foldable || fold.open;
   useEffect(() => {
     if (focus.key) section.current?.querySelector(`[data-field="${focus.key}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [focus.key, focus.at]);
+  }, [focus.key, focus.at, open]);
+  // A field asked for (one a ticket needs to be solved, say) unfolds the section.
+  const askedWhileFolded = foldable && !fold.open && !!focus.key && Date.now() - focus.at < 3000;
+  useEffect(() => {
+    if (askedWhileFolded) fold.toggle();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request
+  }, [focus.at]);
+
   if (!fields?.length) return null;
   const visible = (f: CustomField) => !collapseEmpty || showAll || f.required_on_solve || hasValue(f, values[f.key]) || kept.has(f.key) || focus.key === f.key;
   const hidden = fields.filter((f) => !visible(f)).length;
   return (
     <section ref={section} className={className ?? "border-b border-line-soft px-2.5 py-2.5"} aria-label={t("fields.title")}>
-      <h3 className="label-caps px-1.5 pb-1.5 pt-1">{t("fields.title")}</h3>
+      {foldable ? (
+        <FoldTitle
+          title={t("fields.title")}
+          open={open}
+          onToggle={fold.toggle}
+          summary={`${fields.filter((f) => hasValue(f, values[f.key])).length}/${fields.length}`}
+          className="px-1.5 pb-1.5 pt-1"
+        />
+      ) : (
+        <h3 className="label-caps px-1.5 pb-1.5 pt-1">{t("fields.title")}</h3>
+      )}
+      {open && (<>
       <AnimatePresence initial={false}>
       {fields.filter(visible).map((f) => {
         const v = values[f.key];
@@ -281,6 +306,7 @@ export function FieldsSection({
           {showAll ? t("fields.hideEmpty") : t("fields.showEmpty", { count: hidden })}
         </button>
       )}
+      </>)}
     </section>
   );
 }

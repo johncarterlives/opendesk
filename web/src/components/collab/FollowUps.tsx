@@ -12,7 +12,7 @@ import { api } from "@/lib/api/endpoints";
 import type { MailFollowUpSettings, MailThreadFollowUp } from "@/lib/api/types";
 import { escapeHtml, isBlankHtml } from "@/lib/collab/html";
 import { cn } from "@/lib/cn";
-import { fullDate, messageTime, weekdayClock } from "@/lib/format";
+import { fullDate, upcomingTime } from "@/lib/format";
 import { q, qk } from "@/lib/queries";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { RichEditor } from "@/components/editor/RichEditor";
@@ -36,9 +36,7 @@ export function followUpDelayLabel(hours: number, t: TFunction<"collab">): strin
 /** When a follow-up goes: the weekday within the coming six days ("Wed 9:00 AM"), else the date
  * ("Dec 13 · 9:00 AM"), so a follow-up a week out never reads as today. */
 export function followUpWhen(iso: string, now = Date.now()): string {
-  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((day(new Date(iso)) - day(new Date(now))) / 86_400_000);
-  return days >= 1 && days <= 6 ? weekdayClock(iso) : messageTime(iso, now);
+  return upcomingTime(iso, now);
 }
 
 /** The text offered to someone who never wrote one, in their language. */

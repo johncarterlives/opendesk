@@ -405,7 +405,13 @@
     "noSeverity": "Bez závažnosti",
     "replyVariablesHint": "Proměnné odesílatele, například jméno agenta, zůstávají v automatických odpovědích prázdné.",
     "chooseValue": "Vyberte hodnotu",
-    "chooseLine": "Vyberte linku"
+    "chooseLine": "Vyberte linku",
+    "chooseWebhook": "Vyberte webhook",
+    "sendWebhookHint": "Odešle tento tiket webhooku jednou za běh, bez ohledu na události, které odebírá.",
+    "webhookOff": "Vypnuto",
+    "webhookUnverified": "Neověřeno",
+    "manageWebhooks": "Spravovat webhooky",
+    "newWebhook": "Nový webhook"
   },
   "triggers": {
     "ticket_created": "Tiket je vytvořen",
@@ -470,7 +476,8 @@
     "delete_ticket": "Smazat tiket",
     "merge_into_open_ticket": "Sloučit s otevřeným tiketem kontaktu",
     "set_field": "Nastavit pole",
-    "set_reply_address": "Nastavit adresu pro odpověď"
+    "set_reply_address": "Nastavit adresu pro odpověď",
+    "send_webhook": "Odeslat webhook"
   },
   "unsaved": {
     "title": "Odejít bez uložení?",

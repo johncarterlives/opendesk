@@ -33,7 +33,7 @@ var (
 	ConditionOps   = []string{"contains", "not_contains", "equals", "not_equals", "any", "none"}
 	// PhraseFields take the phrase ops any and none: a list of phrases, one per line.
 	PhraseFields = []string{"subject", "body", "from_email", "received_at", "tag"}
-	ActionTypes  = []string{"set_status", "set_priority", "set_severity", "assign_user", "assign_replier", "assign_team", "add_tag", "remove_tag", "send_reply", "add_note", "mark_spam", "delete_ticket", "merge_into_open_ticket", "ai_triage", "set_field", "set_reply_address", "run_procedure"}
+	ActionTypes  = []string{"set_status", "set_priority", "set_severity", "assign_user", "assign_replier", "assign_team", "add_tag", "remove_tag", "send_reply", "add_note", "mark_spam", "delete_ticket", "merge_into_open_ticket", "ai_triage", "set_field", "set_reply_address", "run_procedure", "send_webhook"}
 	// Sentiments are the values triage writes to custom.ai_sentiment (contracts/ai.md).
 	Sentiments = []string{"positive", "neutral", "negative", "frustrated"}
 )
@@ -63,7 +63,7 @@ type Condition struct {
 }
 
 type Action struct {
-	Type  string `json:"type" enum:"set_status,set_priority,set_severity,assign_user,assign_replier,assign_team,add_tag,remove_tag,send_reply,add_note,mark_spam,delete_ticket,merge_into_open_ticket,ai_triage,set_field,set_reply_address,run_procedure"`
+	Type  string `json:"type" enum:"set_status,set_priority,set_severity,assign_user,assign_replier,assign_team,add_tag,remove_tag,send_reply,add_note,mark_spam,delete_ticket,merge_into_open_ticket,ai_triage,set_field,set_reply_address,run_procedure,send_webhook"`
 	Value string `json:"value" maxLength:"20000"`
 	// Field is the ticket custom field key of set_field.
 	Field string `json:"field,omitempty" maxLength:"40"`
@@ -377,6 +377,17 @@ func ValidateActions(ctx context.Context, q db.Querier, wid uuid.UUID, as []Acti
 				return nil, err
 			}
 			if err := CheckRef(ctx, q, wid, "ai_procedure", id); err != nil {
+				return nil, err
+			}
+			a.Value = id.String()
+		case "send_webhook":
+			// One signed automation.webhook delivery to this webhook of the workspace
+			// (contracts/events.md "Automation webhooks").
+			id, err := ParseRef(a.Value, "send_webhook value")
+			if err != nil {
+				return nil, err
+			}
+			if err := CheckRef(ctx, q, wid, "webhook", id); err != nil {
 				return nil, err
 			}
 			a.Value = id.String()

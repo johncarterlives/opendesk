@@ -136,8 +136,13 @@ type MailAccount struct {
 	Unread          int             `json:"unread"`
 	HandlingEnabled bool            `json:"handling_enabled"`
 	ReplyAll        bool            `json:"reply_all" doc:"Reply answers everyone on the message by default"`
-	IMAP            *IMAPSettings   `json:"imap,omitempty"`
-	CreatedAt       time.Time       `json:"created_at"`
+	// FileAnsweredFolderID is the folder or label the mail it answers moves to once the
+	// answer is sent (contracts/collab.md "Filing answered mail"); nil when off.
+	FileAnsweredFolderID *uuid.UUID    `json:"file_answered_folder_id" doc:"The folder the message an answer replies to moves to from the inbox once the answer is sent; null when off"`
+	IMAP                 *IMAPSettings `json:"imap,omitempty"`
+	CreatedAt            time.Time     `json:"created_at"`
+
+	MicrosoftSharedMailbox bool `json:"microsoft_shared_mailbox,omitempty" doc:"Connected through a Microsoft 365 user's delegated access"`
 
 	// How its own settings sync with the provider (contracts/collab.md "Account settings").
 	SignatureSync     string       `json:"signature_sync" enum:"two_way,read_only,none"`
@@ -475,9 +480,21 @@ type SidebarPrefs struct {
 	// ShowWaitingChats shows the red row on top of the ticket inbox while visitors wait in live
 	// chat with nobody on it. Off until the member turns it on; the ticket lists keep their own notice.
 	ShowWaitingChats *bool `json:"show_waiting_chats" required:"false" doc:"Default false. Left out: the saved value stays"`
+	// TicketDetails is how the member arranges the details column of an open ticket
+	// ("Ticket details"); nil until they first fold a section there.
 	// MailList is where Mail's list goes while a conversation is open on a wide screen: beside
 	// it, or hidden so the conversation takes the full width. The list button and [ switch it.
 	MailList *string `json:"mail_list" required:"false" enum:"beside,hidden" doc:"Default beside. Left out: the saved value stays"`
+	// TicketDetails is how the member arranges the details column of an open ticket
+	// ("Ticket details"); nil until they first fold a section there.
+	TicketDetails *TicketDetailsPrefs `json:"ticket_details" required:"false" doc:"Null until first saved. Left out: the saved value stays"`
+}
+
+// TicketDetailsPrefs is the member's details column of a ticket.
+type TicketDetailsPrefs struct {
+	// Folded are the folded sections: "properties", "fields", "ollie", "links", "wiki",
+	// "side_conversations", "sla", "satisfaction", "customer", "details", "panel:<id>".
+	Folded []string `json:"folded" maxItems:"100"`
 }
 
 // SidebarSection is one of the member's own sidebar sections.

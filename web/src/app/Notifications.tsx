@@ -33,6 +33,7 @@ const kind: Record<Notification["type"], { icon: React.ReactNode; tone: Tone }> 
   thread_replied: { icon: <MessagesSquare />, tone: "cyan" },
   sla_breached: { icon: <TimerOff />, tone: "red" },
   scheduled_reply_failed: { icon: <CalendarX />, tone: "red" },
+  reply_not_delivered: { icon: <MailX />, tone: "red" },
   ai_handoff: { icon: <Hand />, tone: AI_TONE },
   ai_cap_reached: { icon: <Gauge />, tone: AI_TONE },
   ai_balance_low: { icon: <Sparkles />, tone: "amber" },
@@ -140,6 +141,8 @@ export function describe(n: Notification, t: TFunction<"shell">): string {
       return t("notifications.type.sla");
     case "scheduled_reply_failed":
       return t("notifications.type.scheduledReplyFailed");
+    case "reply_not_delivered":
+      return t("notifications.type.replyNotDelivered");
     case "ai_handoff":
       return contact ? t("notifications.type.handoff", { who: contact }) : t("notifications.type.handoffAnon");
     case "ai_cap_reached":

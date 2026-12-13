@@ -6,6 +6,7 @@ import { CircleCheck, CircleDashed, Clock, Inbox, Layers, ShieldAlert, User, Use
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Team, Ticket, TicketStatus } from "@/lib/api/types";
+import { useInboxLayout } from "@/lib/inboxLayout";
 import { folderById, listQuery, teamQuery, type FolderId, type InboxSearch } from "@/lib/folders";
 import { q, qk } from "@/lib/queries";
 import { leavesList, nextInList, useNextTicketAfterSend } from "@/lib/nextTicket";
@@ -24,7 +25,7 @@ import { ResizeHandle } from "@/components/ui/resize-handle";
 import { toast } from "@/components/ui/toast";
 import { TicketRow, type QuickAction } from "@/components/tickets/TicketRow";
 import { BulkBar } from "@/components/tickets/BulkBar";
-import { ListToolbar, type InboxLayout } from "@/components/tickets/ListToolbar";
+import { ListToolbar } from "@/components/tickets/ListToolbar";
 import { TicketPreview } from "@/components/tickets/TicketPreview";
 import { SummaryStrip, loadedCounts, stripCounts } from "@/components/tickets/SummaryStrip";
 import { WaitingBanner, chatWait, useAgentOn } from "@/components/tickets/waiting";
@@ -55,9 +56,8 @@ const folderIcon: Record<FolderId, ReactNode> = {
 };
 
 
-// Wide screens show the list beside a preview of the focused ticket.
-// Phones always get the stacked rows.
-const LAYOUT_KEY = "od-inbox-layout";
+// Wide screens show the list beside a preview of the focused ticket, unless the
+// person chose the list alone. Phones always get the stacked rows.
 function useMedia(query: string) {
   return useSyncExternalStore(
     (cb) => {
@@ -69,14 +69,6 @@ function useMedia(query: string) {
     () => false,
   );
 }
-function readLayout(): InboxLayout {
-  try {
-    return localStorage.getItem(LAYOUT_KEY) === "list" ? "list" : "split";
-  } catch {
-    return "split";
-  }
-}
-
 /** One soft highlight that glides between rows as the focus moves (j/k). */
 function FocusGlide({ listRef, id, active, rows }: { listRef: React.RefObject<HTMLDivElement | null>; id: string | undefined; active: boolean; rows: unknown }) {
   const reduce = useReducedMotion();
@@ -195,15 +187,7 @@ export default function InboxPage() {
 
   const wide = useMedia("(min-width: 1280px)");
   const phone = useMedia("(max-width: 767px)");
-  const [layout, setLayoutState] = useState<InboxLayout>(readLayout);
-  const setLayout = (l: InboxLayout) => {
-    setLayoutState(l);
-    try {
-      localStorage.setItem(LAYOUT_KEY, l);
-    } catch {
-      /* storage unavailable */
-    }
-  };
+  const [layout, setLayout] = useInboxLayout();
   const previewing = !openId && wide && layout === "split" && tickets.length > 0;
   const split = !!openId || previewing;
   const compact = split || phone;
@@ -391,10 +375,11 @@ export default function InboxPage() {
       setTimeout(() => focusField(missing[0].key), 400);
       return;
     }
-    update.mutate({ id: t.id, patch: { status: done ? "open" : display.finish } });
-    toast.success(
-      done ? tr("toast.reopened", { number: t.number }) : display.finishWords.toast(t.number),
-      done ? undefined : { action: { label: tr("toast.undo"), onClick: () => update.mutate({ id: t.id, patch: { status: t.status } }) } },
+    update.mutateThen({ id: t.id, patch: { status: done ? "open" : display.finish } }, () =>
+      toast.success(
+        done ? tr("toast.reopened", { number: t.number }) : display.finishWords.toast(t.number),
+        done ? undefined : { action: { label: tr("toast.undo"), onClick: () => update.mutate({ id: t.id, patch: { status: t.status } }) } },
+      ),
     );
   }
   const quick = useCallback(
@@ -411,10 +396,11 @@ export default function InboxPage() {
         });
       } else if (a === "snooze") {
         const at = snoozeAt(SNOOZE_TOMORROW);
-        update.mutate({ id: t.id, patch: { snoozed_until: at.toISOString() } });
-        toast.success(tr("quick.snoozed", { number: t.number }), {
-          action: { label: tr("toast.undo"), onClick: () => update.mutate({ id: t.id, patch: { snoozed_until: t.snoozed_until } }) },
-        });
+        update.mutateThen({ id: t.id, patch: { snoozed_until: at.toISOString() } }, () =>
+          toast.success(tr("quick.snoozed", { number: t.number }), {
+            action: { label: tr("toast.undo"), onClick: () => update.mutate({ id: t.id, patch: { snoozed_until: t.snoozed_until } }) },
+          }),
+        );
       }
     },
     [canEdit, me, tickets, update, tr], // eslint-disable-line react-hooks/exhaustive-deps

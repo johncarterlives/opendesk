@@ -59,6 +59,7 @@ import { typeIcon } from "@/components/settings2/fields/model";
 import { q, qk, removeFromList, upsertInList } from "@/lib/queries";
 import { atLeast, useRole } from "@/lib/session";
 import { cn } from "@/lib/cn";
+import { RuleHint, hintLink } from "@/components/settings2/bits";
 import { tone, type Tone } from "@/lib/tones";
 import { sameJSON } from "@/lib/sameJSON";
 
@@ -493,6 +494,8 @@ function ActionRow({
   const set = (value: string) => onChange({ ...a, value });
 
   let control: ReactNode = null;
+  // An action's note goes on its own line under the row (RuleHint), so the row's fields stay on one line.
+  let hint: ReactNode = a.type === "send_reply" ? ts("edit.replyVariablesHint") : null;
   switch (a.type) {
     case "set_status":
       control = (
@@ -528,12 +531,8 @@ function ActionRow({
       control = <SinglePick items={teams} value={a.value} onChange={set} placeholder={ts("edit.chooseTeam")} invalid={invalid} className="w-full" />;
       break;
     case "set_reply_address":
-      control = (
-        <div className="flex flex-col gap-1">
-          <SinglePick items={mailboxes} value={a.value} onChange={set} placeholder={ts("edit.chooseMailbox")} invalid={invalid} width={300} className="w-full" />
-          <span className="text-[11.5px] text-fg-4">{tt("scoped.replyAddressHint")}</span>
-        </div>
-      );
+      control = <SinglePick items={mailboxes} value={a.value} onChange={set} placeholder={ts("edit.chooseMailbox")} invalid={invalid} width={300} className="w-full" />;
+      hint = tt("scoped.replyAddressHint");
       break;
     case "add_tag":
     case "remove_tag":
@@ -556,12 +555,18 @@ function ActionRow({
       break;
     case "merge_into_open_ticket":
       control = <MergeControl a={a} onChange={onChange} />;
+      hint = ts("edit.mergeHint");
       break;
     case "set_field":
       control = <SetFieldControl a={a} invalid={invalid} onChange={onChange} />;
       break;
     case "run_procedure":
       control = <ProcedureControl value={a.value} onChange={set} invalid={invalid} />;
+      hint = <ProcedureHint />;
+      break;
+    case "send_webhook":
+      control = <WebhookControl value={a.value} onChange={set} invalid={invalid} />;
+      hint = <WebhookHint />;
       break;
     case "ai_triage": {
       const n = cost("triage");
@@ -605,7 +610,7 @@ function ActionRow({
           )}
         </div>
       )}
-      {a.type === "send_reply" && <p className="ml-11 mt-1.5 text-[11.5px] leading-4 text-fg-4">{ts("edit.replyVariablesHint")}</p>}
+      {hint && <RuleHint className={cn("ml-11", rich && "mt-1.5")}>{hint}</RuleHint>}
     </div>
   );
 }
@@ -616,38 +621,76 @@ function ProcedureControl({ value, onChange, invalid }: { value: string; onChang
   const { t } = useTranslation("ai");
   const { data } = useQuery(q.procedures());
   const items = (data ?? []).map((p) => ({ value: p.id, label: p.name, hint: p.enabled ? undefined : t("automation.procedure_off") }));
+  return <SinglePick items={items} value={value} onChange={onChange} placeholder={t("automation.choose_procedure")} invalid={invalid} width={300} className="w-full" />;
+}
+
+/** run_procedure's note, with a way to the procedures. */
+function ProcedureHint() {
+  const { t } = useTranslation("ai");
+  const { data } = useQuery(q.procedures());
   return (
-    <div className="flex flex-col gap-1">
-      <SinglePick items={items} value={value} onChange={onChange} placeholder={t("automation.choose_procedure")} invalid={invalid} width={300} className="w-full" />
-      <span className="text-[11.5px] text-fg-4">
-        {t("automation.run_procedure_hint")}{" "}
-        <Link to="/settings/ai/procedures" className="text-fg-3 underline decoration-line-strong underline-offset-2 hover:text-fg">
-          {items.length ? t("automation.manage_procedures") : t("automation.new_procedure")}
-        </Link>
-      </span>
-    </div>
+    <>
+      {t("automation.run_procedure_hint")}{" "}
+      <Link to="/settings/ai/procedures" className={hintLink}>
+        {data?.length ? t("automation.manage_procedures") : t("automation.new_procedure")}
+      </Link>
+    </>
   );
+}
+
+/** send_webhook: one of the workspace's webhooks, which gets this ticket whatever events it subscribes to. */
+function WebhookControl({ value, onChange, invalid }: { value: string; onChange: (v: string) => void; invalid?: boolean }) {
+  const { t } = useTranslation("settingsInbox");
+  const { data } = useQuery(q.webhooks());
+  const items = (data ?? []).map((h) => ({
+    value: h.id,
+    label: h.description.trim() || webhookAddress(h.url),
+    hint: !h.enabled ? t("edit.webhookOff") : !h.verified ? t("edit.webhookUnverified") : undefined,
+    keywords: [h.url],
+  }));
+  return <SinglePick items={items} value={value} onChange={onChange} placeholder={t("edit.chooseWebhook")} invalid={invalid} width={320} className="w-full" />;
+}
+
+/** send_webhook's note, with a way to the webhooks. */
+function WebhookHint() {
+  const { t } = useTranslation("settingsInbox");
+  const { data } = useQuery(q.webhooks());
+  return (
+    <>
+      {t("edit.sendWebhookHint")}{" "}
+      <Link to="/settings/webhooks" className={hintLink}>
+        {data?.length ? t("edit.manageWebhooks") : t("edit.newWebhook")}
+      </Link>
+    </>
+  );
+}
+
+/** A webhook's address without its query, which may hold a token. */
+function webhookAddress(url: string): string {
+  try {
+    const u = new URL(url);
+    return u.host + (u.pathname === "/" ? "" : u.pathname);
+  } catch {
+    return url;
+  }
 }
 
 function MergeControl({ a, onChange }: { a: Action; onChange: (a: Action) => void }) {
   const { t } = useTranslation("settingsInbox");
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-3">
-        <Select
-          size="sm"
-          value={a.value}
-          onChange={(value) => onChange({ ...a, value })}
-          options={mergeWindows(a.value).map((n) => ({ value: String(n), label: t("edit.mergeWindow", { count: n }) }))}
-          className="w-[170px]"
-          aria-label={actionLabel.merge_into_open_ticket}
-        />
-        <label className="flex items-center gap-2 text-[12.5px] text-fg-2">
-          <Switch checked={a.same_subject !== false} onCheckedChange={(same_subject) => onChange({ ...a, same_subject })} />
-          {t("edit.mergeSameSubject")}
-        </label>
-      </div>
-      <span className="text-[11.5px] text-fg-4">{t("edit.mergeHint")}</span>
+    <div className="flex flex-wrap items-center gap-3">
+      <Select
+        size="sm"
+        value={a.value}
+        onChange={(value) => onChange({ ...a, value })}
+        options={mergeWindows(a.value).map((n) => ({ value: String(n), label: t("edit.mergeWindow", { count: n }) }))}
+        className="w-[170px]"
+        aria-label={actionLabel.merge_into_open_ticket}
+      />
+      <label className="flex items-center gap-2 text-[12.5px] text-fg-2">
+        <Switch checked={a.same_subject !== false} onCheckedChange={(same_subject) => onChange({ ...a, same_subject })} />
+        {t("edit.mergeSameSubject")}
+      </label>
     </div>
   );
 }

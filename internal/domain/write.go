@@ -270,7 +270,7 @@ type NewMessage struct {
 	// MailboxID is the address the message is sent from (outbound) or arrived at (inbound).
 	MailboxID     *uuid.UUID
 	AttachmentIDs []uuid.UUID // previously uploaded, unattached attachments to link
-	// DeliveryStatus: "pending" queues an email send for outbound replies on email tickets.
+	// DeliveryStatus: "pending" queues an email send for outbound replies on tickets that send email (SendsEmail).
 	DeliveryStatus string
 	// Trigger overrides the job trigger: "" derives it, "none" skips automations.
 	Trigger   string
@@ -365,7 +365,7 @@ func AddMessage(ctx context.Context, tx pgx.Tx, jc Jobs, nm NewMessage) (Message
 			return Message{}, err
 		}
 	}
-	if nm.Kind == "reply" && nm.Direction == "outbound" && channel == ChannelEmail && nm.DeliveryStatus == "pending" && nm.CollabAccountID == nil {
+	if nm.Kind == "reply" && nm.Direction == "outbound" && SendsEmail(channel) && nm.DeliveryStatus == "pending" && nm.CollabAccountID == nil {
 		from := nm.MailboxID
 		if from == nil {
 			from = ticketMailbox
@@ -517,6 +517,14 @@ func AddMessage(ctx context.Context, tx pgx.Tx, jc Jobs, nm NewMessage) (Message
 			}
 		}
 	}
+	// A note in the ticket's own conversation ends the author's unsent draft when it holds the
+	// draft's words. The reply box has one text for replies and notes, so words begun as a
+	// reply and posted as a note would otherwise come back as the reply.
+	if nm.Kind == "note" && nm.ThreadID == nil && nm.AuthorUserID != nil {
+		if err := clearDraftSentAsNote(ctx, tx, nm.WorkspaceID, nm.TicketID, *nm.AuthorUserID, nm.BodyText); err != nil {
+			return Message{}, err
+		}
+	}
 	if nm.ThreadID != nil {
 		if _, err := PublishThread(ctx, tx, nm.WorkspaceID, nm.TicketID, *nm.ThreadID, "thread.updated"); err != nil {
 			return Message{}, err
@@ -534,7 +542,7 @@ func AddMessage(ctx context.Context, tx pgx.Tx, jc Jobs, nm NewMessage) (Message
 		}
 	}
 
-	if sendThread || nm.Kind == "reply" && nm.Direction == "outbound" && channel == ChannelEmail && nm.DeliveryStatus == "pending" {
+	if sendThread || nm.Kind == "reply" && nm.Direction == "outbound" && SendsEmail(channel) && nm.DeliveryStatus == "pending" {
 		var args river.JobArgs = jobs.SendMessageArgs{WorkspaceID: nm.WorkspaceID, MessageID: id}
 		if nm.CollabAccountID != nil && !sendThread {
 			// Sent through the member's own account (contracts/collab.md "Answering tickets").
@@ -702,6 +710,18 @@ const DeletedBeforeSent = "Deleted before it was sent."
 func MessageUpdatedEvent(wid uuid.UUID, msg Message) events.Event {
 	return events.Event{WorkspaceID: wid, Type: "message.updated", TicketID: &msg.TicketID,
 		Data: map[string]any{"ticket_id": msg.TicketID, "message": Tombstone(msg)}}
+}
+
+// clearDraftSentAsNote deletes the member's unsent reply draft on the ticket when the note's text,
+// whitespace aside, is the draft's or begins with it (saved while typing, the rest written after
+// switching to a note). A draft with other words is still the member's work and stays, as do a
+// scheduled reply and teammates' drafts.
+func clearDraftSentAsNote(ctx context.Context, tx pgx.Tx, wid, tid, uid uuid.UUID, noteText string) error {
+	_, err := tx.Exec(ctx, `DELETE FROM ticket_reply_drafts WHERE workspace_id = $1 AND ticket_id = $2 AND user_id = $3 AND send_at IS NULL
+		AND btrim(regexp_replace(body_text, '\s+', ' ', 'g')) <> ''
+		AND starts_with(btrim(regexp_replace($4::text, '\s+', ' ', 'g')), btrim(regexp_replace(body_text, '\s+', ' ', 'g')))`,
+		wid, tid, uid, noteText)
+	return err
 }
 
 // ClearTicketDraft removes the ticket's shared draft (contracts/api.md "Drafts"), if any, and

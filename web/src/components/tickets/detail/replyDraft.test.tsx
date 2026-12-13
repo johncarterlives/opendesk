@@ -30,8 +30,11 @@ type Props = { ticketId: string; html: string; enabled?: boolean; recipients?: R
 const none: ReplyRecipients = { cc: [], bcc: [] };
 let root: Root | null = null;
 let settled = false;
+let noteSent: () => void = () => {};
 function Probe({ p, onRestore }: { p: Props; onRestore: (d: ReplyDraft, r: ReplyRecipients) => void }) {
-  settled = useReplyDraftSync({ ticketId: p.ticketId, enabled: p.enabled ?? true, html: p.html, attachmentIds: [], recipients: p.recipients ?? none, ticketMailboxId: "mb-ticket", onRestore }).settled;
+  const sync = useReplyDraftSync({ ticketId: p.ticketId, enabled: p.enabled ?? true, html: p.html, attachmentIds: [], recipients: p.recipients ?? none, ticketMailboxId: "mb-ticket", onRestore });
+  settled = sync.settled;
+  noteSent = sync.noteSent;
   return null;
 }
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -178,4 +181,49 @@ describe("useReplyDraftSync", () => {
     expect(replyDraft.discard).not.toHaveBeenCalled();
   });
 
+  // The composer has one text for replies and notes, and syncs it only while writing a reply
+  // (enabled). Sending a note calls noteSent, then empties the composer.
+  it("discards the draft saved before switching to a note once the note is sent", async () => {
+    replyDraft.get.mockResolvedValue({ draft: null });
+    const { rerender } = await setup({ ticketId: "saved-note", html: "" });
+    await waitFor(() => expect(settled).toBe(true));
+    await rerender({ ticketId: "saved-note", html: "<p>Chase the carrier</p>" });
+    await waitFor(() => expect(replyDraft.save).toHaveBeenCalledWith("saved-note", { body_html: "<p>Chase the carrier</p>", attachment_ids: [] }));
+    await rerender({ ticketId: "saved-note", html: "<p>Chase the carrier</p>", enabled: false });
+    await act(async () => noteSent());
+    await rerender({ ticketId: "saved-note", html: "", enabled: false });
+    expect(replyDraft.discard).toHaveBeenCalledWith("saved-note");
+    // On to the next ticket: nothing is saved back.
+    replyDraft.save.mockClear();
+    await rerender({ ticketId: "next-note", html: "" });
+    await wait(1100);
+    expect(replyDraft.save).not.toHaveBeenCalledWith("saved-note", expect.anything());
+  });
+
+  it("does not save a note's text as the draft when it was switched to a note within the save delay", async () => {
+    replyDraft.get.mockResolvedValue({ draft: null });
+    const { rerender } = await setup({ ticketId: "quick-note", html: "" });
+    await waitFor(() => expect(settled).toBe(true));
+    await rerender({ ticketId: "quick-note", html: "<p>For the record</p>" });
+    await wait(200);
+    await rerender({ ticketId: "quick-note", html: "<p>For the record</p>", enabled: false });
+    await act(async () => noteSent());
+    await rerender({ ticketId: "quick-note", html: "", enabled: false });
+    await rerender({ ticketId: "next-quick", html: "" });
+    await wait(1100);
+    expect(replyDraft.save).not.toHaveBeenCalledWith("quick-note", expect.anything());
+    // Nothing was saved, so there is nothing to discard.
+    expect(replyDraft.discard).not.toHaveBeenCalledWith("quick-note");
+  });
+
+  it("still saves text switched to a note and left unsent", async () => {
+    replyDraft.get.mockResolvedValue({ draft: null });
+    const { rerender } = await setup({ ticketId: "unsent-note", html: "" });
+    await waitFor(() => expect(settled).toBe(true));
+    await rerender({ ticketId: "unsent-note", html: "<p>Half a thought</p>" });
+    await wait(200);
+    await rerender({ ticketId: "unsent-note", html: "<p>Half a thought</p>", enabled: false });
+    await rerender({ ticketId: "next-unsent", html: "" });
+    await waitFor(() => expect(replyDraft.save).toHaveBeenCalledWith("unsent-note", { body_html: "<p>Half a thought</p>", attachment_ids: [] }));
+  });
 });

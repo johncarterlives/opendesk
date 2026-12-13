@@ -309,6 +309,13 @@ struct ReplyAddress: Codable, Hashable, Sendable, Identifiable {
     var aliases: [String] = []
     /// "system_off" when it has no way to send email yet.
     var sending: String = ""
+    /// "active", "error" or "disabled".
+    var status: String = "active"
+    var brandID: String?
+    /// The team its new tickets go to; a private team's address is that team's.
+    var teamID: String?
+    var isPrivate = false
+    var createdAt: Date?
     /// Replies on its tickets from members' own Collab addresses; nil follows the workspace.
     var personalReplies: PersonalReplies?
 
@@ -341,9 +348,13 @@ struct ReplyAddress: Codable, Hashable, Sendable, Identifiable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, name, email, aliases, sending
+        case id, name, email, aliases, sending, status
         case displayName = "display_name"
         case personalReplies = "personal_replies"
+        case brandID = "brand_id"
+        case teamID = "team_id"
+        case isPrivate = "private"
+        case createdAt = "created_at"
     }
 
     init(from decoder: Decoder) throws {
@@ -354,6 +365,11 @@ struct ReplyAddress: Codable, Hashable, Sendable, Identifiable {
         displayName = c.lenient(String.self, forKey: .displayName) ?? ""
         aliases = c.lenient([String].self, forKey: .aliases) ?? []
         sending = c.lenient(String.self, forKey: .sending) ?? ""
+        status = c.lenient(String.self, forKey: .status) ?? "active"
+        brandID = c.lenient(String.self, forKey: .brandID)
+        teamID = c.lenient(String.self, forKey: .teamID)
+        isPrivate = c.lenient(Bool.self, forKey: .isPrivate) ?? false
+        createdAt = c.lenient(Date.self, forKey: .createdAt)
         personalReplies = c.lenient(PersonalReplies.self, forKey: .personalReplies)
     }
 

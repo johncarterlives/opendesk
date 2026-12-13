@@ -61,7 +61,7 @@ func (t *tool) mcpTool() *mcp.Tool {
 
 // tools is every tool, in the order clients list them (contracts/agent.md).
 func tools() []*tool {
-	return slices.Concat(ticketTools(), fileTools(), contactTools(), knowledgeTools(), wikiTools(), reportTools(), collabTools(), apiTools())
+	return slices.Concat(ticketTools(), fileTools(), contactTools(), knowledgeTools(), wikiTools(), reportTools(), collabTools(), organizationTools(), apiTools())
 }
 
 // --- results -------------------------------------------------------------------------

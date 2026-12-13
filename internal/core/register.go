@@ -56,6 +56,7 @@ func RegisterWorkers(d *deps.Deps, w *river.Workers) {
 	river.AddWorker(w, &forgotWorker{s: s})
 	river.AddWorker(w, &dispatchWorker{s: s})
 	river.AddWorker(w, &deliverWorker{s: s})
+	river.AddWorker(w, &automationWebhookWorker{s: s})
 	river.AddWorker(w, &cleanupWorker{s: s})
 	river.AddWorker(w, &pushNotificationWorker{s: s})
 	river.AddWorker(w, &pushBadgeWorker{s: s})

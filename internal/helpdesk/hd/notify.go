@@ -40,6 +40,9 @@ const (
 	// NotifyScheduledReplyFailed: a member's scheduled reply did not go out and stayed their
 	// draft (contracts/api.md "Reply drafts"); data {reason}, the draft's send_error.
 	NotifyScheduledReplyFailed = "scheduled_reply_failed"
+	// NotifyReplyNotDelivered: a reply the member wrote, or one on a ticket assigned to them,
+	// bounced or could not be sent (contracts/api.md "Notifications"); data {message_id, to, reason}.
+	NotifyReplyNotDelivered = "reply_not_delivered"
 )
 
 type NotificationTicket struct {

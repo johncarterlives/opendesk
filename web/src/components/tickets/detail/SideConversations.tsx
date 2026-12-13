@@ -10,6 +10,8 @@ import { cn } from "@/lib/cn";
 import { relShort } from "@/lib/format";
 import { q } from "@/lib/queries";
 import { tone } from "@/lib/tones";
+import { useDetailsFold } from "@/lib/ticketDetails";
+import { FoldTitle } from "./DetailsFold";
 import { showInTimeline } from "./Timeline";
 
 type State = "waiting" | "answered" | "closed";
@@ -27,6 +29,7 @@ export function SideConversations({ ticketId, canEdit, onStart }: { ticketId: st
   const { data: threads } = useQuery(q.threads(ticketId));
   const { data: messages } = useQuery(q.messages(ticketId));
   const canStart = canEdit && !!onStart;
+  const fold = useDetailsFold("side_conversations");
   // With none yet, the heading alone stays for whoever can start the first one.
   if (!threads || (!threads.length && !canStart)) return null;
 
@@ -37,22 +40,28 @@ export function SideConversations({ ticketId, canEdit, onStart }: { ticketId: st
 
   return (
     <section className="border-b border-line-soft px-4 py-3.5" aria-label={t("side.title")}>
-      <div className={cn("flex items-center justify-between", sorted.length > 0 && "mb-2")}>
-        <h3 className="label-caps">{t("side.title")}</h3>
-        {canStart && (
-          <Tooltip content={t("side.newHint")}>
-            <button
-              type="button"
-              onClick={onStart}
-              className="-mr-1 inline-flex h-5 items-center gap-0.5 rounded-sm px-1 text-[11.5px] text-fg-3 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
-            >
-              <Plus className="size-3" />
-              {t("side.new")}
-            </button>
-          </Tooltip>
-        )}
-      </div>
-      {sorted.length > 0 && (
+      <FoldTitle
+        title={t("side.title")}
+        open={fold.open}
+        onToggle={fold.toggle}
+        summary={sorted.length || undefined}
+        className={fold.open && sorted.length > 0 ? "mb-2" : undefined}
+        controls={
+          canStart && (
+            <Tooltip content={t("side.newHint")}>
+              <button
+                type="button"
+                onClick={onStart}
+                className="-mr-1 inline-flex h-5 items-center gap-0.5 rounded-sm px-1 text-[11.5px] text-fg-3 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+              >
+                <Plus className="size-3" />
+                {t("side.new")}
+              </button>
+            </Tooltip>
+          )
+        }
+      />
+      {fold.open && sorted.length > 0 && (
         <ul className="flex flex-col gap-0.5">
           {sorted.map((th: Thread) => {
             const last = latestIn(messages, th.id);

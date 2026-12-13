@@ -166,7 +166,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger) (*deps.Dep
 		a.registerWorkers(d, workers)
 		periodic = append(periodic, a.periodic(d)...)
 	}
-	rc := &river.Config{Workers: workers, Logger: slog.New(minLevel{log.Handler(), slog.LevelInfo}).With("component", "river"), JobTimeout: 5 * time.Minute}
+	rc := riverConfig(workers, log, jobStopGrace)
 	if cfg.Role != "api" {
 		rc.Queues = map[string]river.QueueConfig{
 			river.QueueDefault: {MaxWorkers: 20},
@@ -354,7 +354,11 @@ func Serve(ctx context.Context, d *deps.Deps) error {
 			return fmt.Errorf("start river: %w", err)
 		}
 		relay := &events.Relay{Pool: d.DB.Direct, NATS: d.NATS.Conn, Jobs: d.Jobs, Log: d.Log.With("component", "relay")}
-		go relay.Run(ctx)
+		// The relay outlives the signal until Serve returns, so what the jobs finishing
+		// meanwhile write still reaches the gateway.
+		relayCtx, stopRelay := context.WithCancel(context.WithoutCancel(ctx))
+		defer stopRelay()
+		go relay.Run(relayCtx)
 		for _, a := range areas {
 			go a.background(ctx, d)
 		}
@@ -379,12 +383,14 @@ func Serve(ctx context.Context, d *deps.Deps) error {
 	case err := <-errc:
 		return err
 	}
-	shutdown, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	// The signal began River's soft stop. The running jobs finish first while HTTP keeps
+	// serving, then HTTP shuts down with what is left of the budget.
+	shutdown, cancel := context.WithTimeout(context.Background(), stopBudget)
 	defer cancel()
-	_ = srv.Shutdown(shutdown)
 	if cfg.Role != "api" {
-		_ = d.Jobs.Stop(shutdown)
+		stopJobs(shutdown, d.Jobs, d.Log)
 	}
+	_ = srv.Shutdown(shutdown)
 	return nil
 }
 

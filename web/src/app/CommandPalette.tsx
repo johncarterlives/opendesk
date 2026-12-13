@@ -70,6 +70,7 @@ import { useHref } from "@/lib/links";
 import { openSelectedInNewTab } from "./paletteLink";
 import { AiResults } from "./PaletteAiResults";
 import { groupCls, HitItem, Item } from "./paletteItems";
+import { MAIL_HIT, MailResults, SEE_ALL_MAIL } from "./PaletteMail";
 import { usePaletteHighlight } from "./paletteHighlight";
 import { asSource, useAppSearch, type AppHit } from "@/lib/appSearch";
 import { useOpenHit } from "@/lib/appSearch/open";
@@ -79,7 +80,19 @@ import { uiLanguage } from "@/i18n";
 
 /** See all tickets: scored 0 so cmdk, which sorts a group's items by score, keeps it under the tickets it lists. */
 const SEE_ALL = "see all tickets";
-const score = (value: string, search: string, keywords?: string[]) => (value === SEE_ALL ? 0 : defaultFilter(value, search, keywords));
+/**
+ * cmdk's score, which orders the items in a group and the groups by their best item. The
+ * conversations a search finds rank first on a mail page or with Tickets off, and below the
+ * tickets elsewhere (GH#735).
+ */
+const scorer = (mailFirst: boolean) => (value: string, search: string, keywords?: string[]) => {
+  if (value === SEE_ALL || value === SEE_ALL_MAIL) return 0;
+  const s = defaultFilter(value, search, keywords);
+  if (!value.startsWith(MAIL_HIT) || !s) return s;
+  return mailFirst ? 1 : s * MAIL_BELOW;
+};
+/** Under a ticket that matches as well, still above what scores lower: hits in a word, not at its start. */
+const MAIL_BELOW = 0.98;
 
 /** Settings pages Go to lists by name. */
 const GO_SETTINGS_PAGES = [
@@ -141,6 +154,10 @@ export function CommandPalette() {
   const startChat = useStartChat();
   const { data: mailAccounts } = useMailAccounts();
   const { t: tCollab } = useTranslation("collab");
+  // Mail the caller sees, searched as All mail searches (GH#735): with Collab on and an account to search.
+  const mailOn = collab.enabled && !!mailAccounts?.length;
+  const mailSearch = useQuery({ ...q.mailSearch(deferred), enabled: open && mailOn && deferred.length > 1 });
+  const onMail = useRouterState({ select: (s) => s.location.pathname.startsWith("/mail") });
   const { t: tw } = useTranslation("workspaces");
   const several = useWorkspaces().several;
   const aiQuery = useDebounced(query.trim(), 300);
@@ -172,7 +189,7 @@ export function CommandPalette() {
   const helpStatus = appHelp.status;
   useEffect(() => {
     highlight.pickFirst(aiMode);
-  }, [highlight, aiMode, aiQuery, aiSearch.data, deferred, search.data, ticketsOn, app.settings, app.docs, helpStatus]);
+  }, [highlight, aiMode, aiQuery, aiSearch.data, deferred, search.data, mailSearch.data, ticketsOn, app.settings, app.docs, helpStatus]);
 
   useEffect(() => {
     if (!open) {
@@ -202,6 +219,12 @@ export function CommandPalette() {
   const pagesHits = hits.filter(inArea("pages"));
   const wikiPages = hits.filter(inArea("wiki"));
   const hasResults = !!results && (results.tickets.length + results.contacts.length + results.articles.length + hits.length > 0);
+  // A search cached before Mail was turned off, or its last account left, is not shown.
+  const mailHits = mailOn && deferred.length > 1 ? (mailSearch.data ?? []) : [];
+  const mailFirst = onMail || !ticketsOn;
+  const mailGroup = mailHits.length > 0 && <MailResults threads={mailHits} query={deferred} accounts={mailAccounts ?? []} link={link} />;
+  // The placeholder names what the search finds.
+  const placeholder = tNav(mailOn ? (ticketsOn ? "command.searchMail" : "command.searchMailNoTickets") : ticketsOn ? "command.search" : "command.searchNoTickets");
   const role = useRole();
   // Go to lists these pages already; the Settings group adds their sections and fields.
   const settingsHits = app.settings.filter((h) => !(h.kind === "setting" && h.entry.k === "p" && GO_SETTINGS.has(h.route)));
@@ -217,7 +240,7 @@ export function CommandPalette() {
           className="fixed left-1/2 top-[14vh] z-50 w-[calc(100vw-32px)] max-w-[620px] -translate-x-1/2 overflow-hidden rounded-xl border border-line bg-raised shadow-float origin-top outline-none data-[state=open]:animate-palette-in data-[state=closed]:animate-palette-out motion-reduce:animate-none"
         >
           <D.Title className="sr-only">{tNav("command.menu")}</D.Title>
-          <Command ref={root} loop shouldFilter={!aiMode} filter={score} value={active} onValueChange={setActive} className="flex flex-col">
+          <Command ref={root} loop shouldFilter={!aiMode} filter={scorer(mailFirst)} value={active} onValueChange={setActive} className="flex flex-col">
             <div className="relative flex h-12 items-center gap-2.5 border-b border-line px-4">
               {aiMode ? (
                 <button
@@ -252,10 +275,10 @@ export function CommandPalette() {
                     openSelectedInNewTab(e, root.current);
                   }
                 }}
-                placeholder={aiMode ? t("palette.placeholder") : tNav("command.search")}
+                placeholder={aiMode ? t("palette.placeholder") : placeholder}
                 className="h-full flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-4 focus-visible:shadow-none"
               />
-              {!aiMode && search.isFetching && <Spinner className="size-3.5 text-fg-4" />}
+              {!aiMode && (search.isFetching || mailSearch.isFetching) && <Spinner className="size-3.5 text-fg-4" />}
               {aiMode && aiSearch.isFetching && <WorkingBar className="top-auto -bottom-px" />}
               <Kbd>esc</Kbd>
             </div>
@@ -285,9 +308,9 @@ export function CommandPalette() {
                 />
               ) : (
               <>
-              {!hasResults && !appResults && !(ai.enabled && query.trim().length > 2) && (
+              {!hasResults && !mailHits.length && !appResults && !(ai.enabled && query.trim().length > 2) && (
                 <Command.Empty>
-                  {deferred.length > 1 && search.isFetching ? (
+                  {deferred.length > 1 && (search.isFetching || mailSearch.isFetching) ? (
                     <p className="py-10 text-center text-[13px] text-fg-3">{tNav("command.searching")}</p>
                   ) : (
                     <EmptyState compact lit={2} title={tNav("command.noResults")} description={tNav("command.noResultsHelp")} />
@@ -295,6 +318,7 @@ export function CommandPalette() {
                 </Command.Empty>
               )}
 
+              {mailFirst && mailGroup}
               {hasResults && results.tickets.length > 0 && (
                 <Command.Group heading={tNav("command.tickets")} forceMount className={groupCls}>
                   {results.tickets.map((t) => (
@@ -325,6 +349,7 @@ export function CommandPalette() {
                   </Item>
                 </Command.Group>
               )}
+              {!mailFirst && mailGroup}
               {hasResults && results.contacts.length > 0 && (
                 <Command.Group heading={tNav("titles.contacts")} forceMount className={groupCls}>
                   {results.contacts.map((c) => (

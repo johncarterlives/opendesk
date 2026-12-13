@@ -113,7 +113,7 @@ export function validPhrases(value: string): boolean {
   return list.length > 0 && list.length <= MAX_PHRASES && list.every((p) => [...p].length <= MAX_PHRASE) && [...list.join("\n")].length <= MAX_PHRASE_LIST;
 }
 
-const plainActions = ["set_status", "set_priority", "set_severity", "assign_user", "assign_replier", "assign_team", "set_reply_address", "add_tag", "remove_tag", "set_field", "send_reply", "add_note", "mark_spam", "delete_ticket", "merge_into_open_ticket"] as const;
+const plainActions = ["set_status", "set_priority", "set_severity", "assign_user", "assign_replier", "assign_team", "set_reply_address", "add_tag", "remove_tag", "set_field", "send_reply", "add_note", "send_webhook", "mark_spam", "delete_ticket", "merge_into_open_ticket"] as const;
 export const actionLabel: Record<ActionType, string> = Object.defineProperties(labels(plainActions, "actionTypes"), {
   ai_triage: { get: () => i18n.t("ai:automation.ai_triage"), enumerable: true },
   run_procedure: { get: () => i18n.t("ai:automation.run_procedure"), enumerable: true },

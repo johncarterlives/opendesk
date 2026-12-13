@@ -391,7 +391,13 @@
     "noSeverity": "No severity",
     "replyVariablesHint": "Sender variables, like the agent's name, are empty in automated replies.",
     "chooseValue": "Choose a value",
-    "chooseLine": "Choose a line"
+    "chooseLine": "Choose a line",
+    "chooseWebhook": "Choose a webhook",
+    "sendWebhookHint": "Sends this ticket to the webhook once per run, whatever events it subscribes to.",
+    "webhookOff": "Off",
+    "webhookUnverified": "Not verified",
+    "manageWebhooks": "Manage webhooks",
+    "newWebhook": "New webhook"
   },
   "triggers": {
     "ticket_created": "A ticket is created",
@@ -456,7 +462,8 @@
     "delete_ticket": "Delete ticket",
     "merge_into_open_ticket": "Merge into the contact's open ticket",
     "set_field": "Set field",
-    "set_reply_address": "Set reply address"
+    "set_reply_address": "Set reply address",
+    "send_webhook": "Send webhook"
   },
   "unsaved": {
     "title": "Leave without saving?",

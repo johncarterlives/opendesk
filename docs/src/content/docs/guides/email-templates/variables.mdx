@@ -242,6 +242,7 @@ The author of the reply. See [who the agent is](#who-the-agent-is).
 | Variable | What it is | Example |
 | --- | --- | --- |
 | `agent.name` | Who sends the reply. Empty for automations and auto-replies. | Alex Morgan |
+| `agent.type` | `human` for a person, `ai` for a bot, or empty for emails without an author. | human |
 | `agent.first_name` | The first word of the sender's name. | Alex |
 | `agent.last_name` | The rest of the sender's name. | Morgan |
 | `agent.title` | Job title, from the sender's profile. | Support engineer |
@@ -284,11 +285,11 @@ The author of the reply. See [who the agent is](#who-the-agent-is).
 
 The `agent` variables describe the author of the message:
 
-- On a reply a person sends, from the reply box or the API with their own sign-in, it is that person, with the details from [their profile](/guides/email-templates/#your-profile).
-- On a reply [Ollie](/guides/ollie/) sends by itself, `agent.name` is the name of the bot that answers for the address or widget, and the title, phone and other profile values are empty.
-- Automation replies, auto-replies, satisfaction emails and replies sent with an API key have no person, so every `agent` variable is empty.
+- A reply from a person uses `human` and the details from [their profile](/guides/email-templates/#your-profile).
+- A reply sent by [Ollie](/guides/ollie/) or by a workspace bot through an API key uses `ai`. Its name comes from the bot.
+- Automations, auto-replies, satisfaction emails and replies sent with an API key without a bot leave the `agent` variables empty.
 
-In a preview, you are the agent.
+Reply and signature previews use you as the agent. Auto-reply and satisfaction previews leave the agent empty.
 
 ## Custom fields
 

@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -385,6 +386,26 @@ func (s *Service) summaryLanguage(ctx context.Context, wid uuid.UUID, explicit s
 	return "en", nil
 }
 
+// articleLanguage is the language a drafted help center article is written in, the
+// language its readers read: a real BCP 47 tag on the request, else the help center's
+// (the default brand's, else the workspace's customer language), else English.
+func (s *Service) articleLanguage(ctx context.Context, wid uuid.UUID, explicit string) (string, error) {
+	if l := readerLang(explicit); l != "" {
+		return l, nil
+	}
+	var brand *string
+	err := s.d.DB.Pool.QueryRow(ctx, `SELECT locale FROM brands WHERE workspace_id = $1 AND is_default`, wid).Scan(&brand)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", err
+	}
+	if brand != nil {
+		if l := readerLang(*brand); l != "" {
+			return l, nil
+		}
+	}
+	return s.summaryLanguage(ctx, wid, "")
+}
+
 func readerLang(s string) string {
 	if l := canonicalLang(s); l != "" && l != "und" {
 		return l
@@ -549,6 +570,7 @@ func (s *Service) Translate(ctx context.Context, p *auth.Principal, in Translate
 type KBDraftInput struct {
 	TicketIDs []string `json:"ticket_ids,omitempty" maxItems:"10"`
 	Topic     string   `json:"topic,omitempty" maxLength:"300"`
+	Language  string   `json:"language,omitempty" maxLength:"35" doc:"BCP 47 tag of the language to write the article in. Default: the help center's language (the default brand's, else the workspace's), else English"`
 }
 
 type KBDraftOutput struct {
@@ -611,7 +633,10 @@ func (s *Service) KBDraft(ctx context.Context, p *auth.Principal, in KBDraftInpu
 	if err != nil {
 		return nil, err
 	}
-	set.ReplyLanguage = "workspace"
+	writeIn, err := s.articleLanguage(ctx, p.WorkspaceID, in.Language)
+	if err != nil {
+		return nil, err
+	}
 	task := "Write the article as JSON."
 	if topic != "" {
 		task = block("agent_request", nil, "Topic: "+angle.Replace(topic)) + "\n" + task
@@ -620,7 +645,7 @@ func (s *Service) KBDraft(ctx context.Context, p *auth.Principal, in KBDraftInpu
 		task += " Existing related articles are in <knowledge_base>: do not duplicate them; link to them where useful."
 	}
 	req := Request{Model: s.models.Default, MaxTokens: 10000, Effort: "medium", JSONSchema: kbDraftSchema, SchemaName: "kb_article",
-		System:   []Block{{Text: kbDraftSystem, Cache: true}, {Text: guidance(wsName, set, "professional", ""), Cache: true}},
+		System:   []Block{{Text: kbDraftSystem, Cache: true}, {Text: guidanceIn(wsName, set, "professional", "", writeIn), Cache: true}},
 		Messages: []Message{{Role: "user", Blocks: []Block{{Text: renderKB(related)}, {Text: tickets}, {Text: task}}}}}
 	c := s.newCall(p.WorkspaceID, p.ActorUserID(), nil, "kb_draft")
 	resp, err := c.run(ctx, req, nil)

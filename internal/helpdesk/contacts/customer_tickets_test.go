@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/useopendesk/opendesk/internal/crypto"
 	"github.com/useopendesk/opendesk/internal/helpdesk/contacts"
 	"github.com/useopendesk/opendesk/internal/helpdesk/hdtest"
 	"github.com/useopendesk/opendesk/internal/helpdesk/tickets"
@@ -133,4 +134,100 @@ func TestCustomerTickets(t *testing.T) {
 	e.Do("GET", "/v1/tickets/not-an-id/customer-tickets", a, nil).Want(t, 404)
 	other := e.NewWorkspace()
 	e.Do("GET", "/v1/tickets/"+current+"/customer-tickets", other.Agent.As(other), nil).Want(t, 404)
+}
+
+// The workspace's own addresses are never the customer: a copy of a mail sent from a mailbox's
+// address or alias, or a member's forward, in the customer's ticket brings none of that address's
+// tickets, while the customer's own second address still does. A ticket filed under a member's
+// address is that member's, and lists their other tickets.
+func TestCustomerTicketsSkipWorkspaceAddresses(t *testing.T) {
+	e := hdtest.New(t, contacts.Register, tickets.Register)
+	ws := e.NewWorkspace()
+	a := ws.Agent.As(ws)
+
+	box := "support-" + crypto.RandomString(6) + "@shop.test"
+	alias := "orders-" + crypto.RandomString(6) + "@shop.test"
+	e.Exec(`INSERT INTO mailboxes (id, workspace_id, name, email, inbound_kind, forwarding_token, outbound_kind, brand_id, aliases)
+		VALUES ($1, $2, 'Support', $3, 'forwarding', $4, 'system', $5, ARRAY[$6])`, uuid.New(), ws.ID, box,
+		"t-"+crypto.RandomString(8), ws.BrandID, alias)
+
+	newContact := func(email, name string) string {
+		var c struct {
+			ID string `json:"id"`
+		}
+		e.Do("POST", "/v1/contacts", a, map[string]any{"email": email, "name": name}).Want(t, 201).JSON(t, &c)
+		return c.ID
+	}
+	newTicket := func(contact, subject string) string {
+		var tk struct {
+			ID string `json:"id"`
+		}
+		e.Do("POST", "/v1/tickets", a, map[string]any{"subject": subject, "contact_id": contact, "body_html": "<p>x</p>"}).Want(t, 201).JSON(t, &tk)
+		return tk.ID
+	}
+	inbound := func(ticket, contact string) {
+		e.Exec(`INSERT INTO messages (workspace_id, ticket_id, kind, direction, author_type, author_contact_id, body_html, body_text)
+			VALUES ($1, $2, 'reply', 'inbound', 'contact', $3, '<p>x</p>', 'x')`, ws.ID, uuid.MustParse(ticket), uuid.MustParse(contact))
+	}
+	list := func(ticket string) customerTicketsPage {
+		var got customerTicketsPage
+		e.Do("GET", "/v1/tickets/"+ticket+"/customer-tickets", a, nil).Want(t, 200).JSON(t, &got)
+		return got
+	}
+
+	customer := newContact("sam@example.test", "Sam")
+	work := newContact("sam.work@example.test", "Sam at work")
+	mailbox := newContact(box, "Our mailbox")
+	mailboxAlias := newContact(alias, "Our alias")
+	member := newContact(ws.Agent.Email, "Anna")
+
+	current := newTicket(customer, "Where is my order?")
+	earlier := newTicket(customer, "Earlier question")
+	fromWork := newTicket(work, "From work")
+	mailboxTicket := newTicket(mailbox, "Your order is on its way")
+	newTicket(mailboxAlias, "Your invoice")
+	memberEarlier := newTicket(member, "Internal question")
+
+	inbound(current, mailbox)
+	inbound(current, mailboxAlias)
+	inbound(current, member)
+	inbound(current, work)
+
+	got := list(current)
+	ids := map[string]bool{}
+	for _, x := range got.Data {
+		ids[x.ID] = true
+	}
+	if got.Total != 2 || len(ids) != 2 || !ids[earlier] || !ids[fromWork] {
+		t.Fatalf("the workspace's own addresses came in as the customer's: %+v", got)
+	}
+
+	// A ticket filed under the workspace's own address has no customer to list tickets for.
+	if got := list(mailboxTicket); got.Total != 0 || len(got.Data) != 0 {
+		t.Fatalf("under the workspace's own address: %+v", got)
+	}
+
+	// A ticket filed under a member's address (a member writing in as a customer, as in an
+	// internal help desk) lists that member's other tickets, never the mailbox's.
+	memberNow := newTicket(member, "My laptop will not start")
+	mine := map[string]bool{}
+	for _, x := range list(memberNow).Data {
+		mine[x.ID] = true
+	}
+	if !mine[memberEarlier] || mine[mailboxTicket] || mine[memberNow] {
+		t.Fatalf("under a member's address: %v, want %s and not the mailbox's %s", mine, memberEarlier, mailboxTicket)
+	}
+
+	// Another workspace's addresses are a customer like any other here.
+	other := e.NewWorkspace()
+	elsewhere := "help-" + crypto.RandomString(6) + "@vendor.test"
+	e.Exec(`INSERT INTO mailboxes (id, workspace_id, name, email, inbound_kind, forwarding_token, outbound_kind, brand_id)
+		VALUES ($1, $2, 'Help', $3, 'forwarding', $4, 'system', $5)`, uuid.New(), other.ID, elsewhere,
+		"t-"+crypto.RandomString(8), other.BrandID)
+	vendor := newContact(elsewhere, "Vendor")
+	vendorTicket := newTicket(vendor, "Vendor question")
+	vendorEarlier := newTicket(vendor, "Vendor earlier")
+	if got := list(vendorTicket); got.Total != 1 || len(got.Data) != 1 || got.Data[0].ID != vendorEarlier {
+		t.Fatalf("another workspace's address: %+v", got)
+	}
 }

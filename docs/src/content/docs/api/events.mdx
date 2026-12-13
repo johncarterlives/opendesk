@@ -73,6 +73,7 @@ Every state change that someone else should see is written as an event, in the s
 | `wiki_comment.changed` | agents | as above | `{ page_id, thread_id }`: refetch the page's comments |
 | `import.created`, `import.updated` | agents | | `{ import }`, a [history import](/guides/importing/) as it starts, moves and ends, at most once a second while it writes. The tickets, contacts and articles it brings in have no events of their own; refetch lists on `import.updated` |
 | `webhook.test` | | | sent only to the webhook being tested |
+| `automation.webhook` | agents | | sent only to the webhook an automation's **Send webhook** action names: `{ automation: { id, name }, trigger, ticket, message_id }`. See [Sent by an automation](/api/webhooks/#sent-by-an-automation) |
 
 ### message.created visibility
 

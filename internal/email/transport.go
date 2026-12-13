@@ -15,6 +15,7 @@ import (
 	"net/mail"
 	"net/textproto"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -40,6 +41,8 @@ type sendError struct {
 	detail string
 	// sendAsDenied: the provider refused the From address as one the account may send as.
 	sendAsDenied bool
+	// retryAt is when the provider said to try again (Gmail's rate limit), zero when it did not.
+	retryAt time.Time
 }
 
 func (e *sendError) Error() string { return e.msg }
@@ -293,11 +296,27 @@ func providerFailure(provider string, status int, body []byte) error {
 	}
 	switch {
 	case status == http.StatusTooManyRequests || status >= 500:
-		return transient(msg)
+		at, _ := GmailRetryAt(e.Error.Message)
+		return &sendError{msg: msg, retryAt: at}
 	case status == http.StatusForbidden:
 		return permanent(msg + ". Reconnect the mailbox and grant the send permission.")
 	}
 	return permanent(msg)
+}
+
+// gmailRetryAtRe is the time in Gmail's words for a rate limit ("User-rate limit exceeded.
+// Retry after 2026-11-24T15:20:44.171Z").
+var gmailRetryAtRe = regexp.MustCompile(`Retry after (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d))`)
+
+// GmailRetryAt reads the time Gmail gives to try again in the message of a rate limit, for a
+// mailbox's sends and for Collab's calls alike. Only the time is read from the message.
+func GmailRetryAt(message string) (time.Time, bool) {
+	m := gmailRetryAtRe.FindStringSubmatch(message)
+	if m == nil {
+		return time.Time{}, false
+	}
+	t, err := time.Parse(time.RFC3339Nano, m[1])
+	return t, err == nil
 }
 
 // sendGmail sends through users.messages.send (an upload, up to 35 MB). Gmail also

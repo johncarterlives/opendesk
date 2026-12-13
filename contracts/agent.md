@@ -220,7 +220,7 @@ served from `internal/ai/setup_api.go`):
 | `answers_on` | `settings.ai.widget_answers` | |
 | `email_answers` | a mailbox has `ai_answers` on; listed only where that setting exists | yes |
 
-Settings > AI agent > Overview shows it until `complete`, then collapsed. The "Get set up"
+Settings > AI > AI agent shows it until `complete`, then collapsed. The "Get set up"
 checklist (`GET /v1/onboarding`) has a `setup_ai_agent` step that is done when this is `complete`.
 
 ## Report (admin)
@@ -512,6 +512,12 @@ interface McpTool {
   development instance. Calls time out after 20 s (listing 15 s); responses over 1 MB are refused;
   tool output given to the model is the text content, truncated to 8,000 characters, inside a
   `<tool_output>` data block.
+- An agent's tool call that meets its server briefly unreachable (a connection error, or
+  `502`/`503`/`504`) is tried again after 1.5 s, 3 s and 4.5 s within its 20 s: a read-only tool
+  always, another tool only when no request reached the server. The calls during one outage of a
+  server share its waits, which end at most 10 s after its first failure (an outage ends at the next
+  answer, or 30 s after the last failure). A `4xx`, a refused credential, a protocol error or a
+  tool's own error result is never retried.
 - Each tool call sends `_meta: {"opendesk/visitor": {verified, user_id?, email?, name?, contact_id,
   conversation_id}, "opendesk/workspace": {id, name}}`. Only `verified: true` sessions carry
   `user_id`/`email` from the verified identity; MCP servers should trust identity only from there,
@@ -658,11 +664,12 @@ no severity to filter on, set or create with.
 | tool | scope | does |
 | --- | --- | --- |
 | `search_tickets` | `tickets:read` | filters (status, assignee, team, label, priority, text, dates), at most 50 |
-| `get_ticket` | `tickets:read` | a ticket with its thread (notes included), team, brand, `received_at` and the reply address |
+| `get_ticket` | `tickets:read` | a ticket with its thread (notes included), team, brand, `received_at`, the reply address, its `links` (id, url, title, provider and the item's state, as `GET /v1/tickets/{id}/links`) and its `related_tickets` (id, number, subject, status; those the caller may see) |
 | `list_custom_fields` | `tickets:read` | custom field definitions (`GET /v1/custom-fields`): key, name, entity, type, options (id, label), `required_on_solve`; optional `entity`, archived left out unless `include_archived` |
 | `reply_to_ticket` | `tickets:write` | a public reply (`body` markdown), optional `attachment_ids`; `direction: "inbound"` logs it as the contact's own words instead (`POST /v1/tickets/{id}/messages` rules: nothing sent, no `cc`, not on a chat) |
 | `draft_reply` | `tickets:write` | stages the ticket's shared draft (`body` markdown) without sending; a teammate sends it from the composer (`contracts/api.md` "Drafts") |
 | `add_note` | `tickets:write` | an internal note, optional `attachment_ids` |
+| `link_ticket` | `tickets:write` | a link on the ticket, to an item in another tool (`url` https, optional `title`, as `POST /v1/tickets/{id}/links`) or to another ticket (`to_ticket`, number or id, as `POST /v1/tickets/{id}/related`); exactly one of the two. The same URL or pair again returns the link that is there. Not destructive, idempotent |
 | `update_ticket` | `tickets:write` | status, priority, severity, assignee, team, labels, `fields` (custom field values by key, merged; null clears one); returns the ticket with its `fields` |
 | `create_ticket` | `tickets:write` | a ticket for a contact email, with optional `fields` and `attachment_ids`; `direction: "inbound"` logs the first message as the contact's request (`POST /v1/tickets` rules); returns the ticket with its `fields` |
 | `upload_attachment` | `tickets:write` | a file from an https `url` (fetched through the SSRF guard, at most 3 redirects, 25 MB) or `content_base64` (6 MB) with `filename`, uploaded as `POST /v1/attachments` → `attachment_id` |
@@ -679,12 +686,17 @@ no severity to filter on, set or create with.
 | `find_api` / `describe_api` | any | the API bridge (below): routes by keywords or area; one route's parameters, body and response |
 | `api_read` | any | the API bridge: a documented `GET` |
 | `api_write` | a write scope | the API bridge: a documented `POST`, `PUT`, `PATCH` or `DELETE`. Marked destructive |
-| `list_collab_conversations` | `collab:draft` (API keys only) | the Collab conversations of the key's creator (box, account, text), at most 50; reading changes no read state |
-| `get_collab_conversation` | `collab:draft` (API keys only) | a conversation with its messages and internal comments, as the creator sees it |
-| `draft_collab_reply` | `collab:draft` (API keys only) | saves a reply (or reply-all) draft to a message, `body` markdown, labelled "AI draft by" the key's name; never sends (contracts/collab.md "AI drafts"); with the `claim_token` of a claim it reports back on it (refused once the claim has expired or passed on) and ends it; an optional `note` (markdown) is saved beside it as an AI note |
+| `list_collab_conversations` | `collab:draft` or `collab:organize` (API keys only) | the Collab conversations of the key's creator (box, account, text), at most 50; reading changes no read state |
+| `get_collab_conversation` | `collab:draft` or `collab:organize` (API keys only) | a conversation with its messages and internal comments, as the creator sees it |
+| `upload_collab_attachment` | `collab:draft` (API keys only) | uploads a file by HTTPS `url` (through the same guard as `upload_attachment`, up to 25 MB) or `content_base64` (up to 6 MB) with `filename`; returns an `attachment_id` for `draft_collab_reply` with the same key |
+| `draft_collab_reply` | `collab:draft` (API keys only) | saves a reply (or reply-all) draft to `message_id` or the latest incoming message (latest sent in an outgoing-only conversation); the `body` is the reply in markdown, with the original's text quoted below it unless `include_quote: false`; an edit via `draft_id` keeps the original reply target and its quote. Optional `attachment_ids` add files uploaded by the same key; revising keeps existing attachments, and the result names the draft's files. The draft is labelled "AI draft by" the key's name and never sends (contracts/collab.md "AI drafts"). With the `claim_token` of a claim it reports back on it (refused once the claim has expired or passed on) and ends it. An optional `note` (markdown) is saved beside the draft as an AI note |
 | `claim_collab_conversation` | `collab:draft` (API keys only) | claims the conversation that has waited longest in Needs action with no draft, optionally only in `categories` (inbox category keys, at most 8; mail still waiting to be sorted is held back), for `minutes` (1..15, 5), and returns it like `get_collab_conversation` with its `claim_token`; `claimed: false` when nothing waits (contracts/collab.md "AI queue") |
 | `release_collab_conversation` | `collab:draft` (API keys only) | gives a claimed conversation back; `skip` (with a short `reason`) keeps it from the key until new mail arrives |
 | `add_collab_note` | `collab:draft` (API keys only) | an internal comment (`note` markdown, ≤4000) shown as an AI note under the key's name, never sent, mentioning no one (contracts/collab.md "AI notes") |
+| `list_collab_organization_accounts` | `collab:organize` (API keys only) | lists selected, visible mail accounts |
+| `list_collab_destination_folders` | `collab:organize` (API keys only) | eligible folders in a selected account |
+| `archive_collab_conversation` | `collab:organize` (API keys only) | archives a conversation in a selected account, queues provider sync |
+| `move_collab_conversation` | `collab:organize` (API keys only) | moves a conversation into an eligible folder within that account, queues provider sync |
 | `list_collab_draft_outcomes` | `collab:draft` (API keys only) | what became of the key's drafts after its `cursor` (contracts/collab.md "AI draft outcomes"): outcome, its own last text, `client_ref`, the sent message's id and any feedback, at most 50 |
 
 #### API bridge
@@ -765,7 +777,7 @@ token, secret or verifier.
   the earlier grant.
 - **Scopes**: `tickets:read`, `tickets:write`, `contacts:read`, `contacts:write`, `kb:read`,
   `kb:write`, `wiki:read`, `wiki:write`, `settings:read` (never `settings:write`, `realtime` or,
-  for now, `collab:draft`). On every MCP request the grant is loaded: the tools offered and the
+  for now, `collab:draft` and `collab:organize`). On every MCP request the grant is loaded: the tools offered and the
   API checks use the user's **current** role and the granted scopes together (viewers read only;
   agents and up also write tickets, contacts, articles and wiki pages). Account routes and routes
   API keys may not call refuse a grant.
@@ -778,7 +790,8 @@ token, secret or verifier.
 ### Settings > AI clients
 
 `GET /v1/ai-clients/server` (members) describes the server for setup screens: `url`,
-`resource_metadata`, `authorization_server`, `scopes` and every tool with its scopes.
+`resource_metadata`, `authorization_server`, `scopes` and every tool with its scopes (all needed for the tool to be
+offered; an empty list, never null, for a tool that needs none of its own, such as the API bridge's).
 `GET /v1/ai-clients/connections` lists connected clients (your own; admins see every member's):
 client name, redirect host, user, scopes, created and last used. `DELETE
 /v1/ai-clients/connections/{id}` disconnects one. Clients that send a header instead of OAuth

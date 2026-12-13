@@ -637,3 +637,53 @@ func TestSendMessageReservedAddress(t *testing.T) {
 		t.Fatalf("delivery %s", got)
 	}
 }
+
+// TestGmailRateLimitWaits: Gmail's 429 with a time to try again snoozes the send until a minute
+// past that time, without failing the reply, also on what would be its last attempt; a reply
+// written more than a day ago uses its attempts as before.
+func TestGmailRateLimitWaits(t *testing.T) {
+	w := newWorld(t)
+	f := newFakeProvider(t)
+	w.s.providers[KindGoogle].tokenURL = f.srv.URL + "/token"
+	w.s.gmailBase = f.srv.URL
+	at := time.Now().Add(90 * time.Minute).UTC().Format("2006-01-02T15:04:05.000Z")
+	f.handler = func(rw http.ResponseWriter, r *http.Request) bool {
+		if r.Method == http.MethodPost && r.URL.Path == "/upload/gmail/v1/users/me/messages/send" {
+			rw.Header().Set("Content-Type", "application/json")
+			rw.WriteHeader(http.StatusTooManyRequests)
+			_, _ = rw.Write([]byte(`{"error":{"code":429,"message":"User-rate limit exceeded.  Retry after ` + at + ` (Mail sending)","status":"RESOURCE_EXHAUSTED"}}`))
+			return true
+		}
+		return false
+	}
+	m := w.mailbox(KindGoogle, KindGoogle, func(m *mailboxRow, c *credentials) {
+		m.Config = MailboxConfig{IMAPHost: "imap.gmail.com", IMAPPort: 993, IMAPTLS: TLSImplicit, OAuthEmail: "support@acme.test"}
+		c.RefreshToken, c.AccessToken, c.Expiry = "refresh-0", "stale", time.Now().Add(-time.Hour)
+	})
+	tk, _ := firstTicket(t, w, m, customer())
+	mid := w.agentReply(tk.ID, "Via Gmail", "")
+	for _, last := range []bool{false, true} {
+		err := w.s.sendMessage(w.ctx, w.wid, mid, last)
+		var snooze *river.JobSnoozeError
+		if !errors.As(err, &snooze) || snooze.Duration < 89*time.Minute || snooze.Duration > 92*time.Minute {
+			t.Fatalf("last=%v: want a snooze of about 91 minutes, got %v", last, err)
+		}
+	}
+	if got := w.message(mid); got.Delivery != "pending" {
+		t.Fatalf("delivery %s %q", got.Delivery, got.DelivError)
+	}
+
+	old := w.agentReply(tk.ID, "Written yesterday", "")
+	mustExec(t, w.d, `UPDATE messages SET created_at = now() - interval '25 hours' WHERE id = $1`, old)
+	err := w.s.sendMessage(w.ctx, w.wid, old, false)
+	var snooze *river.JobSnoozeError
+	if err == nil || errors.As(err, &snooze) {
+		t.Fatalf("an old reply snoozed again: %v", err)
+	}
+	if err := w.s.sendMessage(w.ctx, w.wid, old, true); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.message(old); got.Delivery != "failed" || !strings.Contains(got.DelivError, "(429)") {
+		t.Fatalf("old reply: %s %q", got.Delivery, got.DelivError)
+	}
+}

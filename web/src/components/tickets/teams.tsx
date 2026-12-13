@@ -240,6 +240,18 @@ export function followUpMailbox(ctx: TeamsCtx, t: Pick<Ticket, "mailbox_id" | "b
   );
 }
 
+/** A phone or API ticket whose contact has an email address: a reply emails them from the address it names. */
+export function emailedReplies(t: Pick<Ticket, "channel" | "contact">): boolean {
+  return (t.channel === "phone" || t.channel === "api") && !!t.contact?.email;
+}
+
+/** Why a reply on a phone or API ticket is saved in the ticket and not emailed; null when it is emailed, or on any other channel. */
+export function recordedReason(ctx: TeamsCtx, t: Pick<Ticket, "channel" | "contact" | "mailbox_id" | "brand_id" | "team_id">): "no_contact_email" | "no_mailbox" | null {
+  if (t.channel !== "phone" && t.channel !== "api") return null;
+  if (!t.contact?.email) return "no_contact_email";
+  return followUpMailbox(ctx, t) ? null : "no_mailbox";
+}
+
 /** A chat that emails replies to its visitor once they leave: they left an email, and the widget's follow-up is not off. */
 export function chatFollowUpByEmail(ctx: TeamsCtx, t: Pick<Ticket, "channel" | "widget_id" | "contact">): boolean {
   return t.channel === "chat" && !!t.contact?.email && ctx.widget(t.widget_id)?.settings.email_follow_up !== false;

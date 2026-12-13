@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -18,6 +17,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/useopendesk/opendesk/internal/auth"
+	"github.com/useopendesk/opendesk/internal/collab"
 	"github.com/useopendesk/opendesk/internal/core"
 	"github.com/useopendesk/opendesk/internal/domain"
 	"github.com/useopendesk/opendesk/internal/helpdesk"
@@ -25,7 +25,9 @@ import (
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/idempotency"
 	"github.com/useopendesk/opendesk/internal/ids"
+	"github.com/useopendesk/opendesk/internal/integrations"
 	"github.com/useopendesk/opendesk/internal/jobs"
+	"github.com/useopendesk/opendesk/internal/testdb"
 )
 
 const appOrigin = "http://app.test"
@@ -36,16 +38,17 @@ type env struct {
 }
 
 // newEnv serves the API and /mcp behind the production middleware, on the test
-// database (TEST_DATABASE_URL).
+// database (OPENDESK_TEST_DATABASE_URL or TEST_DATABASE_URL).
 func newEnv(t *testing.T) *env {
 	t.Helper()
-	if os.Getenv("TEST_DATABASE_URL") == "" {
-		t.Skip("set TEST_DATABASE_URL to run database tests")
+	if testdb.URL() == "" {
+		t.Skip(testdb.SkipMessage)
 	}
 	base := hdtest.Deps(t)
 	d := *base
 	cfg := *base.Cfg
 	cfg.CORSOrigins = []string{appOrigin}
+	cfg.Collab = true
 	d.Cfg = &cfg
 	// Rate limits per test, not per process.
 	d.Limiter = httpx.NewLimiter()
@@ -58,6 +61,8 @@ func newEnv(t *testing.T) *env {
 	api := humachi.New(r, huma.DefaultConfig("opendesk test", "test"))
 	core.Register(&d, api, r)
 	helpdesk.Register(&d, api, r)
+	collab.Register(&d, api, r)
+	integrations.Register(&d, api, r)
 	Register(&d, api, r)
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
@@ -259,19 +264,28 @@ func TestToolsFollowScopes(t *testing.T) {
 	if got = toolNames(t, e.session(e.APIKey(e.WS, auth.ScopeSettingsRead))); !slices.Equal(got, []string{"api_read", "describe_api", "find_api"}) {
 		t.Fatalf("settings:read tools: %v", got)
 	}
+	got = toolNames(t, e.session(e.APIKey(e.WS, auth.ScopeCollabDraft)))
+	if !slices.Contains(got, "upload_collab_attachment") || slices.Contains(got, "upload_attachment") || slices.Contains(got, "reply_to_ticket") {
+		t.Fatalf("collab:draft tools: %v", got)
+	}
+	got = toolNames(t, e.session(e.APIKey(e.WS, auth.ScopeTicketsWrite)))
+	if !slices.Contains(got, "upload_attachment") || slices.Contains(got, "upload_collab_attachment") {
+		t.Fatalf("tickets:write tools: %v", got)
+	}
 
 	s := e.session(e.APIKey(e.WS, auth.AllScopes...))
 	res, err := s.ListTools(e.Ctx, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"search_tickets", "get_ticket", "list_custom_fields", "reply_to_ticket", "draft_reply", "add_note", "update_ticket", "create_ticket",
+	want := []string{"search_tickets", "get_ticket", "list_custom_fields", "reply_to_ticket", "draft_reply", "add_note", "link_ticket", "update_ticket", "create_ticket",
 		"upload_attachment", "search_contacts", "get_contact", "create_contact", "update_contact",
 		"search_companies", "get_company", "create_company", "update_company", "search_knowledge", "create_kb_draft",
 		"find_api", "describe_api", "api_read", "api_write",
 		"search_wiki", "get_wiki_page", "create_wiki_page", "update_wiki_page", "get_report",
-		"list_collab_conversations", "get_collab_conversation", "draft_collab_reply", "claim_collab_conversation", "release_collab_conversation",
-		"add_collab_note", "list_collab_draft_outcomes"}
+		"list_collab_conversations", "get_collab_conversation", "upload_collab_attachment", "draft_collab_reply", "claim_collab_conversation", "release_collab_conversation",
+		"add_collab_note", "list_collab_draft_outcomes",
+		"list_collab_organization_accounts", "list_collab_destination_folders", "archive_collab_conversation", "move_collab_conversation"}
 	var names []string
 	for _, tl := range res.Tools {
 		names = append(names, tl.Name)
@@ -294,6 +308,9 @@ func TestToolsFollowScopes(t *testing.T) {
 		}
 		if tl.Name == "add_note" && (tl.Annotations.DestructiveHint == nil || *tl.Annotations.DestructiveHint) {
 			t.Fatal("add_note should not be marked destructive")
+		}
+		if tl.Name == "link_ticket" && (tl.Annotations.DestructiveHint == nil || *tl.Annotations.DestructiveHint || !tl.Annotations.IdempotentHint) {
+			t.Fatal("link_ticket should be idempotent and not destructive")
 		}
 	}
 	slices.Sort(names)
@@ -448,6 +465,142 @@ func TestWritesRunAsTheKey(t *testing.T) {
 	call(t, s, "create_ticket", map[string]any{"email": "sam@example.com", "name": "Sam", "subject": "Follow up", "body": "Calling back tomorrow.", "kind": "note"}, &created)
 	if created.Number == 0 || created.Contact.Email != "sam@example.com" || created.Channel != "api" {
 		t.Fatalf("create_ticket: %+v", created)
+	}
+}
+
+func TestLinkTicket(t *testing.T) {
+	e := newEnv(t)
+	tk := e.ticket("Broken export", "The export fails.")
+	number := fmt.Sprintf("#%d", tk.Number)
+
+	// The tool needs tickets:write; a key that only reads is not offered it.
+	if names := toolNames(t, e.session(e.APIKey(e.WS, auth.ScopeTicketsRead))); slices.Contains(names, "link_ticket") {
+		t.Fatalf("tickets:read tools: %v", names)
+	}
+	s := e.session(e.APIKey(e.WS, auth.ScopeTicketsWrite))
+	if names := toolNames(t, s); !slices.Contains(names, "link_ticket") {
+		t.Fatalf("tickets:write tools: %v", names)
+	}
+
+	var link struct {
+		ID       string `json:"id"`
+		URL      string `json:"url"`
+		Title    string `json:"title"`
+		Provider string `json:"provider"`
+	}
+	call(t, s, "link_ticket", map[string]any{"ticket": number, "url": "https://linear.app/a/issue/A-1", "title": "Export fails"}, &link)
+	if link.ID == "" || link.URL != "https://linear.app/a/issue/A-1" || link.Title != "Export fails" || link.Provider != "linear" {
+		t.Fatalf("link_ticket: %+v", link)
+	}
+	var actor string
+	e.Scalar(`SELECT actor_type FROM ticket_links WHERE id = $1 AND workspace_id = $2`, &actor, link.ID, e.WS.ID)
+	if actor != "api" {
+		t.Fatalf("link attributed to %q", actor)
+	}
+
+	// The same URL again answers the link that is there.
+	var again struct {
+		ID string `json:"id"`
+	}
+	call(t, s, "link_ticket", map[string]any{"ticket": tk.ID.String(), "url": "https://linear.app/a/issue/A-1"}, &again)
+	var n int
+	e.Scalar(`SELECT count(*) FROM ticket_links WHERE ticket_id = $1`, &n, tk.ID)
+	if again.ID != link.ID || n != 1 {
+		t.Fatalf("second link_ticket: %+v, %d links", again, n)
+	}
+
+	// Only a full https link is accepted, and nothing is stored for a refusal.
+	if res := call(t, s, "link_ticket", map[string]any{"ticket": number, "url": "ftp://linear.app/x"}, nil); !res.IsError {
+		t.Fatal("link_ticket accepted a non-https url")
+	}
+	if res := call(t, s, "link_ticket", map[string]any{"ticket": "#999999", "url": "https://linear.app/a/issue/A-2"}, nil); !res.IsError {
+		t.Fatal("link_ticket linked a ticket that does not exist")
+	}
+	e.Scalar(`SELECT count(*) FROM ticket_links WHERE workspace_id = $1`, &n, e.WS.ID)
+	if n != 1 {
+		t.Fatalf("%d links after the refusals", n)
+	}
+
+	// get_ticket shows the links, for a key that may only read.
+	var got struct {
+		Links []struct {
+			ID       string `json:"id"`
+			URL      string `json:"url"`
+			Title    string `json:"title"`
+			Provider string `json:"provider"`
+		} `json:"links"`
+	}
+	call(t, e.session(e.APIKey(e.WS, auth.ScopeTicketsRead)), "get_ticket", map[string]any{"ticket": number}, &got)
+	if len(got.Links) != 1 || got.Links[0].ID != link.ID || got.Links[0].URL != link.URL || got.Links[0].Provider != "linear" {
+		t.Fatalf("get_ticket links: %+v", got.Links)
+	}
+	other := e.ticket("No links here", "Nothing linked.")
+	var bare map[string]any
+	call(t, e.session(e.APIKey(e.WS, auth.ScopeTicketsRead)), "get_ticket", map[string]any{"ticket": fmt.Sprintf("#%d", other.Number)}, &bare)
+	if _, has := bare["links"]; has {
+		t.Fatalf("a ticket without links shows %v", bare["links"])
+	}
+}
+
+func TestLinkTicketToAnotherTicket(t *testing.T) {
+	e := newEnv(t)
+	mail := e.ticket("Invoice question", "Where is my invoice?")
+	call2 := e.ticket("Call about the invoice", "Customer phoned.")
+	s := e.session(e.APIKey(e.WS, auth.ScopeTicketsRead, auth.ScopeTicketsWrite))
+
+	var rel struct {
+		ID      string `json:"id"`
+		Related struct {
+			ID      string `json:"id"`
+			Number  int64  `json:"number"`
+			Subject string `json:"subject"`
+			Status  string `json:"status"`
+		} `json:"related"`
+	}
+	call(t, s, "link_ticket", map[string]any{"ticket": fmt.Sprintf("#%d", mail.Number), "to_ticket": fmt.Sprintf("#%d", call2.Number)}, &rel)
+	if rel.ID == "" || rel.Related.ID != call2.ID.String() || rel.Related.Number != call2.Number || rel.Related.Subject != "Call about the invoice" {
+		t.Fatalf("link_ticket to a ticket: %+v", rel)
+	}
+	var actor string
+	e.Scalar(`SELECT actor_type FROM ticket_relations WHERE id = $1 AND workspace_id = $2`, &actor, rel.ID, e.WS.ID)
+	if actor != "api" {
+		t.Fatalf("relation attributed to %q", actor)
+	}
+
+	// The same pair again, named from the other side, answers the link that is there.
+	var again struct {
+		ID string `json:"id"`
+	}
+	call(t, s, "link_ticket", map[string]any{"ticket": call2.ID.String(), "to_ticket": mail.ID.String()}, &again)
+	var n int
+	e.Scalar(`SELECT count(*) FROM ticket_relations WHERE workspace_id = $1`, &n, e.WS.ID)
+	if again.ID != rel.ID || n != 1 {
+		t.Fatalf("second link_ticket: %+v, %d relations", again, n)
+	}
+
+	// One target, not two, and not none.
+	for name, args := range map[string]map[string]any{
+		"both":    {"ticket": mail.ID.String(), "to_ticket": call2.ID.String(), "url": "https://linear.app/a/issue/A-1"},
+		"neither": {"ticket": mail.ID.String()},
+		"itself":  {"ticket": mail.ID.String(), "to_ticket": mail.ID.String()},
+	} {
+		if res := call(t, s, "link_ticket", args, nil); !res.IsError {
+			t.Fatalf("link_ticket accepted %s", name)
+		}
+	}
+
+	// get_ticket shows the linked tickets from either side.
+	var got struct {
+		RelatedTickets []struct {
+			ID      string `json:"id"`
+			Number  int64  `json:"number"`
+			Subject string `json:"subject"`
+			Status  string `json:"status"`
+		} `json:"related_tickets"`
+	}
+	call(t, s, "get_ticket", map[string]any{"ticket": fmt.Sprintf("#%d", call2.Number)}, &got)
+	if len(got.RelatedTickets) != 1 || got.RelatedTickets[0].ID != mail.ID.String() || got.RelatedTickets[0].Subject != "Invoice question" {
+		t.Fatalf("get_ticket related_tickets: %+v", got.RelatedTickets)
 	}
 }
 
@@ -606,6 +759,102 @@ func TestWikiTools(t *testing.T) {
 	os := e.session(e.APIKey(other, auth.ScopeWikiRead))
 	if res := call(t, os, "get_wiki_page", map[string]any{"page": child.ID}, nil); !res.IsError {
 		t.Fatalf("other workspace read the page: %s", text(res))
+	}
+}
+
+func TestWikiToolsKeepTheFormattingOfAPage(t *testing.T) {
+	e := newEnv(t)
+	s := e.session(e.APIKey(e.WS, auth.ScopeWikiRead, auth.ScopeWikiWrite))
+	type out struct {
+		ID      string `json:"id"`
+		Text    string `json:"text"`
+		Version int    `json:"version"`
+	}
+	src := "## Refunds\n\nOver *100 euros* goes to the **lead**.\\\nA second line.\n\n" +
+		"| Plan | Limit |\n| --- | --- |\n| Free | 50 |\n\n---\n\n- [x] done\n- [ ] open\n"
+	var page, got out
+	call(t, s, "create_wiki_page", map[string]any{"title": "Refund policy", "body": src}, &page)
+	call(t, s, "get_wiki_page", map[string]any{"page": page.ID}, &got)
+	for _, want := range []string{"## Refunds", "*100 euros*", "**lead**", "| Plan | Limit |", "---", "- [x] done"} {
+		if !strings.Contains(got.Text, want) {
+			t.Fatalf("after create, the text lacks %q:\n%s", want, got.Text)
+		}
+	}
+	// Reading a page and writing its text back changes nothing.
+	read := got.Text
+	call(t, s, "update_wiki_page", map[string]any{"page": page.ID, "body": read, "version": got.Version}, nil)
+	call(t, s, "get_wiki_page", map[string]any{"page": page.ID}, &got)
+	if got.Text != read {
+		t.Fatalf("a read and write back changed the page:\n--- before\n%s\n--- after\n%s", read, got.Text)
+	}
+}
+
+func TestWikiToolsKeepBlockIDsAndLinksToPages(t *testing.T) {
+	e := newEnv(t)
+	s := e.session(e.APIKey(e.WS, auth.ScopeWikiRead, auth.ScopeWikiWrite))
+	type out struct {
+		ID      string `json:"id"`
+		Text    string `json:"text"`
+		Version int    `json:"version"`
+	}
+	var target, page, got out
+	call(t, s, "create_wiki_page", map[string]any{"title": "Escalation", "body": "Steps."}, &target)
+	call(t, s, "create_wiki_page", map[string]any{"title": "Refunds"}, &page)
+	const heading, para = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+	e.Exec(`UPDATE wiki_pages SET body_html = $3 WHERE workspace_id = $1 AND id = $2`, e.WS.ID, page.ID,
+		`<h2 data-block-id="`+heading+`">Steps</h2><p data-block-id="`+para+`">See <a data-type="page" data-id="`+target.ID+`" data-block="`+heading+`" href="/wiki/`+target.ID+`#`+heading+`" rel="nofollow noreferrer">Escalation</a>.</p>`)
+
+	call(t, s, "get_wiki_page", map[string]any{"page": page.ID}, &got)
+	if !strings.Contains(got.Text, "[Escalation](/wiki/"+target.ID+"#"+heading+")") {
+		t.Fatalf("the link to a page is lost when it is read:\n%s", got.Text)
+	}
+	edited := strings.Replace(got.Text, "See", "Also see", 1)
+	call(t, s, "update_wiki_page", map[string]any{"page": page.ID, "body": edited, "version": 1}, nil)
+
+	var body string
+	e.Scalar(`SELECT body_html FROM wiki_pages WHERE workspace_id = $1 AND id = $2`, &body, e.WS.ID, page.ID)
+	for _, want := range []string{
+		`<h2 data-block-id="` + heading + `">Steps</h2>`,
+		`data-block-id="` + para + `"`,
+		`data-type="page"`,
+		`data-id="` + target.ID + `"`,
+		`data-block="` + heading + `"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("after an update the page lacks %s:\n%s", want, body)
+		}
+	}
+}
+
+func TestWikiToolsTakeAndGiveHTMLForEveryBlock(t *testing.T) {
+	e := newEnv(t)
+	s := e.session(e.APIKey(e.WS, auth.ScopeWikiRead, auth.ScopeWikiWrite))
+	type out struct {
+		ID      string `json:"id"`
+		Text    string `json:"text"`
+		HTML    string `json:"html"`
+		Version int    `json:"version"`
+	}
+	const blocks = `<div data-type="toc"></div>` +
+		`<p data-color="red" style="text-align: center">Centered</p>` +
+		`<div data-type="columns"><div data-type="column"><p>a</p></div><div data-type="column"><p>b</p></div></div>` +
+		`<details data-heading="2"><summary>Fold</summary><div data-type="detailsContent"><p>inside</p></div></details>` +
+		`<p><time data-type="date" datetime="2026-12-11">Dec 11</time><script>alert(1)</script></p>`
+	var page, got out
+	call(t, s, "create_wiki_page", map[string]any{"title": "Blocks", "format": "html", "body": blocks}, &page)
+	call(t, s, "get_wiki_page", map[string]any{"page": page.ID, "format": "html"}, &got)
+	for _, want := range []string{`data-type="toc"`, `data-color="red"`, `text-align: center`, `data-type="column"`, `data-heading="2"`, `data-type="date"`} {
+		if !strings.Contains(got.HTML, want) {
+			t.Fatalf("after create the html lacks %s:\n%s", want, got.HTML)
+		}
+	}
+	if strings.Contains(got.HTML, "<script") || got.Text != "" {
+		t.Fatalf("html must be sanitized and the markdown text left out:\n%+v", got)
+	}
+	call(t, s, "update_wiki_page", map[string]any{"page": page.ID, "format": "html", "body": got.HTML + `<p>More</p>`, "version": got.Version}, nil)
+	call(t, s, "get_wiki_page", map[string]any{"page": page.ID, "format": "html"}, &got)
+	if !strings.Contains(got.HTML, `data-type="toc"`) || !strings.Contains(got.HTML, "More") {
+		t.Fatalf("after update:\n%s", got.HTML)
 	}
 }
 

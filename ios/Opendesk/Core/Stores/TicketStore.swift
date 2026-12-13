@@ -173,6 +173,53 @@ final class TicketStore {
         replyAddresses.first { $0.id == ticket?.mailboxID } ?? replyAddresses.first
     }
 
+    /// Why a reply on a phone or API ticket is saved here and not emailed; nil when it is
+    /// emailed, and on any other channel (contracts/teams.md "Reply address").
+    enum RecordedReason {
+        case noContactEmail, noMailbox
+
+        var text: String {
+            switch self {
+            case .noContactEmail: "Saved here, not emailed: the contact has no email address."
+            case .noMailbox: "Saved here, not emailed: this brand has no mailbox that can send."
+            }
+        }
+    }
+
+    /// A phone or API ticket: a reply there is emailed only when it names the address to send from.
+    var recordsReplies: Bool { ticket?.channel == .phone || ticket?.channel == .api }
+
+    var recordedReason: RecordedReason? {
+        guard recordsReplies, let ticket else { return nil }
+        if (ticket.contact?.email ?? "").isEmpty { return .noContactEmail }
+        return followUpAddress == nil ? .noMailbox : nil
+    }
+
+    /// The address a reply on a phone or API ticket is emailed from, as the web picks it: the
+    /// ticket's reply address, else the brand's address whose default team is the ticket's, else
+    /// the brand's oldest one that is not another private team's. Never a disabled one.
+    var followUpAddress: ReplyAddress? {
+        guard let ticket else { return nil }
+        if let own = replyAddresses.first(where: { $0.id == ticket.mailboxID }), own.status != "disabled" { return own }
+        let brand = replyAddresses
+            .filter { $0.brandID == ticket.brandID && $0.status != "disabled" }
+            .sorted { a, b in
+                if (a.status == "active") != (b.status == "active") { return a.status == "active" }
+                let at = a.createdAt ?? .distantPast, bt = b.createdAt ?? .distantPast
+                return at != bt ? at < bt : a.id < b.id
+            }
+        if let team = ticket.teamID, let match = brand.first(where: { $0.teamID == team }) { return match }
+        return brand.first { $0.teamID == nil || $0.teamID == ticket.teamID || !$0.isPrivate }
+    }
+
+    /// The address a reply names (`mailbox_id`): on a phone or API ticket, the one it is emailed
+    /// from when the contact has an email address, else none so it is only saved; elsewhere the
+    /// ticket's own.
+    var replyMailboxID: String? {
+        guard recordsReplies else { return ticket?.mailboxID }
+        return recordedReason == nil ? followUpAddress?.id : nil
+    }
+
     /// The customer's other tickets, newest first.
     var otherTickets: [Ticket] {
         contactTickets.filter { $0.id != resolvedID }.sorted { $0.lastMessageAt > $1.lastMessageAt }
@@ -255,7 +302,9 @@ final class TicketStore {
     /// The ticket's template values for `{{ }}` suggestions, loaded once.
     func loadVariables() async {
         guard variables == nil else { return }
-        variables = try? await api.get("v1/tickets/\(resolvedID)/variables")
+        // The signature is the one of the address the reply goes out from.
+        let query = replyMailboxID.map { [URLQueryItem(name: "mailbox_id", value: $0)] } ?? []
+        variables = try? await api.get("v1/tickets/\(resolvedID)/variables", query: query)
     }
 
     // MARK: Answering from one's own address
@@ -523,7 +572,9 @@ final class TicketStore {
         local.cc = outgoing.cc
         local.attachments = outgoing.attachments
         if outgoing.kind == .note { local.deliveryStatus = "none" }
-        if outgoing.kind == .reply, ticket?.channel == .email, let email = ticket?.contact?.email { local.to = [email] }
+        let emailed = ticket?.channel == .email || recordsReplies && outgoing.mailboxID != nil
+        if outgoing.kind == .reply, emailed, let email = ticket?.contact?.email { local.to = [email] }
+        if outgoing.kind == .reply, !emailed, recordsReplies { local.deliveryStatus = "none" }
         if let from = outgoing.fromAccount {
             local.fromAccount = from
             local.fromEmail = from.email

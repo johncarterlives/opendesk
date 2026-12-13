@@ -36,8 +36,7 @@ import { StreamingHtml } from "../ui/StreamingText";
 import { formatElapsed, useElapsed } from "../ui/Thinking";
 import { balanceSpent, isAbort, reportAiError } from "./errors";
 import { streamTextToHtml } from "./text";
-
-const OPEN_KEY = "od-ollie-panel";
+import { useDetailsFold } from "@/lib/ticketDetails";
 
 /** custom.ai_summary is stored as {text, key_points, sentiment, updated_at, message_count} (contracts/ai.md). */
 function readSummary(t: Ticket): AISummary | null {
@@ -113,14 +112,6 @@ function useVoice(ticketId: string) {
     return () => clearTimeout(id);
   }, [note]);
   return { working: items.at(-1)?.label ?? null, ok, note, say: setNote, run };
-}
-
-function readOpen() {
-  try {
-    return localStorage.getItem(OPEN_KEY) !== "0";
-  } catch {
-    return true;
-  }
 }
 
 const sentimentTone: Record<Sentiment, Tone> = { positive: "green", neutral: "gray", negative: "amber", frustrated: "red" };
@@ -750,17 +741,8 @@ function Ollie({ t: ticket, aiOn, agent }: { t: Ticket; aiOn: boolean; agent: bo
   const summary = useSummary(ticket, voice.run);
   const sugg = useSuggestions(ticket, voice.run, voice.say);
   const starters = useStarters(aiOn && agent);
-  const [open, setOpen] = useState(readOpen);
-
-  const toggle = () =>
-    setOpen((o) => {
-      try {
-        localStorage.setItem(OPEN_KEY, o ? "0" : "1");
-      } catch {
-        /* storage unavailable */
-      }
-      return !o;
-    });
+  // Folded or open is the member's on every device, with the column's other sections (lib/ticketDetails.ts).
+  const { open, toggle } = useDetailsFold("ollie");
 
   const rows = agent ? sugg.rows : [];
   const status = voice.working ?? voice.note ?? (rows.length ? t("ollie.waiting", { count: rows.length }) : t("ollie.idle"));

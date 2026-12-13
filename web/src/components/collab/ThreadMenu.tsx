@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { snoozeAt, snoozeLabel, snoozePresets } from "@/components/tickets/detail/snooze";
 import type { MailThread } from "@/lib/api/types";
-import { weekdayClock } from "@/lib/format";
+import { upcomingTime } from "@/lib/format";
 import { q } from "@/lib/queries";
 import { ShareDialog } from "./ShareDialog";
 
@@ -56,7 +56,7 @@ export function SnoozeItems({ onSnooze }: { onSnooze: (at: Date) => void }) {
           <ContextMenuItem key={i} onSelect={() => onSnooze(at)}>
             <span className="flex items-center justify-between gap-3">
               <span className="truncate">{snoozeLabel(p, t)}</span>
-              <span className="mono shrink-0 text-[11px] text-fg-4">{weekdayClock(at)}</span>
+              <span className="mono shrink-0 text-[11px] text-fg-4">{upcomingTime(at, now.getTime())}</span>
             </span>
           </ContextMenuItem>
         );

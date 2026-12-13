@@ -7,3 +7,8 @@ auditConfig:
     # use it, at build and test time, on the repo's own globs; nothing ships in the app.
     # Drop this once a fixed picomatch is released.
     - GHSA-fc5q-39xc-vjpf
+overrides:
+  # Patched releases of electron-builder's build-time tools, which its own ranges do not
+  # reach yet: tar 8 keeps the extract({file, cwd, strip}) electron-builder calls.
+  cross-spawn: ^7.1.1
+  tar: ^8.0.2

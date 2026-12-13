@@ -56,6 +56,9 @@ type Batch struct {
 	Test bool
 	// Urgent reports the types that lead a list under "Needs you now"; nil means none.
 	Urgent func(typ string) bool
+	// ThreadSubject: an email about one ticket takes the ticket's subject, and what
+	// happened moves to the sender's display name (NOTIFY_EMAIL_THREAD_SUBJECT).
+	ThreadSubject bool
 }
 
 // Notifications builds a notification email: a specific one for a single notification,
@@ -102,9 +105,25 @@ func Notifications(s Site, b Batch) mailer.Mail {
 			url.Values{"token": {b.UnsubscribeToken}}.Encode() + ">"
 		m.Headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
 	}
-	// Emails about one ticket thread together in mail clients that follow References.
+	// Emails about one ticket thread together in mail clients that follow References. With
+	// ThreadSubject they also share In-Reply-To and one subject per ticket, which clients
+	// that match subjects (Gmail) need; what happened moves to the sender's display name.
 	if t := oneTicket(b.Notes); t != nil && b.More == 0 {
-		m.Headers["References"] = "<ticket-" + t.String() + "@" + mailDomain(s) + ">"
+		ref := "<ticket-" + t.String() + "@" + mailDomain(s) + ">"
+		m.Headers["References"] = ref
+		if !b.ThreadSubject {
+			return m
+		}
+		m.Headers["In-Reply-To"] = ref
+		n := b.Notes[0]
+		m.Subject = mailer.HeaderSafe(fmt.Sprintf("#%d: %s", n.TicketNumber, clip(n.TicketSubject, 80)))
+		if b.Test {
+			m.Subject = "Test: " + m.Subject
+		}
+		m.FromName = clip(describe(n).title, 60)
+		if len(b.Notes) > 1 {
+			m.FromName = clip(fmt.Sprintf("%s (+%d)", describe(n).title, len(b.Notes)-1), 60)
+		}
 	}
 	return m
 }
@@ -263,6 +282,7 @@ var summaryLabels = map[string][2]string{
 	"thread_replied":            {"side conversation answer", "side conversation answers"},
 	"sla_breached":              {"missed target", "missed targets"},
 	"scheduled_reply_failed":    {"scheduled reply not sent", "scheduled replies not sent"},
+	"reply_not_delivered":       {"reply not delivered", "replies not delivered"},
 	"ai_handoff":                {"handoff", "handoffs"},
 	"team_joined":               {"team change", "team changes"},
 	"collab_assigned":           {"conversation assigned", "conversations assigned"},
@@ -296,7 +316,7 @@ func summary(notes []Note, now time.Time, loc *time.Location, clock string) stri
 		count[k]++
 	}
 	var parts []string
-	for _, k := range []string{"assigned", "new_ticket", "mentioned", "customer_replied", "thread_replied", "sla_breached", "scheduled_reply_failed", "ai_handoff", "collab_assigned", "collab_mention", "wiki_mention", "wiki_comment", "wiki_reminder", "team_joined", "import_finished", "support_channel_unhealthy", "ai_billing", "other"} {
+	for _, k := range []string{"assigned", "new_ticket", "mentioned", "customer_replied", "thread_replied", "sla_breached", "scheduled_reply_failed", "reply_not_delivered", "ai_handoff", "collab_assigned", "collab_mention", "wiki_mention", "wiki_comment", "wiki_reminder", "team_joined", "import_finished", "support_channel_unhealthy", "ai_billing", "other"} {
 		n := count[k]
 		if n == 0 {
 			continue
@@ -502,6 +522,14 @@ func describe(n Note) copyOf {
 		return copyOf{title: "Your scheduled reply was not sent", subject: "Your scheduled reply was not sent on", heading: "Your scheduled reply was not sent",
 			intro: []string{scheduledReplyReason(str(n.Data, "reason")), "It is back in your reply box as a draft, with its words and files."},
 			meta:  "Kept as your draft", cta: "Open opendesk", subjectTail: true}
+	case "reply_not_delivered":
+		intro := []string{"It did not reach " + or(clip(str(n.Data, "to"), 80), "the customer") + "."}
+		if why := clip(str(n.Data, "reason"), 400); why != "" {
+			intro = append(intro, why)
+		}
+		intro = append(intro, "Check the address, or reach the customer another way.")
+		return copyOf{title: "A reply was not delivered", subject: "A reply was not delivered on", heading: "A reply was not delivered",
+			intro: intro, meta: "Not delivered"}
 	case "ai_handoff":
 		if str(n.Data, "via") == "contact" {
 			who := or(contact, "A customer")
@@ -590,6 +618,7 @@ var TypeLabels = map[string]string{
 	"thread_replied":            "answers in your side conversations",
 	"sla_breached":              "SLA breaches",
 	"scheduled_reply_failed":    "scheduled replies that were not sent",
+	"reply_not_delivered":       "replies that did not reach the customer",
 	"ai_handoff":                "handoffs to a person",
 	"team_joined":               "team changes",
 	"collab_assigned":           "conversations assigned to you",
@@ -691,7 +720,7 @@ func toneOf(n Note) string {
 		return "#14B8A6"
 	case "new_ticket":
 		return "#22C55E"
-	case "sla_breached", "scheduled_reply_failed", "ai_balance_out", "auto_recharge_failed", "ai_key_failed", "support_channel_unhealthy":
+	case "sla_breached", "scheduled_reply_failed", "reply_not_delivered", "ai_balance_out", "auto_recharge_failed", "ai_key_failed", "support_channel_unhealthy":
 		return "#EF4444"
 	case "ai_handoff", "ai_cap_reached":
 		return "#8B5CF6"

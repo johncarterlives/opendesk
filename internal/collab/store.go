@@ -548,6 +548,13 @@ func (p *pass) insertMessage(ctx context.Context, tx pgx.Tx, in *newMessage) (uu
 			}
 		}
 	}
+	if !in.State.Draft && (in.SentBy != nil || p.inSent(in.State.FolderIDs)) {
+		// The account's own answer, sent here or filed in Sent by the provider: the message it
+		// answers leaves the inbox for the account's filing folder ("Filing answered mail").
+		if err := p.fileAnswered(ctx, tx, inReplyTo, sentAt, in.SentBy != nil); err != nil {
+			return uuid.Nil, err
+		}
+	}
 	if !in.State.Draft {
 		// An answer to a ticket reply sent from the account goes to the ticket too ("Answering tickets").
 		if err := p.answeredTicket(ctx, tx, id, threadID, from.Email, append(append([]string{}, refs...), inReplyTo)); err != nil {

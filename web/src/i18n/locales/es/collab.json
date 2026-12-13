@@ -45,7 +45,7 @@
       "inbox": "Bandeja",
       "teams": "Equipos",
       "views": "Vistas",
-      "workspace": "Espacio de trabajo",
+      "workspace": "Más",
       "pages": "Páginas"
     },
     "show": "Mostrar {{name}}",
@@ -87,7 +87,7 @@
       "none": "Ninguno"
     },
     "pages": {
-      "workspace": "Páginas del espacio de trabajo",
+      "workspace": "Páginas para todos",
       "teamspaces": "Espacios de equipo",
       "private": "Páginas privadas",
       "today": "Nota de hoy",
@@ -99,6 +99,7 @@
   "list": {
     "label": "Conversaciones",
     "search": "Buscar correo",
+    "searchIn": "Buscar en {{place}}",
     "selectAll": "Seleccionar todo",
     "selected_one": "{{count}} seleccionada",
     "selected_other": "{{count}} seleccionadas",
@@ -383,6 +384,7 @@
     "close": "Cerrar",
     "noAccount": "Conecta una cuenta de correo para enviar",
     "fwdTitle": "Mensaje reenviado",
+    "replyQuoteTitle": "Mensaje original",
     "fwdFrom": "De",
     "fwdDate": "Fecha",
     "fwdSubject": "Asunto",
@@ -515,6 +517,8 @@
       "oauth_state": "El inicio de sesión caducó o vino de otro navegador. Inténtalo de nuevo.",
       "access_denied": "Se canceló el inicio de sesión o Google lo bloqueó. En Google Workspace, puede que un administrador tenga que confiar en opendesk primero: los pasos están en Conectar cuenta, Google.",
       "provider_error": "El proveedor rechazó la conexión. Inténtalo de nuevo en un momento.",
+      "shared_mailbox_permissions": "Microsoft no concedió acceso al correo compartido. Pídele al administrador de Microsoft 365 que apruebe los permisos e inténtalo de nuevo.",
+      "shared_mailbox_access": "Microsoft no pudo abrir el buzón compartido. Comprueba su dirección e inicia sesión con una cuenta de Microsoft 365 que tenga acceso completo al buzón.",
       "account_conflict": "Alguien de este espacio de trabajo ya conectó esa dirección.",
       "collab_required": "Collab está en los planes Pro y Premium. Mejora tu plan para usarlo.",
       "forbidden": "No puedes conectar cuentas en este espacio de trabajo.",
@@ -536,6 +540,12 @@
     "googleHint": "Gmail y Google Workspace",
     "microsoft": "Microsoft",
     "microsoftHint": "Outlook y Microsoft 365",
+    "microsoftShared": {
+      "add": "Añadir un buzón compartido de Microsoft 365",
+      "address": "Dirección del buzón compartido",
+      "addressHint": "Escribe la dirección de correo principal del buzón compartido.",
+      "loginHint": "Tu dirección de inicio de sesión de Microsoft 365"
+    },
     "imap": "Otro (IMAP)",
     "imapHint": "Cualquier servidor con IMAP y SMTP",
     "none": "Todavía no hay un proveedor configurado en esta instancia. Pide a quien la administra que añada un cliente de Google o de Microsoft, o que active IMAP.",
@@ -627,7 +637,10 @@
       "title": "Respuestas",
       "hint": "Cómo responde todo el mundo al correo de esta cuenta",
       "replyAll": "Responder a todos de forma predeterminada",
-      "replyAllHint": "Responder a todos queda primero para quien responde desde esta cuenta. r sigue respondiendo al remitente, y a responde a todos."
+      "replyAllHint": "Responder a todos queda primero para quien responde desde esta cuenta. r sigue respondiendo al remitente, y a responde a todos.",
+      "fileAnswered": "Mover el correo respondido a",
+      "fileAnsweredHint": "Cuando alguien responde desde opendesk, el mensaje que respondió sale de la bandeja de entrada a esta carpeta en cuanto se envía la respuesta. El correo que llegó después sigue en la bandeja de entrada. También ocurre con las respuestas enviadas desde las aplicaciones del proveedor después de activarlo.",
+      "fileAnsweredOff": "Dejar en la bandeja de entrada"
     },
     "server": "Ajustes del servidor",
     "serverHint": "Los ajustes nuevos se prueban antes de guardarse",
@@ -684,6 +697,7 @@
       },
       "none": {
         "microsoft": "Reconecta la cuenta para ver y cambiar aquí sus respuestas automáticas de Outlook.",
+        "microsoftShared": "Gestiona en Outlook las respuestas automáticas de este buzón compartido.",
         "imap": "Los servidores IMAP no comparten las respuestas automáticas con las aplicaciones. Configúrala con tu proveedor de correo."
       },
       "start": "Inicio",
@@ -712,7 +726,8 @@
     "goMail": "Ir al correo",
     "compose": "Redactar correo",
     "account": "Cuenta de correo",
-    "group": "Correo"
+    "group": "Correo",
+    "seeAll": "Ver todo el correo de «{{query}}»"
   },
   "notifications": {
     "assigned": "{{who}} te asignó una conversación",
@@ -1181,7 +1196,7 @@
     },
     "minimal": {
       "name": "Mínimo",
-      "hint": "Favoritos, la bandeja, el correo y las páginas. Equipos, vistas y Espacio de trabajo quedan ocultos."
+      "hint": "Favoritos, la bandeja, el correo y las páginas. Equipos, vistas y Más quedan ocultos."
     }
   },
   "section": {

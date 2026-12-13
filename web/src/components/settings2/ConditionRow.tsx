@@ -51,6 +51,7 @@ import { formatUsd } from "@/lib/format";
 import { useAI } from "@/lib/ai";
 import { q } from "@/lib/queries";
 import { cn } from "@/lib/cn";
+import { RuleHint } from "@/components/settings2/bits";
 import type { Condition, ConditionField, ConditionOp, FieldCondition, FieldOp } from "@/lib/api/types";
 
 /** A builder rule: a built-in condition, or one on a custom field with its type's operators. */
@@ -219,10 +220,10 @@ function DecideQuestion({ c, invalid, onChange }: { c: Condition; invalid: boole
         onChange={(e) => onChange({ ...c, question: e.target.value.replace(/[\r\n]+/g, " ") })}
         className="min-h-[52px] text-[12.5px]"
       />
-      <p className="mt-1 text-[11.5px] text-fg-3">
+      <RuleHint>
         {t("automation.ai_decide_hint")}
         {n !== null && <span className="mono ml-1.5 whitespace-nowrap text-[11px] text-fg-4">{t("automation.per_run", { cost: formatUsd(n, { precise: true }) })}</span>}
-      </p>
+      </RuleHint>
     </div>
   );
 }

@@ -670,7 +670,7 @@ extension Color {
     }
 }
 
-/// The times a ticket's snooze menu offers, in order (web `SnoozePresetsEditor`).
+/// The times the snooze menu offers on tickets and in Mail, in order (web `SnoozePresetsEditor`).
 struct WSSnoozeEditor: View {
     @Binding var presets: [WSSnoozePreset]
     var disabled = false
@@ -688,7 +688,7 @@ struct WSSnoozeEditor: View {
                     .onDelete(perform: disabled ? nil : { presets.remove(atOffsets: $0) })
                     .onMove(perform: disabled ? nil : { presets.move(fromOffsets: $0, toOffset: $1) })
                 } footer: {
-                    Text("The times a ticket\u{2019}s snooze menu offers, in this order, on each agent\u{2019}s own clock. Agents can still pick any other day and time.")
+                    Text("The times the snooze menu offers on tickets and in Mail, in this order, on each agent\u{2019}s own clock. Agents can still pick any other day and time.")
                 }
                 if !disabled {
                     Section {

@@ -52,7 +52,12 @@ struct TicketComposerView: View {
     private var senders: ReplySenders { ReplySenders(env: env, store: store, composer: composer) }
     private var display: StatusDisplay { env.statusDisplay }
     /// A reply that goes out as an email: it carries a signature and can be previewed.
-    private var emailReply: Bool { composer.mode == .reply && ticket.channel == .email }
+    /// On a phone or API ticket that is when it names an address (contracts/teams.md "Reply address").
+    private var emailReply: Bool {
+        composer.mode == .reply && (ticket.channel == .email || store.recordsReplies && store.replyMailboxID != nil)
+    }
+    /// The team address an email reply goes out from.
+    private var fromAddress: ReplyAddress? { ticket.channel == .email ? store.replyAddress : store.followUpAddress }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -99,7 +104,7 @@ struct TicketComposerView: View {
         .sheet(isPresented: $previewing) {
             ReplyPreviewSheet(
                 store: store, ticket: ticket, html: composer.html(members: members),
-                from: senders.sender?.line ?? store.replyAddress.map { $0.displayName.isEmpty ? $0.email : "\($0.displayName) <\($0.email)>" } ?? "",
+                from: senders.sender?.line ?? fromAddress.map { $0.displayName.isEmpty ? $0.email : "\($0.displayName) <\($0.email)>" } ?? "",
                 to: ticket.contact?.email ?? ticket.contactName,
                 cc: TicketComposerStore.addresses(composer.cc), bcc: TicketComposerStore.addresses(composer.bcc),
                 files: composer.attachments.map(\.filename),
@@ -262,7 +267,7 @@ struct TicketComposerView: View {
                 .disabled(composer.trimmed.isEmpty)
                 .accessibilityLabel(composer.trimmed.isEmpty ? "Write a reply to preview it" : "Preview the email")
             }
-            if composer.mode == .reply, ticket.channel == .email {
+            if emailReply {
                 Button {
                     Haptics.tap()
                     composer.showCopies.toggle()
@@ -291,7 +296,7 @@ struct TicketComposerView: View {
         switch composer.mode {
         case .reply:
             VStack(alignment: .leading, spacing: 6) {
-                if ticket.channel == .email {
+                if emailReply {
                     RecipientLine(label: "To") {
                         Text(ticket.contact?.email ?? ticket.contactName).font(ODFont.sans(13)).foregroundStyle(Theme.fg).lineLimit(1)
                     }
@@ -299,9 +304,18 @@ struct TicketComposerView: View {
                         RecipientLine(label: "Cc") { AddressField(text: $composer.cc, prompt: "Add people") }
                         RecipientLine(label: "Bcc") { AddressField(text: $composer.bcc, prompt: "Add people") }
                     }
-                    if store.replyAddress != nil || !senders.all.isEmpty {
-                        ReplyFromLine(senders: senders, address: store.replyAddress)
+                    if fromAddress != nil || !senders.all.isEmpty {
+                        ReplyFromLine(senders: senders, address: fromAddress)
                     }
+                } else if let reason = store.recordedReason {
+                    HStack(spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(Tone.amber.text)
+                        Text(reason.text).lineLimit(2)
+                    }
+                    .font(ODFont.sans(12.5))
+                    .foregroundStyle(Theme.fg3)
+                    .accessibilityElement(children: .combine)
                 } else {
                     HStack(spacing: 6) {
                         Image(systemName: ticket.channel.symbol).font(.system(size: 10.5, weight: .semibold))

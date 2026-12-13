@@ -51,7 +51,7 @@
     "disabled": "Deaktiviert"
   },
   "list": {
-    "title": "Postfächer",
+    "title": "Ticket-Postfächer",
     "description": "E-Mail-Adressen, deren E-Mails zu Tickets werden. Antworten werden von derselben Adresse gesendet.",
     "add": "Postfach hinzufügen",
     "addFirst": "Postfach hinzufügen",

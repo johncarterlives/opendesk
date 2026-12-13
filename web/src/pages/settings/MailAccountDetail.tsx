@@ -3,7 +3,7 @@
 // is shared with, its inbox categories (CategoriesSection), its server settings (IMAP), its sync and the import of older mail (HistorySection), and disconnecting it.
 // Only whoever connected it (and workspace admins, for a shared one) can change it.
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { Inbox, Lock, RefreshCw, Users } from "lucide-react";
 import { useCanHandOver } from "@/components/tickets/inboxes/handOver";
@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { EmptyState } from "@/components/ui/empty";
 import { TextInput } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { SignatureEditor } from "@/components/templates/SignatureEditor";
@@ -36,12 +37,12 @@ import { useSyncNow } from "@/lib/collab/syncNow";
 import { cn } from "@/lib/cn";
 import { clock, relLong, weekdayClock } from "@/lib/format";
 import { COLLAB_FROM_VARS, fromNameProblem } from "@/lib/fromname";
-import { qk } from "@/lib/queries";
+import { q, qk } from "@/lib/queries";
 import { useSession } from "@/lib/session";
 import type { Tone } from "@/lib/tones";
 import { AccountStatus, useReconnect } from "./MailAccounts";
 
-type Form = { name: string; display_name: string; color: string; signature_html: string; visibility: "private" | "shared"; handling_enabled: boolean; reply_all: boolean; shared_with: MailAudience };
+type Form = { name: string; display_name: string; color: string; signature_html: string; visibility: "private" | "shared"; handling_enabled: boolean; reply_all: boolean; file_answered: string; shared_with: MailAudience };
 
 const formOf = (a: MailAccount): Form => ({
   name: a.name,
@@ -51,6 +52,7 @@ const formOf = (a: MailAccount): Form => ({
   visibility: a.visibility,
   handling_enabled: a.handling_enabled,
   reply_all: a.reply_all,
+  file_answered: a.file_answered_folder_id ?? "",
   shared_with: a.shared_with ?? { everyone: false, team_ids: [], user_ids: [] },
 });
 
@@ -131,6 +133,7 @@ export default function MailAccountDetail() {
     // Turning handling on: start from the inbox now only when chosen (GH#430).
     if (p.handling_enabled && markInbox) p.mark_inbox_needs_action = true;
     if (form.reply_all !== base.reply_all) p.reply_all = form.reply_all;
+    if (form.file_answered !== base.file_answered) p.file_answered_folder_id = form.file_answered;
     const aud = form.visibility === "shared" ? (form.shared_with.everyone ? { everyone: true, team_ids: [], user_ids: [] } : form.shared_with) : { everyone: false, team_ids: [], user_ids: [] };
     if (form.visibility === "shared" && (p.visibility || !sameAudience(aud, base.shared_with))) p.shared_with = aud;
     if (account.provider === "imap" && imap && imapBase) {
@@ -365,6 +368,9 @@ export default function MailAccountDetail() {
         <Row label={t("detail.replying.replyAll")} description={t("detail.replying.replyAllHint")} htmlFor="reply-all">
           <Switch id="reply-all" checked={form.reply_all} disabled={!manage} onCheckedChange={(reply_all) => set({ reply_all })} />
         </Row>
+        <Row label={t("detail.replying.fileAnswered")} description={t("detail.replying.fileAnsweredHint")} htmlFor="file-answered">
+          <FileAnsweredPicker account={account} value={form.file_answered} disabled={!manage} onChange={(file_answered) => set({ file_answered })} />
+        </Row>
       </Section>
 
       {form.visibility === "shared" && (
@@ -422,4 +428,31 @@ function SyncWhen({ account }: { account: MailAccount }) {
   if (!next || Date.parse(next) <= Date.now()) return <>{last}</>;
   const sameDay = new Date(next).toDateString() === new Date().toDateString();
   return <>{t("accounts.nextTry", { last, time: sameDay ? clock(next) : weekdayClock(next) })}</>;
+}
+
+// Answered mail can move to any of the account's own folders (or Gmail labels) and its
+// Archive, never to the inbox, Sent, Drafts, Trash or Spam, nor to an Outlook category.
+const NOT_FILING = new Set(["inbox", "sent", "drafts", "trash", "spam", "starred", "important", "all"]);
+
+function FileAnsweredPicker({ account, value, disabled, onChange }: { account: MailAccount; value: string; disabled?: boolean; onChange: (id: string) => void }) {
+  const { t } = useTranslation("collab");
+  const { data } = useQuery(q.mailFolders(account.id));
+  const options = useMemo(() => {
+    const list = (data ?? [])
+      .filter((f) => !(f.role && NOT_FILING.has(f.role)) && !(account.provider === "microsoft" && f.kind === "label"))
+      .sort((a, b) => (a.role === "archive" ? -1 : b.role === "archive" ? 1 : a.path.localeCompare(b.path)));
+    return [{ value: "off", label: t("detail.replying.fileAnsweredOff") }, ...list.map((f) => ({ value: f.id, label: f.path || f.name }))];
+  }, [data, account.provider, t]);
+  return (
+    <Select
+      id="file-answered"
+      size="sm"
+      className="w-56"
+      value={value || "off"}
+      disabled={disabled}
+      options={options}
+      onChange={(v) => onChange(v === "off" ? "" : v)}
+      aria-label={t("detail.replying.fileAnswered")}
+    />
+  );
 }

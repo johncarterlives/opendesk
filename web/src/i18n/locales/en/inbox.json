@@ -116,6 +116,15 @@
     "reopen": "Reopen ticket",
     "team": "Move to team"
   },
+  "statusNote": {
+    "title": "Why set this ticket to {{status}}?",
+    "description_one": "Saved as an internal note on the ticket.",
+    "description_other": "Saved as an internal note on each of the {{count}} tickets.",
+    "label": "Note",
+    "placeholder": "Say why in a few words",
+    "cancel": "Cancel",
+    "submit": "Set to {{status}}"
+  },
   "toast": {
     "solved": "Solved #{{number}}",
     "reopened": "Reopened #{{number}}",
@@ -409,6 +418,7 @@
   },
   "props": {
     "bar": "Ticket properties",
+    "properties": "Properties",
     "contact": "Contact",
     "changeContact": "Change contact",
     "searchContacts": "Search contacts",
@@ -495,6 +505,7 @@
     "status": "<b>{{who}}</b> marked this <b>{{status}}</b>",
     "statusKept": "Status kept at <b>{{status}}</b>: the reply failed sender verification",
     "statusThread": "An answer in a side conversation opened this ticket again",
+    "statusNotDelivered": "A reply that did not reach the customer opened this ticket again",
     "threadStarted": "<b>{{who}}</b> started the side conversation <b>{{subject}}</b> with <m>{{to}}</m>",
     "threadClosed": "<b>{{who}}</b> closed the side conversation <b>{{subject}}</b>",
     "threadReopened": "<b>{{who}}</b> reopened the side conversation <b>{{subject}}</b>",
@@ -535,6 +546,10 @@
     "csat": "The customer rated this <m>{{score}}/5</m>",
     "linked": "<b>{{who}}</b> linked",
     "unlinked": "<b>{{who}}</b> removed the link to",
+    "linkedTicket": "<b>{{who}}</b> linked ticket",
+    "unlinkedTicket": "<b>{{who}}</b> removed the link to ticket",
+    "linkedTicketHidden": "<b>{{who}}</b> linked a private ticket",
+    "unlinkedTicketHidden": "<b>{{who}}</b> removed the link to a private ticket",
     "triaged": "<b>{{who}}</b> triaged this",
     "triagedAs": "<b>{{who}}</b> triaged this as <b>{{category}}</b>",
     "aiAnswered": "<b>{{who}}</b> answered from the knowledge base",
@@ -636,6 +651,8 @@
     "addressMoved": "Switched to this address when the ticket moved to {{team}}.",
     "cannotSend": "This address can't send replies yet. An admin can connect a way to send in its mailbox settings.",
     "noFollowUpSender": "This brand has no mailbox that can send, so the visitor gets replies in the chat only, not by email.",
+    "recordedNoAddress": "Saved here, not emailed: the contact has no email address.",
+    "recordedNoMailbox": "Saved here, not emailed: this brand has no mailbox that can send.",
     "thread": "Side conversation",
     "threadHint": "Ask someone outside your team. The customer never sees it.",
     "threadPlaceholder": "Write to them. Their answers come back into this ticket.",
@@ -1045,7 +1062,18 @@
     "removed": "Link removed",
     "remove": "Remove link",
     "removeNamed": "Remove the link to {{title}}",
-    "byOllie": "Created by {{name}}"
+    "byOllie": "Created by {{name}}",
+    "kindLabel": "What to link",
+    "kind": {
+      "link": "Link",
+      "ticket": "Ticket"
+    },
+    "addTicketDescription": "Link a ticket that belongs with this one.",
+    "searchTickets": "Search by subject, customer or #number",
+    "noTickets": "No tickets found",
+    "noTicketsHint": "Search by subject, number or customer.",
+    "ticketAdded": "Ticket linked",
+    "privateTicket": "Private ticket"
   },
   "teams": {
     "team": "Team",

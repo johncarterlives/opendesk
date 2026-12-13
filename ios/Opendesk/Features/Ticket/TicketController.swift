@@ -511,7 +511,8 @@ final class TicketController {
             if let advance { go(after: advance, holding: 0) }
         case .reply:
             let channel = ticket.channel
-            let mailbox = ticket.mailboxID
+            // On a phone or API ticket the address names the reply an email (contracts/teams.md "Reply address").
+            let mailbox = store.replyMailboxID
             let cc = TicketComposerStore.addresses(composer.cc)
             let bcc = TicketComposerStore.addresses(composer.bcc)
             let fromNote = composer.fromNoteID

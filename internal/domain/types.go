@@ -124,6 +124,13 @@ var (
 	Channels   = []string{ChannelEmail, ChannelChat, ChannelAPI, ChannelPortal, ChannelPhone, ChannelWhatsApp}
 )
 
+// SendsEmail is whether a reply on a ticket of this channel can go out as email. An email
+// ticket's always does; a phone or API ticket's does when the reply names the address to send
+// from (contracts/teams.md "Reply address"), and is recorded only otherwise.
+func SendsEmail(channel string) bool {
+	return channel == ChannelEmail || channel == ChannelAPI || channel == ChannelPhone
+}
+
 type Ticket struct {
 	ID        uuid.UUID   `json:"id"`
 	Number    int64       `json:"number"`

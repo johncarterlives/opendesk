@@ -154,6 +154,23 @@ type WebhookDeliverArgs struct {
 
 func (WebhookDeliverArgs) Kind() string { return "webhooks.deliver" }
 
+// AutomationWebhookArgs sends one automation.webhook delivery to one webhook for an
+// automation's send_webhook action (contracts/api.md "Automations", contracts/events.md).
+// Queued in the trigger's transaction; RunKey names the trigger run, so a retried trigger,
+// a retried job or a replay never sends twice. Owner: core.
+type AutomationWebhookArgs struct {
+	WorkspaceID    uuid.UUID  `json:"workspace_id"`
+	TicketID       uuid.UUID  `json:"ticket_id"`
+	WebhookID      uuid.UUID  `json:"webhook_id"`
+	AutomationID   uuid.UUID  `json:"automation_id"`
+	AutomationName string     `json:"automation_name"`
+	Trigger        string     `json:"trigger"`
+	MessageID      *uuid.UUID `json:"message_id,omitempty"`
+	RunKey         string     `json:"run_key"`
+}
+
+func (AutomationWebhookArgs) Kind() string { return "webhooks.automation" }
+
 // SupportChannelDispatchArgs mirrors one committed ticket event to configured
 // agent-facing channels. Owner: supportchannels.
 type SupportChannelDispatchArgs struct {
@@ -226,6 +243,8 @@ type SystemEmailArgs struct {
 	Text    string `json:"text"`
 	// Headers are extra headers (List-Unsubscribe, References); see mailer.Mail.
 	Headers map[string]string `json:"headers,omitempty"`
+	// FromName replaces the sender's display name; see mailer.Mail.
+	FromName string `json:"from_name,omitempty"`
 }
 
 func (SystemEmailArgs) Kind() string { return "mail.system" }
@@ -466,9 +485,11 @@ func (CollabSyncArgs) Kind() string { return "collab.sync_account" }
 // CollabApplyArgs makes an action already applied in opendesk at the provider
 // (contracts/collab.md "Actions"). Owner: collab.
 type CollabApplyArgs struct {
-	WorkspaceID      uuid.UUID   `json:"workspace_id"`
-	AccountID        uuid.UUID   `json:"account_id"`
-	ThreadIDs        []uuid.UUID `json:"thread_ids"`
+	WorkspaceID uuid.UUID   `json:"workspace_id"`
+	AccountID   uuid.UUID   `json:"account_id"`
+	ThreadIDs   []uuid.UUID `json:"thread_ids"`
+	// MessageIDs narrows the action to these messages of the conversations (filing answered mail).
+	MessageIDs       []uuid.UUID `json:"message_ids,omitempty"`
 	Action           string      `json:"action"`
 	FolderID         *uuid.UUID  `json:"folder_id,omitempty"`
 	CategoryIntentID *uuid.UUID  `json:"category_intent_id,omitempty"`

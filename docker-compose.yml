@@ -47,6 +47,9 @@ x-hardening: &hardening
 services:
   opendesk:
     <<: *hardening
+    # A stop lets running background jobs finish (20 s at most) before HTTP closes;
+    # the default 10 s would kill the process first.
+    stop_grace_period: 30s
     # OPENDESK_IMAGE_PIN is "@sha256:<digest>" from the release's images.json (the
     # installer writes it), so the tag can never point at other bytes.
     image: ${OPENDESK_IMAGE:-ghcr.io/useopendesk/opendesk}:${OPENDESK_VERSION:-latest}${OPENDESK_IMAGE_PIN:-}
@@ -272,7 +275,7 @@ services:
   s3:
     <<: *hardening
     profiles: [minio, s3]
-    image: ${S3_IMAGE:-rustfs/rustfs:1.0.6}
+    image: ${S3_IMAGE:-rustfs/rustfs:1.0.7}
     environment:
       RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID:-opendesk}
       RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:-}
@@ -318,7 +321,7 @@ services:
   smtp-inbound:
     <<: *hardening
     profiles: [smtp-inbound]
-    image: haproxy:3.4-alpine
+    image: haproxy:3.5-alpine
     ports:
       - "${INBOUND_SMTP_PORT:-25}:2525"
     configs:
@@ -340,7 +343,7 @@ services:
   ollama:
     <<: *hardening
     profiles: [ollama]
-    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.16}
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.19}
     environment:
       OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
     volumes:
@@ -349,7 +352,7 @@ services:
 
   ollama-init:
     profiles: [ollama]
-    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.16}
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.19}
     restart: "no"
     logging: *logging
     environment:

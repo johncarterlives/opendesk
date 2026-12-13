@@ -397,6 +397,30 @@
         }
       }
     },
+    "push.reply_not_delivered.body": {
+      "comment": "Push notification body for reply_not_delivered. %@ is the ticket number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ticket #%@: check the address or reach the customer another way"
+          }
+        }
+      }
+    },
+    "push.reply_not_delivered.title": {
+      "comment": "Push notification title for reply_not_delivered.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply not delivered"
+          }
+        }
+      }
+    },
     "push.scheduled_reply_failed.body": {
       "comment": "Push notification body for scheduled_reply_failed. It may come without a ticket number.",
       "extractionState": "manual",

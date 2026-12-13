@@ -26,8 +26,9 @@ import { errorMessage } from "@/lib/api/client";
 import type { ApiKey, Bot } from "@/lib/api/types";
 import { fullDate, relLong, shortDate } from "@/lib/format";
 import { q, qk, upsertInList } from "@/lib/queries";
-import { atLeast, useRole } from "@/lib/session";
+import { atLeast, useRole, useSession } from "@/lib/session";
 import { cn } from "@/lib/cn";
+import { useCollab, useMailAccounts } from "@/lib/collab/hooks";
 import { ApiKeyRequestsDrawer } from "./ApiKeyRequests";
 import { LogCell, ScopeSummary, type LogView } from "./apiKeysList";
 import { ExpiryDialog } from "./apiKeyExpiry";
@@ -41,10 +42,11 @@ const scopeGroups: { resource: string; label: string; scopes: { id: string; labe
   { resource: "settings", label: "Settings", scopes: [{ id: "settings:read", label: "Read" }, { id: "settings:write", label: "Write" }] },
   { resource: "realtime", label: "Realtime", scopes: [{ id: "realtime", label: "Subscribe" }] },
   // Acts as the key's creator in Collab: reads the mail they see and saves reply drafts, never sends.
-  { resource: "collab", label: "Collab (as you)", scopes: [{ id: "collab:draft", label: "Draft replies" }] },
+  { resource: "collab", label: "Collab (as you)", scopes: [{ id: "collab:draft", label: "Draft replies" }, { id: "collab:organize", label: "Organize mail" }] },
 ];
-// collab:draft reaches the creator's mail, so no preset includes it: it is chosen by hand.
-const optInScopes = ["collab:draft"];
+// Mail scopes are chosen explicitly.
+const organizeScope = "collab:organize";
+const optInScopes = ["collab:draft", organizeScope];
 const allScopes = scopeGroups.flatMap((g) => g.scopes.map((s) => s.id)).filter((s) => !optInScopes.includes(s));
 const readScopes = allScopes.filter((s) => s.endsWith(":read"));
 // A key speaks as a bot only where it writes: replies and notes on tickets.
@@ -379,7 +381,7 @@ export default function ApiKeys() {
 // by the list's own width rather than the screen's.
 const rowGrid = "@[48rem]:grid-cols-[minmax(11rem,1fr)_minmax(12rem,1.3fr)_104px_100px_80px_28px]";
 // A preset reads as one chip: every scope but the opt-in ones, or every read scope.
-const isFull = (scopes: string[]) => allScopes.every((s) => scopes.includes(s));
+const isFull = (scopes: string[]) => scopes.length === allScopes.length && allScopes.every((s) => scopes.includes(s));
 const isReadOnly = (scopes: string[]) => scopes.length === readScopes.length && readScopes.every((s) => scopes.includes(s));
 
 /** "Speaks as Julia" under a key that speaks as a bot. */
@@ -488,6 +490,8 @@ export function CreateKeyDialog({ onClose, onCreated }: { onClose: () => void; o
   const [scopes, setScopes] = useState<string[]>(readScopes);
   const [expiry, setExpiry] = useState<Expiry>("90");
   const [privateTeams, setPrivateTeams] = useState<string[]>([]);
+  const [mailAccounts, setMailAccounts] = useState<string[]>([]);
+  const organize = scopes.includes(organizeScope);
   const [bot, setBot] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const speaks = canSpeak(scopes);
@@ -499,6 +503,7 @@ export function CreateKeyDialog({ onClose, onCreated }: { onClose: () => void; o
         scopes,
         expires_at: expiry === "never" ? null : new Date(Date.now() + Number(expiry) * 86400_000).toISOString(),
         ...(privateTeams.length ? { private_team_ids: privateTeams } : {}),
+        ...(organize ? { mail_account_ids: mailAccounts } : {}),
         ...(speaks && bot ? { bot_id: bot } : {}),
       }),
     onSuccess: (k) => {
@@ -517,6 +522,7 @@ export function CreateKeyDialog({ onClose, onCreated }: { onClose: () => void; o
     setError(null);
     if (!name.trim()) return setError(t("apiKeys.form.nameRequired"));
     if (!scopes.length) return setError(t("apiKeys.form.scopeRequired"));
+    if (organize && !mailAccounts.length) return setError(t("apiKeys.organize.required"));
     create.mutate();
   };
 
@@ -566,6 +572,7 @@ export function CreateKeyDialog({ onClose, onCreated }: { onClose: () => void; o
           </Field>
         </div>
         <ScopeChecklist scopes={scopes} onChange={setScopes} />
+        {organize && <MailAccountsField value={mailAccounts} onChange={setMailAccounts} />}
         {speaks && (
           <Field label={t("apiKeys.bot.label")} hint={t("apiKeys.bot.hint")}>
             {(p) => <KeyBotSelect id={p.id} value={bot} onChange={setBot} />}
@@ -579,10 +586,37 @@ export function CreateKeyDialog({ onClose, onCreated }: { onClose: () => void; o
   );
 }
 
-/** The scope presets and checkboxes, for a new key and for changing an existing one's. */
-function ScopeChecklist({ scopes, onChange }: { scopes: string[]; onChange: (scopes: string[]) => void }) {
+function MailAccountsField({ value, onChange }: { value: string[]; onChange: (value: string[]) => void }) {
   const { t } = useTranslation("settingsDev");
-  const preset = scopes.length === allScopes.length ? "full" : scopes.length === readScopes.length && readScopes.every((s) => scopes.includes(s)) ? "read" : "custom";
+  const { data: accounts, isError } = useMailAccounts();
+  const unavailable = accounts ? value.filter((id) => !accounts.some((a) => a.id === id)) : [];
+  return (
+    <fieldset className="flex flex-col gap-2 rounded-md border border-line p-3">
+      <legend className="px-1 text-[12.5px] font-medium">{t("apiKeys.organize.accounts")}</legend>
+      <p className="text-[12px] text-fg-3">{t("apiKeys.organize.hint")}</p>
+      {isError && <p className="text-[12px] text-danger-fg">{t("apiKeys.organize.loadError")}</p>}
+      {accounts?.length === 0 && <p className="text-[12px] text-fg-3">{t("apiKeys.organize.noAccounts")}</p>}
+      {accounts?.map((a) => (
+        <label key={a.id} className="flex items-center gap-2 text-[12px]">
+          <Checkbox checked={value.includes(a.id)} onCheckedChange={(on) => onChange(on ? [...value, a.id] : value.filter((id) => id !== a.id))} />
+          <span>{a.email}</span>
+        </label>
+      ))}
+      {unavailable.map((id) => (
+        <label key={id} className="flex items-center gap-2 text-[12px]">
+          <Checkbox checked onCheckedChange={() => onChange(value.filter((x) => x !== id))} />
+          <span>{t("apiKeys.organize.unavailable")}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/** The scope presets and checkboxes, for a new key and for changing an existing one's. */
+function ScopeChecklist({ scopes, onChange, canGrantMail = true }: { scopes: string[]; onChange: (scopes: string[]) => void; canGrantMail?: boolean }) {
+  const { t } = useTranslation("settingsDev");
+  const { enabled: mailEnabled } = useCollab();
+  const preset = isFull(scopes) ? "full" : isReadOnly(scopes) ? "read" : "custom";
   const toggle = (id: string, on: boolean) => onChange(on ? [...new Set([...scopes, id])] : scopes.filter((x) => x !== id));
   return (
     <div className="flex flex-col gap-2">
@@ -606,12 +640,16 @@ function ScopeChecklist({ scopes, onChange }: { scopes: string[]; onChange: (sco
         {scopeGroups.map((g) => (
           <div key={g.resource} className="flex h-10 items-center gap-3 border-b border-line-soft px-3 last:border-0">
             <span className="flex-1 text-[12.5px] text-fg">{g.label}</span>
-            {g.scopes.map((s) => (
-              <label key={s.id} className={cn("flex items-center gap-1.5 text-[12px]", scopes.includes(s.id) ? "text-fg" : "text-fg-3")}>
-                <Checkbox checked={scopes.includes(s.id)} onCheckedChange={(on) => toggle(s.id, on)} aria-label={`${g.label} ${s.label.toLowerCase()}`} />
-                {s.label}
-              </label>
-            ))}
+            {g.scopes.filter((s) => s.id !== organizeScope || mailEnabled || scopes.includes(s.id)).map((s) => {
+              const checked = scopes.includes(s.id);
+              const label = s.id === organizeScope ? t("apiKeys.organize.label") : s.label;
+              return (
+                <label key={s.id} className={cn("flex items-center gap-1.5 text-[12px]", checked ? "text-fg" : "text-fg-3")}>
+                  <Checkbox checked={checked} disabled={s.id === organizeScope && !checked && !canGrantMail} onCheckedChange={(on) => toggle(s.id, on)} aria-label={`${g.label} ${label.toLowerCase()}`} />
+                  {label}
+                </label>
+              );
+            })}
           </div>
         ))}
       </div>
@@ -627,12 +665,19 @@ export function ScopesDialog({ apiKey, onClose }: { apiKey: ApiKey; onClose: () 
   const { t } = useTranslation("settingsDev");
   const qc = useQueryClient();
   const [scopes, setScopes] = useState<string[]>(apiKey.scopes);
+  const [mailAccounts, setMailAccounts] = useState<string[]>(apiKey.mail_account_ids ?? []);
+  const userId = useSession((s) => s.user?.id);
+  const canGrantMail = !!userId && userId === apiKey.created_by?.id;
+  const organize = scopes.includes(organizeScope);
+  const before = apiKey.mail_account_ids ?? [];
+  const mailChanged = organize && (before.length !== mailAccounts.length || mailAccounts.some((id) => !before.includes(id)));
+  const mailWidened = organize && mailAccounts.some((id) => !before.includes(id));
   const [error, setError] = useState<string | null>(null);
   const added = scopes.filter((s) => !apiKey.scopes.includes(s));
   const removed = apiKey.scopes.filter((s) => !scopes.includes(s));
 
   const save = useMutation({
-    mutationFn: () => api.apiKeys.update(apiKey.id, { scopes }),
+    mutationFn: () => api.apiKeys.update(apiKey.id, { scopes, ...(canGrantMail && organize ? { mail_account_ids: mailAccounts } : {}) }),
     onSuccess: (k) => {
       upsertInList(qc, qk.apiKeys, k);
       onClose();
@@ -645,6 +690,7 @@ export function ScopesDialog({ apiKey, onClose }: { apiKey: ApiKey; onClose: () 
   const submit = () => {
     setError(null);
     if (!scopes.length) return setError(t("apiKeys.form.scopeRequired"));
+    if (canGrantMail && organize && !mailAccounts.length) return setError(t("apiKeys.organize.required"));
     save.mutate();
   };
 
@@ -660,14 +706,15 @@ export function ScopesDialog({ apiKey, onClose }: { apiKey: ApiKey; onClose: () 
           <Button variant="ghost" onClick={onClose}>
             {t("cancel")}
           </Button>
-          <Button variant="primary" loading={save.isPending} disabled={!added.length && !removed.length} onClick={submit}>
+          <Button variant="primary" loading={save.isPending} disabled={!added.length && !removed.length && !mailChanged} onClick={submit}>
             {t("apiKeys.scopes.save")}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-3 pb-1">
-        <ScopeChecklist scopes={scopes} onChange={setScopes} />
+        <ScopeChecklist scopes={scopes} onChange={setScopes} canGrantMail={canGrantMail} />
+        {organize && canGrantMail && <MailAccountsField value={mailAccounts} onChange={setMailAccounts} />}
         {(added.length > 0 || removed.length > 0) && (
           <div className="flex flex-wrap items-center gap-1" aria-label={t("apiKeys.scopes.changes")}>
             {added.map((s) => (
@@ -682,7 +729,7 @@ export function ScopesDialog({ apiKey, onClose }: { apiKey: ApiKey; onClose: () 
             ))}
           </div>
         )}
-        {added.length > 0 && <p className="text-[12px] text-fg-3">{t("apiKeys.scopes.addingNeedsSignIn")}</p>}
+        {(added.length > 0 || mailWidened) && <p className="text-[12px] text-fg-3">{t("apiKeys.scopes.addingNeedsSignIn")}</p>}
         {isReauthError(save.error) && <ReauthNotice error={save.error} />}
       </div>
     </Dialog>

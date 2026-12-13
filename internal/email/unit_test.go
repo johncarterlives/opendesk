@@ -1,10 +1,13 @@
 package email
 
 import (
+	"errors"
+	"net/http"
 	"net/mail"
 	"net/netip"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -203,5 +206,81 @@ func TestForwardedImages(t *testing.T) {
 		if strings.Contains(got, bad) {
 			t.Errorf("kept %q in %s", bad, got)
 		}
+	}
+}
+
+// Gmail's rate limit says when to try again; a send waits until a minute past it, within bounds.
+func TestGmailRetryAt(t *testing.T) {
+	now := time.Date(2026, 11, 24, 13, 21, 37, 0, time.UTC)
+	body := []byte(`{"error":{"code":429,"message":"User-rate limit exceeded.  Retry after 2026-11-24T15:20:44.171Z (Mail sending)","status":"RESOURCE_EXHAUSTED"}}`)
+	var se *sendError
+	if err := providerFailure("Gmail", http.StatusTooManyRequests, body); !errors.As(err, &se) || se.permanent ||
+		!se.retryAt.Equal(time.Date(2026, 11, 24, 15, 20, 44, 171e6, time.UTC)) {
+		t.Fatalf("providerFailure %#v", err)
+	}
+	if err := providerFailure("Gmail", http.StatusServiceUnavailable, []byte(`{"error":{"message":"Backend Error"}}`)); !errors.As(err, &se) || !se.retryAt.IsZero() {
+		t.Fatalf("no time given %#v", err)
+	}
+	at, _ := GmailRetryAt("Retry after 2026-11-24T15:20:44.171Z")
+	if got := providerWait(at, now); got != time.Hour+59*time.Minute+7171*time.Millisecond+time.Minute {
+		t.Fatalf("wait %v", got)
+	}
+	if got := providerWait(at, now.Add(3*time.Hour)); got != time.Minute {
+		t.Fatalf("past %v", got)
+	}
+	if got := providerWait(at, now.Add(-24*time.Hour)); got != providerWaitMax {
+		t.Fatalf("far %v", got)
+	}
+	if at, ok := GmailRetryAt("Retry after 2026-11-24T16:20:44+01:00"); !ok || !at.Equal(time.Date(2026, 11, 24, 15, 20, 44, 0, time.UTC)) {
+		t.Fatalf("offset %v %v", at, ok)
+	}
+	for _, m := range []string{"Backend Error", "Retry after tomorrow", ""} {
+		if _, ok := GmailRetryAt(m); ok {
+			t.Fatalf("%q read as a time", m)
+		}
+	}
+}
+
+// foldedDiagnostic is how Google answers a full mailbox: folded over five lines, the reply
+// code repeated on each, its trace at the end.
+const foldedDiagnostic = "Diagnostic-Code: smtp; 550-5.7.1 The user you are attempting to contact has\r\n" +
+	"    reached their Google storage 550-5.7.1 limit and cannot send or receive\r\n" +
+	"    email. They must reduce 550-5.7.1 their storage under the limit to restore\r\n" +
+	"    account and email 550-5.7.1 functionality. 550 5.7.1  - gcdp\r\n" +
+	"    d75a77b69052e-55d789be540si127999731cf.224 - gsmtp\r\n"
+
+// A delivery report keeps the server's whole answer, not only the first of the lines it is
+// folded over, without the codes it repeats.
+func TestBounceDiagnostic(t *testing.T) {
+	for _, c := range []struct{ raw, want string }{
+		{"Status: 5.7.1\r\n" + foldedDiagnostic + "\r\n--dsn--\r\n",
+			"The user you are attempting to contact has reached their Google storage limit and cannot send or receive email. " +
+				"They must reduce their storage under the limit to restore account and email functionality."},
+		{"Diagnostic-Code: smtp; 550 5.1.1 The email account that you tried to reach does not exist.\r\n\r\n",
+			"The email account that you tried to reach does not exist."},
+		{"Diagnostic-Code: smtp; 550-5.1.1 The email account that you tried to reach does\r\n 550-5.1.1 not exist.\r\n" +
+			" 550 5.1.1  https://support.google.com/mail/?p=NoSuchUser 41be03b00d2f7-b7a2f1e8c3asi4567890a.12 - gsmtp\r\n",
+			"The email account that you tried to reach does not exist. https://support.google.com/mail/?p=NoSuchUser"},
+		{"Diagnostic-Code: smtp; 552-Requested mail action aborted: exceeded storage allocation\r\n",
+			"Requested mail action aborted: exceeded storage allocation"},
+		{"Diagnostic-Code: smtp; 550 5.7.515 Access denied, sending domain EXAMPLE.COM doesn't meet the required authentication level.\r\n" +
+			"Last-Attempt-Date: Tue, 24 Nov 2026 10:00:00 +0000\r\n", "Access denied, sending domain EXAMPLE.COM doesn't meet the required authentication level."},
+		{"Diagnostic-Code: X-Postfix; Host or domain name not found. Name service error\r\n",
+			"X-Postfix; Host or domain name not found. Name service error"},
+		{"Diagnostic-Code: smtp; 550 5.1.1\r\n", ""},
+		{"no report here", ""},
+	} {
+		if got := bounceDiagnostic([]byte(c.raw)); got != c.want {
+			t.Errorf("bounceDiagnostic(%q)\n got %q\nwant %q", c.raw, got, c.want)
+		}
+	}
+	long := "Diagnostic-Code: smtp; 550 " + strings.Repeat("word ", 200) + "\r\n"
+	if got := bounceDiagnostic([]byte(long)); len([]rune(got)) != bounceDiagnosticMax {
+		t.Errorf("long answer kept at %d characters", len([]rune(got)))
+	}
+	detail := bounceDetail([]byte("Final-Recipient: rfc822; full@customer.test\r\nStatus: 5.7.1\r\n" + foldedDiagnostic))
+	if want := "The recipient's mail server returned the message: recipient full@customer.test; status 5.7.1; The user you"; !strings.HasPrefix(detail, want) ||
+		!strings.HasSuffix(detail, "email functionality.") {
+		t.Errorf("detail %q", detail)
 	}
 }

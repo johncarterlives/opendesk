@@ -349,6 +349,15 @@
       "h12": "12 Stunden (2:05 PM)",
       "h24": "24 Stunden (14:05)",
       "saved": "Zeitformat gespeichert"
+    },
+    "inbox": {
+      "title": "Posteingang",
+      "hint": "Gilt für dein Konto, in jedem Browser.",
+      "label": "Posteingang-Layout",
+      "labelHint": "Auf einem breiten Bildschirm. Die geteilte Ansicht zeigt neben der Liste eine Vorschau des ausgewählten Tickets. Die Listenansicht zeigt nur die Liste, ein Klick öffnet das Ticket.",
+      "split": "Geteilte Ansicht",
+      "list": "Listenansicht",
+      "saved": "Posteingang-Layout gespeichert"
     }
   },
   "pages": {
@@ -468,7 +477,7 @@
     "undoOff": "Aus",
     "undoSeconds": "{{n}} s",
     "snoozePresets": "Zeiten zum Zurückstellen",
-    "snoozePresetsHint": "Die Zeiten, die das Zurückstellen-Menü eines Tickets anbietet, in dieser Reihenfolge und nach der Uhr jedes Agenten. Agenten können weiterhin jeden anderen Tag und jede andere Uhrzeit wählen.",
+    "snoozePresetsHint": "Die Zeiten, die das Zurückstellen-Menü bei Tickets und in Mail anbietet, in dieser Reihenfolge und nach der Uhr jedes Agenten. Agenten können weiterhin jeden anderen Tag und jede andere Uhrzeit wählen.",
     "snoozeKind": "Art der Zeit",
     "snoozeKindHours": "In … Stunden",
     "snoozeKindDays": "In … Tagen",
@@ -719,6 +728,10 @@
       "scheduled_reply_failed": {
         "label": "Nicht gesendete geplante Antworten",
         "hint": "Eine Antwort, die du geplant hast, konnte nicht gesendet werden und liegt wieder in deinen Entwürfen"
+      },
+      "reply_not_delivered": {
+        "label": "Nicht zugestellte Antworten",
+        "hint": "Eine Antwort von dir oder auf einem dir zugewiesenen Ticket hat den Kunden nicht erreicht"
       },
       "ai_handoff": {
         "label": "Übergaben an eine Person",

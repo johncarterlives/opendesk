@@ -12,9 +12,9 @@ import Fold from '../../../components/Fold.astro';
 
 opendesk's AI helps agents write and understand faster, and can answer customers in chat and email from your knowledge. Everything the AI does shows up as **Ollie**. It is optional: an admin can turn it off for the workspace, and a self-hosted instance only has it when its operator configures a provider.
 
-Admins set it up in **Settings, AI**.
+Admins set it up in **Settings, AI, General**.
 
-<Screenshot src="/guides/ai/settings" alt="Settings, AI: Use AI in this workspace ringed as 1, Let teammates ask Ollie as 2, the automatic features (triage, summaries and chat answers) as 3, and a cost estimate pill as 4" />
+<Screenshot src="/guides/ai/settings" alt="Settings, AI, General: Use AI in this workspace ringed as 1, Let teammates ask Ollie as 2, the automatic features (triage, summaries and chat answers) as 3, and a cost estimate pill as 4" />
 
 <Legend>
 
@@ -27,12 +27,14 @@ Admins set it up in **Settings, AI**.
 
 With Collab, the Ollie section also has **Let teammates' Ollie ask each other**, off by default. It lets people who opt in have their Ollie answer teammates' Ollie from their own mail, under their own rules. See [Ask a teammate's Ollie](/guides/ollie/#ask-a-teammates-ollie).
 
+Under **Changes Ollie makes without asking**, admins can let Ollie make some changes as soon as it decides to, such as updating a ticket or adding a note, instead of waiting for approval. Every change is off by default. See [Ollie](/guides/ollie/).
+
 ## Turn on AI
 
 <Steps>
 <Step title="Open Settings, AI">
 
-Click **Settings** at the bottom of the sidebar, then **AI**.
+Click **Settings** at the bottom of the sidebar, then **General** under **AI**.
 
 <Screenshot src="/guides/ai/open-settings" alt="The sidebar with Settings ringed as 1 and the AI page in the settings menu ringed as 2" />
 
@@ -72,7 +74,7 @@ In the reply box of a ticket, click **AI** to draft or rework a reply. Nothing i
 
 </Legend>
 
-Where a draft still needs something from you, it leaves a short note in square brackets, like *[confirm the refund amount]*. To draft without looking things up in your tools, an admin switches off **Look up facts for drafts with your connected tools** in **Settings, AI**.
+Where a draft still needs something from you, it leaves a short note in square brackets, like *[confirm the refund amount]*. To draft without looking things up in your tools, an admin switches off **Look up facts for drafts with your connected tools** in **Settings, AI, General**.
 
 On a reply, the customer's or your side's (the AI agent's answer, a colleague's reply), **Translate** shows it in your language (the app's), whether or not triage detected the message's language; it is left out only when the message is known to be in your language already. A reply without a language of its own is taken to be in the conversation's. Notes and side conversations don't offer it. Nothing is translated until you click. Ollie's section on the ticket summarizes it and answers questions about it; see [Ollie on a ticket](/guides/ollie/#ollie-on-a-ticket).
 
@@ -84,13 +86,13 @@ In the command menu (<kbd>mod</kbd> <kbd>k</kbd>), press <kbd>tab</kbd> to **Ask
 
 The AI agent answers customers for you: chat visitors in the widget and, if you choose, emails to a mailbox. It answers from your help center and the knowledge you add, can use your own tools, and hands the conversation to your team when it should. It answers as a bot: Ollie by default, or [bots you build](/guides/bots/) with their own name, face and personality, one per widget or address if you like.
 
-It has its own section in settings, under **AI agent**.
+Its pages are in settings under **AI**, from **AI agent** to **Tests**.
 
-<Screenshot src="/guides/ai/agent-overview" alt="Settings, AI agent, Overview: the Overview page ringed as 1, the Behaviour to Tests pages as 2, the setup checklist as 3, the conversations, resolved, handoffs, rated helpful and spent tiles as 4, and the Needs review list as 5" />
+<Screenshot src="/guides/ai/agent-overview" alt="Settings, AI, AI agent: the AI agent page ringed as 1, the Behaviour to Tests pages as 2, the setup checklist as 3, the conversations, resolved, handoffs, rated helpful and spent tiles as 4, and the Needs review list as 5" />
 
 <Legend>
 
-1. **Overview**: how the agent did over a date range.
+1. **AI agent**: how the agent did over a date range.
 2. **Bots**, **Behaviour**, **Knowledge**, **Tools**, **Playground** and **Tests**: who answers, and everything that shapes its answers.
 3. **Setup checklist**: the steps left before the agent is ready. It collapses once they are done.
 4. **Numbers**: conversations, how many were resolved without a person, handoffs, how visitors rated answers, and what it spent.
@@ -103,7 +105,7 @@ It has its own section in settings, under **AI agent**.
 <Steps>
 <Step title="Turn it on and tell it who it is">
 
-In **AI agent, Behaviour**, turn on **Let the agent answer chats**. Under **Bots**, open a bot to give it a name, a face and a personality, and write its **Instructions** like a note to a new teammate: your products, plans, policies, opening hours and useful links. See [Bots](/guides/bots/).
+In **AI, Behaviour**, turn on **Let the agent answer chats**. Under **Bots**, open a bot to give it a name, a face and a personality, and write its **Instructions** like a note to a new teammate: your products, plans, policies, opening hours and useful links. See [Bots](/guides/bots/).
 
 <Screenshot src="/guides/ai/agent-behaviour" alt="The Behaviour page: Let the agent answer chats ringed as 1, the list of bots and where each answers as 2, Manage bots as 3, and Run tests and Open playground as 4" />
 
@@ -117,21 +119,21 @@ Further down, choose the **Agent model**, how many **Replies per conversation** 
 </Step>
 <Step title="Add knowledge">
 
-Published help center articles are always part of its knowledge. In **AI agent, Knowledge**, **Add knowledge** adds more: a website it crawls, a file, or a short Q&A snippet.
+Published help center articles are always part of its knowledge. In **AI, Knowledge**, **Add knowledge** adds more: a website it crawls, a file, or a short Q&A snippet.
 
 <Screenshot src="/guides/ai/agent-knowledge" alt="The Knowledge page: Add knowledge ringed as 1, its menu with Add a website, Upload a file and Write a Q&A snippet ringed as 2, and the Margin docs website source with its status and switch ringed as 3" />
 
 </Step>
 <Step title="Connect tools, if you have them">
 
-In **AI agent, Tools**, **Connect a server** adds your own MCP server, so the agent can look up an order or update an address for a visitor. Choose which tools it may use. A tool that changes something asks the visitor to confirm first.
+In **AI, Tools**, **Connect a server** adds your own MCP server, so the agent can look up an order or update an address for a visitor. Choose which tools it may use. A tool that changes something asks the visitor to confirm first.
 
 <Screenshot src="/guides/ai/agent-tools" alt="The Tools page: Connect a server ringed as 1, a connected Shop server ringed as 2, and a Linear server that needs sign-in with its Connect button ringed as 3" />
 
 </Step>
 <Step title="Try it in the playground">
 
-**AI agent, Playground** lets you chat with the agent as a visitor would. Nothing reaches a customer or creates a ticket. On the side, pick which bot answers and try other settings without saving them.
+**AI, Playground** lets you chat with the agent as a visitor would. Nothing reaches a customer or creates a ticket. On the side, pick which bot answers and try other settings without saving them.
 
 <Screenshot src="/guides/ai/agent-playground" alt="The playground: a visitor question ringed as 1, the cited articles under the answer ringed as 2, Try different settings ringed as 3, and the Visitor card ringed as 4" />
 
@@ -168,7 +170,7 @@ The agent stops answering a conversation as soon as a teammate replies or it is 
 
 ### Email answers
 
-Each mailbox can let the agent answer its email. It is off by default. Open **Settings, Mailboxes**, choose a mailbox, and turn on **Ollie answers emails to this mailbox**. **Bot** picks which bot writes and signs the emails.
+Each mailbox can let the agent answer its email. It is off by default. Open **Settings, Ticket mailboxes**, choose a mailbox, and turn on **Ollie answers emails to this mailbox**. **Bot** picks which bot writes and signs the emails.
 
 <Screenshot src="/guides/ai/mailbox-email" alt="A mailbox's Ollie section: Ollie answers emails to this mailbox ringed as 1, the Bot picker ringed as 2, the Draft for review and Send automatically modes ringed as 3, and Only outside business hours ringed as 4" />
 
@@ -192,7 +194,7 @@ Automations can run triage with the `ai_triage` action, match its result with `s
 
 ## Your own provider key
 
-Owners and admins can run the workspace's AI on their own key instead of the AI balance, in **Settings, AI, Provider**: choose **Your own key**, then an OpenRouter key, an Anthropic key, or any OpenAI-compatible endpoint (base URL and key).
+Owners and admins can run the workspace's AI on their own key instead of the AI balance, in **Settings, AI, General**, under **Provider**: choose **Your own key**, then an OpenRouter key, an Anthropic key, or any OpenAI-compatible endpoint (base URL and key).
 
 <Screenshot src="/guides/ai/own-key" alt="The Provider section with Your own key ringed as 1, the OpenRouter, OpenAI-compatible and Anthropic choices, the API key field, and Test connection and Save key" />
 
@@ -205,9 +207,9 @@ Owners and admins can run the workspace's AI on their own key instead of the AI 
 
 ## AI usage on Cloud
 
-On opendesk Cloud, AI is paid from the workspace's AI balance, in US dollars: a monthly allowance, then any [AI top-ups](/guides/billing/#the-ai-balance). **Settings, AI** shows what a typical call costs on the models you chose.
+On opendesk Cloud, AI is paid from the workspace's AI balance, in US dollars: a monthly allowance, then any [AI top-ups](/guides/billing/#the-ai-balance). **Settings, AI, General** shows what a typical call costs on the models you chose.
 
-<Screenshot src="/guides/ai/costs" alt="The What AI costs list in Settings, AI: about $0.0135 to summarize a ticket, $0.00042 to rewrite a draft, $0.0195 to draft a reply, $0.021 for a chat answer and $0.024 for an assistant message" />
+<Screenshot src="/guides/ai/costs" alt="The What AI costs list in Settings, AI, General: about $0.0135 to summarize a ticket, $0.00042 to rewrite a draft, $0.0195 to draft a reply, $0.021 for a chat answer and $0.024 for an assistant message" />
 
 - Each call is charged on its real cost: what the provider charged for it, at the model's list price, times 1.5.
 - A pricier model, a longer thread or a longer answer costs more; a short one costs less.
@@ -243,7 +245,7 @@ The agent's playground and test runs cost what their answers cost, about $0.001 
 
 ## Model prices
 
-What the default models cost as a Cloud workspace pays for them, per 1 million tokens (input / output), and for a typical draft reply (4,000 input and 500 output tokens). These follow the provider's list price; **Settings, AI** shows the current prices.
+What the default models cost as a Cloud workspace pays for them, per 1 million tokens (input / output), and for a typical draft reply (4,000 input and 500 output tokens). These follow the provider's list price; **Settings, AI, General** shows the current prices.
 
 | Model | Per 1M tokens (in / out) | Typical draft reply |
 | --- | --- | --- |

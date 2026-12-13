@@ -289,6 +289,7 @@ function seedUsers() {
       email_verified: true,
       totp_enabled: p.key === "jonas",
       time_format: "auto",
+      inbox_layout: "split",
       created_at: ago(int(120, 380) * DAY),
     };
     db.users.push(u);
@@ -1698,6 +1699,7 @@ function seedHarbor(): WsData {
     email_verified: true,
     totp_enabled: false,
     time_format: "auto",
+    inbox_layout: "split",
     created_at: ago(90 * DAY),
   };
   db.users.push(u);

@@ -6,6 +6,15 @@ import { Badge } from "@/components/ui/badge";
 import type { Role } from "@/lib/api/types";
 import { tone as tones, type Tone } from "@/lib/tones";
 
+/** A rule row's note (an automation's condition or action): its own line under the fields, never beside them, so the
+ * fields keep one line. The row indents it past its label. */
+export function RuleHint({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <p className={cn("mt-1 text-[11.5px] leading-4 text-fg-3", className)}>{children}</p>;
+}
+
+/** A quiet link inside a hint, such as "Manage webhooks". */
+export const hintLink = "text-fg-3 underline decoration-line-strong underline-offset-2 hover:text-fg";
+
 /** Up/down reorder buttons for ordered settings lists. */
 export function ReorderButtons({
   onUp,

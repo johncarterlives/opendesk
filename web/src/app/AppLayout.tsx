@@ -87,6 +87,7 @@ function notificationText(n: Notification) {
     case "ai_key_failed":
       return n.data.reason === "no_funds" ? "Your AI provider account is out of funds" : "Your AI provider rejected the workspace's key";
     case "scheduled_reply_failed":
+    case "reply_not_delivered":
     case "team_joined":
     case "import_finished":
     case "support_channel_unhealthy":
@@ -116,6 +117,7 @@ const notificationSound: Partial<Record<Notification["type"], AlertSound>> = {
   mentioned: "assigned",
   sla_breached: "assigned",
   scheduled_reply_failed: "assigned",
+  reply_not_delivered: "assigned",
   collab_assigned: "assigned",
   collab_mention: "assigned",
   wiki_mention: "assigned",

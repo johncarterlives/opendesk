@@ -167,10 +167,16 @@ func (s *service) processInbound(ctx context.Context, wid, inboundID uuid.UUID) 
 		return s.markInbound(ctx, wid, inboundID, "ignored", "from_own_mailbox")
 	}
 	// A DMARC failure reported by a trusted receiving server: the From address is not
-	// the sender's own. A new ticket is marked spam; a message on an existing one is kept
-	// and flagged, and changes nothing about the ticket.
-	verdict := dmarcVerdict(raw, s.trustedAuthserv(m, via))
-	authFailed := verdict == authFail
+	// proven the sender's own. The message is marked unverified: its Reply-To is not used,
+	// automations do not merge it, and nothing automatic answers it. It is also held: a new
+	// ticket is marked spam, and a message on an existing one changes nothing about the
+	// ticket. A failure the receiving server took no action on, as the From domain's own
+	// policy asks (p=none), is unverified and not held, unless the mail claims one of the
+	// workspace's own addresses or domains.
+	trusted := s.trustedAuthserv(m, via)
+	verdict := dmarcVerdict(raw, trusted)
+	unverified := verdict == authFail
+	held := unverified && (internal || claimsOwnDomain(own, sender) || !dmarcNoAction(raw, trusted))
 	// A website contact form the mailbox trusts, whose mail passed sender authentication,
 	// writes for the visitor its Reply-To names: the visitor is the customer.
 	formSender := ""
@@ -185,7 +191,7 @@ func (s *service) processInbound(ctx context.Context, wid, inboundID uuid.UUID) 
 	// the workspace's own mail when it is from one of its addresses, or passed DMARC from one
 	// of its own domains with none of its addresses in To and is written to someone outside.
 	customer, customerName := sender, senderName
-	if formSender == "" && !authFailed {
+	if formSender == "" && !unverified {
 		to := s.customerOf(pm, own)
 		ownCopy := verdict == authPass && !formSenderTrusted(m.TrustedFormSenders, sender) && s.copiedOwnMail(pm, own, sender, to.Address)
 		if to.Address != "" && (internal || ownCopy) {
@@ -226,14 +232,14 @@ func (s *service) processInbound(ctx context.Context, wid, inboundID uuid.UUID) 
 		atts[i].inline = atts[i].cid != "" && body.usedCIDs[atts[i].cid]
 	}
 	// Nothing automatic answers automatic or list mail, a teammate's mail (so two
-	// addresses never reply to each other) or mail that failed authentication. A trusted
-	// form's mail is machine-sent by design and written for a person, so only an
-	// autoresponder or a loop marker stops an answer to its visitor.
+	// addresses never reply to each other) or mail that failed authentication, held or
+	// not. A trusted form's mail is machine-sent by design and written for a person, so
+	// only an autoresponder or a loop marker stops an answer to its visitor.
 	automatic := automaticMail(pm, m.Email, null)
 	if formSender != "" {
 		automatic = autoresponse(pm, null)
 	}
-	noAuto := internal || authFailed || automatic || noReplySender(sender) || keptAuto
+	noAuto := internal || unverified || automatic || noReplySender(sender) || keptAuto
 
 	err = s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
 		match, err := s.findThread(ctx, tx, wid, m, pm, rcpt, sender)
@@ -252,7 +258,7 @@ func (s *service) processInbound(ctx context.Context, wid, inboundID uuid.UUID) 
 				BodyHTML: body.html, BodyText: body.text, FullHTML: body.full, Subject: pm.Subject, FromEmail: sender,
 				FromName: displayname.Clean(senderName, displayname.Person), To: pm.To, Cc: pm.Cc, EmailMessageID: msgIDOf(pm, taken),
 				InReplyTo: pm.InReplyTo, References: pm.References, InboundEmailID: &inboundID, AttachmentIDs: attIDs, MailboxID: &m.ID,
-				ReplyTo: pm.replyTo(), AuthFailed: authFailed, NoAutoReply: true, ReceivedAt: receivedAt,
+				ReplyTo: pm.replyTo(), AuthFailed: unverified, NoAutoReply: true, ReceivedAt: receivedAt,
 			})
 			if err != nil {
 				return err
@@ -300,7 +306,7 @@ func (s *service) processInbound(ctx context.Context, wid, inboundID uuid.UUID) 
 				return err
 			}
 			// The workspace's own mail names its customer, and someone it wrote to answers it.
-			if customer != sender || !newcomer && !internal && !authFailed {
+			if customer != sender || !newcomer && !internal && !unverified {
 				if err := s.adoptCustomer(ctx, tx, wid, ticket.ID, contactID, customer, own); err != nil {
 					return err
 				}
@@ -327,7 +333,7 @@ func (s *service) processInbound(ctx context.Context, wid, inboundID uuid.UUID) 
 			}
 			// A customer's follow-up of a closed ticket may go to whoever had it.
 			var assignee *uuid.UUID
-			if match != nil && !internal && !authFailed {
+			if match != nil && !internal && !held {
 				if assignee, err = followUpAssignee(ctx, tx, wid, match.ticketID, route.TeamID); err != nil {
 					return err
 				}
@@ -350,7 +356,7 @@ func (s *service) processInbound(ctx context.Context, wid, inboundID uuid.UUID) 
 				}
 			}
 			created = true
-			if authFailed {
+			if held {
 				if _, err := tx.Exec(ctx, `UPDATE tickets SET spam = true, updated_at = now() WHERE workspace_id = $1 AND id = $2`, wid, ticket.ID); err != nil {
 					return err
 				}
@@ -366,8 +372,8 @@ func (s *service) processInbound(ctx context.Context, wid, inboundID uuid.UUID) 
 			trigger = jobs.TriggerTicketCreated
 		case customer != sender:
 			trigger = "none" // the workspace's own mail to its customer is not the customer replying
-		case authFailed:
-			trigger = "none" // no customer_replied automations for a sender that failed authentication
+		case held:
+			trigger = "none" // no customer_replied automations for a sender held for failing authentication
 		case newcomer:
 			trigger = "none" // nor for someone new to the conversation: the team reads them first
 		}
@@ -375,15 +381,15 @@ func (s *service) processInbound(ctx context.Context, wid, inboundID uuid.UUID) 
 		if formSender != "" {
 			replyTo = "" // the visitor it named is the sender
 		}
-		// A reply that failed sender authentication does not reopen the ticket
-		// (status_changed with reason "sender_unverified" records it).
+		// A held reply does not reopen the ticket (status_changed with reason
+		// "sender_unverified" records it).
 		msg, err := domain.AddMessage(ctx, tx, s.d.Jobs, domain.NewMessage{
 			WorkspaceID: wid, TicketID: ticket.ID, Kind: "reply", Direction: "inbound", AuthorType: "contact",
 			AuthorContactID: &authorID, BodyHTML: body.html, BodyText: body.text, FullHTML: body.full,
 			Subject: pm.Subject, FromEmail: sender, FromName: displayname.Clean(senderName, displayname.Person),
 			To: pm.To, Cc: pm.Cc, EmailMessageID: msgID, InReplyTo: pm.InReplyTo, References: pm.References,
 			InboundEmailID: &inboundID, AttachmentIDs: attIDs, Trigger: trigger, MailboxID: &m.ID,
-			ReplyTo: replyTo, AuthFailed: authFailed, NoAutoReply: noAuto, FormSender: formSender, NoReopen: authFailed && !created,
+			ReplyTo: replyTo, AuthFailed: unverified, NoAutoReply: noAuto, FormSender: formSender, NoReopen: held && !created,
 			ReceivedAt: receivedAt,
 		})
 		if err != nil {
@@ -402,7 +408,7 @@ func (s *service) processInbound(ctx context.Context, wid, inboundID uuid.UUID) 
 				return err
 			}
 		}
-		if !authFailed && !internal && !newcomer {
+		if !unverified && !internal && !newcomer {
 			if err := s.queueAIAnswer(ctx, tx, m, ticket.ID, msg.ID, pm, sender); err != nil {
 				return err
 			}
@@ -622,6 +628,26 @@ func (s *service) copiedOwnMail(pm *parsedMail, own []string, sender, customer s
 		}
 	}
 	return true
+}
+
+// claimsOwnDomain reports a sender at the registrable domain of one of the workspace's
+// addresses (mailboxes, aliases, connected accounts), a public provider's excepted: mail
+// claiming to be the workspace's own is held when it fails DMARC, whatever the domain's
+// policy asks.
+func claimsOwnDomain(own []string, sender string) bool {
+	org := domain.OrgDomain(sender)
+	if org == "" {
+		return true
+	}
+	if publicMailDomains[org] {
+		return slicesContainsFold(own, sender)
+	}
+	for _, a := range own {
+		if domain.OrgDomain(a) == org {
+			return true
+		}
+	}
+	return false
 }
 
 // adoptCustomer makes contactID (at addr) the customer of an email ticket whose customer
@@ -967,6 +993,9 @@ func (s *service) recordBounce(ctx context.Context, wid, mailboxID uuid.UUID, pm
 				return err
 			}
 			if _, err := events.Publish(ctx, tx, domain.MessageUpdatedEvent(wid, msg)); err != nil {
+				return err
+			}
+			if err := replyNotDelivered(ctx, tx, wid, h.id); err != nil {
 				return err
 			}
 		}

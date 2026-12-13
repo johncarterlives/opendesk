@@ -30,6 +30,7 @@ import { ReplyPreview } from "./ReplyPreview";
 import { ScheduledReplyControls, ScheduleReplyDialog } from "./ScheduledReply";
 import { SendButton } from "./SendButton";
 import { ChatReplyLine } from "./ChatReplyLine";
+import { RecordedOnly } from "./RecordedOnly";
 import { statusLabel } from "../bits";
 import { useDisplay } from "../fields";
 import { useTicketViewers } from "../presence";
@@ -45,7 +46,7 @@ import { mergeReplyActions, ReplyActionChips, replyActionLabels } from "./ReplyA
 import { NoFollowUpSender } from "./NoFollowUpSender";
 import { useWhatsAppTicket, WhatsAppTemplateDialog, WhatsAppWindow, whatsAppWindowOpen } from "./WhatsAppTemplate";
 import { ReplyAllButton, useReplyAll } from "./ReplyAll";
-import { addressLabel, followUpMailbox, fromLine, replyAddresses, TeamDot, useTeamsCtx, type TeamsCtx } from "../teams";
+import { addressLabel, emailedReplies, followUpMailbox, fromLine, recordedReason, replyAddresses, TeamDot, useTeamsCtx, type TeamsCtx } from "../teams";
 import { AccountDot } from "@/components/collab/bits";
 import { conversationMaxWidth, useConversationWidth } from "@/lib/conversationWidth";
 import { identitySignature } from "@/lib/collab/identities";
@@ -258,7 +259,7 @@ export const Composer = forwardRef<
 
   // The address a reply goes out from: the one picked, else the ticket's. A chat's is emailed only from
   // an address that can still send, as the follow-up picks it, and none when the brand has no such address.
-  const replyMailboxId = draft.mailboxId ?? (ticket.channel === "chat" ? (followUpMailbox(teams, ticket)?.id ?? null) : ticket.mailbox_id);
+  const replyMailboxId = draft.mailboxId ?? (ticket.channel === "chat" || emailedReplies(ticket) ? (followUpMailbox(teams, ticket)?.id ?? null) : ticket.mailbox_id);
 
   // Variables in replies: "{{" offers them with this ticket's values, from the address the reply goes out from.
   const catalog = useCatalog("reply");
@@ -481,7 +482,7 @@ export const Composer = forwardRef<
   const busyUploads = uploads.some((u) => u.status === "uploading");
   // A reply from an address that has no way to send is refused (mailbox_cannot_send): say so up front.
   const noSender =
-    (mode === "reply" && ticket.channel === "email" && !personalSender && teams.mailbox(draft.mailboxId ?? ticket.mailbox_id)?.sending === "system_off") ||
+    (mode === "reply" && (ticket.channel === "email" || emailedReplies(ticket)) && !personalSender && teams.mailbox(draft.mailboxId ?? ticket.mailbox_id)?.sending === "system_off") ||
     (mode === "thread" && teams.mailbox(thread?.mailbox_id ?? ticket.mailbox_id)?.sending === "system_off");
   const threadReady = mode !== "thread" || !!thread || (draft.threadTo.length > 0 && !!draft.threadSubject.trim());
   // A forwarded email can go without words of its own.
@@ -599,6 +600,7 @@ export const Composer = forwardRef<
       // answering the customer.
       const attachments = uploads.filter((u) => u.attachment).map((u) => u.attachment!.id);
       void backToNote(tempMessage({ kind: "note", body_html: draft.html }, `tmp-${Date.now().toString(36)}`), draft.fromNote, draft.html, attachments, me);
+      ownDraft.noteSent();
       uploads.forEach((u) => u.preview && URL.revokeObjectURL(u.preview));
       setUploads([]);
       setDraft({ html: "", to: undefined, cc: [], bcc: [], replyAll: undefined, showCc: false, mailboxId: undefined, fromAccount: undefined, fromNote: undefined, savedReplyIds: undefined, mode: "reply" });
@@ -614,7 +616,7 @@ export const Composer = forwardRef<
       bcc: reply && draft.bcc.length ? draft.bcc : undefined,
       attachment_ids: uploads.filter((u) => u.attachment).map((u) => u.attachment!.id),
       status,
-      mailbox_id: reply && !personalSender && draft.mailboxId && draft.mailboxId !== ticket.mailbox_id ? draft.mailboxId : undefined,
+      mailbox_id: reply && !personalSender ? (draft.mailboxId && draft.mailboxId !== ticket.mailbox_id ? draft.mailboxId : emailedReplies(ticket) ? (replyMailboxId ?? undefined) : undefined) : undefined,
       from_account:
         reply && personalSender && personalFrom
           ? { account_id: personalSender.account.id, email: personalSender.identity.email, reply_to: personalFrom.replyTo || undefined }
@@ -639,6 +641,8 @@ export const Composer = forwardRef<
     else {
       uploads.forEach((u) => u.preview && URL.revokeObjectURL(u.preview));
       void deliver(temp, body, me, { warn });
+      // Not saved back as my reply draft.
+      ownDraft.noteSent();
     }
     setSentWith(status);
     setSent(true);
@@ -682,7 +686,7 @@ export const Composer = forwardRef<
   }, [messages, defaultTo, ticket.contact?.email]);
   // An email reply: from one of my own addresses, or from a team address.
   const replyMailbox = teams.mailbox(replyMailboxId);
-  const emailReply = mode === "reply" && (!!personalSender || (!!replyMailbox && (ticket.channel === "email" || !!ticket.mailbox_id)));
+  const emailReply = mode === "reply" && (!!personalSender || (!!replyMailbox && (ticket.channel === "email" || !!ticket.mailbox_id || emailedReplies(ticket))));
   // The signature it carries, filled by the server: the team's, else the address's, else mine; from my own address, that address's.
   const signature = !emailReply ? undefined : personalSender ? identitySignature(personalSender.identity) : vars?.signature_html;
   const replyFrom = personalSender
@@ -887,6 +891,8 @@ export const Composer = forwardRef<
               )
             ) : ticket.channel === "chat" ? (
               <ChatReplyLine ticket={ticket} />
+            ) : mode === "reply" && recordedReason(teams, ticket) ? (
+              <RecordedOnly ticket={ticket} ctx={teams} />
             ) : (
               <button
                 type="button"
@@ -1131,7 +1137,7 @@ function ReplyingAs({
   const options = replyAddresses(ctx, ticket);
   // Without an address of its own, an email ticket still offers mine.
   if (!mailbox && !personal && senders.length === 0) return null;
-  if (!personal && ticket.channel !== "email" && !ticket.mailbox_id) return null;
+  if (!personal && ticket.channel !== "email" && !ticket.mailbox_id && !emailedReplies(ticket)) return null;
   const team = mailbox ? fromLine(ctx, ticket, mailbox, user.name) : null;
   const from = personal ? { ...personalFromLine(personal.sender), replyTo: null as string | null } : team;
   const moved = chosen || personal || !mailbox ? null : movedTo(activities, messages, mailbox, ctx);

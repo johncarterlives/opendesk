@@ -19,9 +19,12 @@ export type User = {
   totp_enabled: boolean;
   /** The clock for times in the app and notification emails; "auto" follows the browser's locale in the app and 24-hour in emails. */
   time_format: TimeFormat;
+  /** The inbox on a wide screen: the list beside a preview of the focused ticket, or the list alone. */
+  inbox_layout: InboxLayout;
   created_at: string;
 };
 export type TimeFormat = "auto" | "12h" | "24h";
+export type InboxLayout = "split" | "list";
 export type UserRef = { id: string; name: string; email: string; avatar_url: string | null };
 
 /** POST /v1/signature-images: a stored signature picture, a PNG of at most 600 px on its longer side. */
@@ -69,6 +72,8 @@ export type WorkspaceSettings = {
   collab_ticket_reply_to?: "address" | "mailbox";
   /** Which messages agents may delete: none, their own internal notes, or any agent's notes and replies. Admins may delete any. Default "own". */
   message_delete?: "off" | "own" | "all";
+  /** Statuses a person or an API key can set only with a note saying why: pending, on_hold, solved, closed. Default none; automations, merges and system jobs are not held to it. */
+  note_required_statuses?: ("pending" | "on_hold" | "solved" | "closed")[];
   /** The composer shows "Send and solve" (or close, when solved is labelled Closed) as a button next to Send, not only in its menu. Default false. */
   send_and_finish_button?: boolean;
   /** Heartbeats count toward each member's online time, shown in the agents report. Default true; false records and shows none. */
@@ -82,7 +87,7 @@ export type WorkspaceSettings = {
   /** Display-only names and colours for the fixed statuses and priorities. */
   status_labels?: Partial<Record<TicketStatus, DisplayOverride>>;
   priority_labels?: Partial<Record<Priority, DisplayOverride>>;
-  /** The times a ticket's snooze menu offers, in order (at most 8). Absent or empty: in 1 hour, in 4 hours, tomorrow and next week, at 09:00. */
+  /** The times the snooze menu offers on tickets and in Mail, in order (at most 8). Absent or empty: in 1 hour, in 4 hours, tomorrow and next week, at 09:00. */
   snooze_presets?: SnoozePreset[];
 };
 /** `hidden` (statuses only): left out of the menus agents pick a status from. */
@@ -899,7 +904,9 @@ export type ActionType =
   | "set_reply_address"
   | "set_field"
   /** value: a procedure id; Ollie runs it on the ticket (contracts/ai.md "Automations"). Not on ticket_updated. */
-  | "run_procedure";
+  | "run_procedure"
+  /** value: a webhook id; one automation.webhook delivery to that webhook alone (contracts/events.md "Automation webhooks"). */
+  | "send_webhook";
 /**
  * set_field: `field` is the ticket field key, `value` its string form ("12.5", "true", "2026-10-11", "a,b"; "" clears).
  * merge_into_open_ticket: `same_subject` merges only into a ticket with the same subject (contracts/api.md).
@@ -1162,6 +1169,7 @@ export type ApiKey = {
   name: string;
   prefix: string;
   scopes: string[];
+  mail_account_ids?: string[];
   last_used_at: string | null;
   expires_at: string | null;
   created_at: string;
@@ -1611,6 +1619,15 @@ export type TicketLink = {
   created_by: string | null;
   created_at: string;
 };
+/** A link between two tickets, read from the ticket `ticket_id`; `related` is null for a ticket in a private team the viewer cannot see. */
+export type TicketRelation = {
+  id: string;
+  ticket_id: string;
+  related: { id: string; number: number; subject: string; status: Ticket["status"]; channel: Channel } | null;
+  actor_type: "user" | "ai" | "api";
+  created_by: string | null;
+  created_at: string;
+};
 export type WebhookDelivery = {
   id: string;
   event_id: string;
@@ -1660,7 +1677,7 @@ export type AuditLog = {
   ip: string;
   created_at: string;
 };
-export type NotificationType = "assigned" | "new_ticket" | "mentioned" | "customer_replied" | "thread_replied" | "sla_breached" | "scheduled_reply_failed" | "ai_handoff" | "ai_cap_reached" | "ai_balance_low" | "ai_balance_out" | "auto_recharge_failed" | "ai_key_failed" | "team_joined" | "import_finished" | "support_channel_unhealthy" | "collab_assigned" | "collab_mention" | "wiki_mention" | "wiki_comment" | "wiki_reminder";
+export type NotificationType = "assigned" | "new_ticket" | "mentioned" | "customer_replied" | "thread_replied" | "sla_breached" | "scheduled_reply_failed" | "reply_not_delivered" | "ai_handoff" | "ai_cap_reached" | "ai_balance_low" | "ai_balance_out" | "auto_recharge_failed" | "ai_key_failed" | "team_joined" | "import_finished" | "support_channel_unhealthy" | "collab_assigned" | "collab_mention" | "wiki_mention" | "wiki_comment" | "wiki_reminder";
 /** `ai_cap_reached`: data `{cap_usd}`, ticket null; the widget agent reached `widget_monthly_cap_usd` (once a month, owners and admins).
  * `ai_balance_low` / `ai_balance_out`: data `{remaining_usd}` (US dollars); `auto_recharge_failed`: data `{reason: AutoRechargeFailure}` (billing, owners and admins, ticket null).
  * `ai_key_failed`: data `{provider: AIKeyKind, reason: "rejected" | "no_funds"}`; the workspace's own AI key failed (at most hourly, owners and admins, ticket null).
@@ -2373,6 +2390,8 @@ export type TicketPatch = {
   mailbox_id?: string;
   brand_id?: string;
   snoozed_until?: string | null;
+  /** Plain text: why the status changes, added as an internal note when it does. Needed for the statuses in settings.note_required_statuses (422 note_required). */
+  note?: string;
   spam?: boolean;
   /** Replaces the tags, by name. */
   tags?: string[];
@@ -3283,6 +3302,8 @@ export type MailAccount = {
   id: string;
   provider: MailProvider;
   email: string;
+  /** Connected through a Microsoft 365 user's delegated access. */
+  microsoft_shared_mailbox?: boolean;
   /** How the sidebar names it; the address by default. */
   name: string;
   /** The From name of its mail. */
@@ -3310,6 +3331,8 @@ export type MailAccount = {
   handling_enabled: boolean;
   /** Reply answers everyone on the message by default, for everyone answering from this account. */
   reply_all: boolean;
+  /** The folder the message an answer replies to moves to from the inbox once the answer is sent; null when off. Older servers omit it. */
+  file_answered_folder_id?: string | null;
   /** IMAP accounts, can_manage only. */
   imap?: MailImapSettings;
   created_at: string;
@@ -3806,9 +3829,14 @@ export type SidebarPrefs = {
   icons: Record<string, string>;
   /** The red row on top of the ticket inbox while visitors wait in live chat with nobody on it. Default false. */
   show_waiting_chats: boolean;
+  /** The details column of an open ticket, the member's on every device; null until first saved (contracts/collab.md "Ticket details"). */
+  ticket_details: TicketDetailsPrefs | null;
   /** Mail's list while a conversation is open on a wide screen: beside it, or hidden so the conversation takes the full width. Default "beside". */
   mail_list: MailListPlace;
 };
+
+/** Folded sections of a ticket's details column: "properties", "fields", "ollie", "links", "wiki", "side_conversations", "sla", "satisfaction", "customer", "details", "panel:<id>". */
+export type TicketDetailsPrefs = { folded: string[] };
 
 export type MailListPlace = "beside" | "hidden";
 
@@ -3822,7 +3850,7 @@ export type SidebarSection = { id: string; title: string; collapsed: boolean; ic
 export type SidebarBadge = "unread" | "total" | "count" | "awaiting" | "urgent" | "overdue" | "open" | "none";
 
 /**
- * ai_review: Ready for review, conversations in an inbox with an AI draft waiting for a person.
+ * ai_review: Ready for review, conversations in an inbox or Sent (as for needs_action) with an AI draft waiting for a person.
  * mentions: the conversations you follow, mentioned in a comment or answered (contracts/collab.md "Mentions").
  */
 export type MailBox = "inbox" | "unread" | "starred" | "sent" | "drafts" | "archive" | "trash" | "spam" | "all" | "shared" | "assigned" | "mentions" | "needs_action" | "snoozed" | "ai_review";

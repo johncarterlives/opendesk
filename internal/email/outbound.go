@@ -400,6 +400,20 @@ func dedupe(list []string) []string {
 	return out
 }
 
+// providerWaitMax bounds one wait for the provider's time to try again, and
+// providerWaitWindow how long after a reply was written its send still waits for one; after
+// that a refusal uses an attempt like any other.
+const (
+	providerWaitMax    = 6 * time.Hour
+	providerWaitWindow = 24 * time.Hour
+)
+
+// providerWait is how long a send waits for the time the provider gave: until one minute past
+// it, at least one minute and at most providerWaitMax.
+func providerWait(retryAt, now time.Time) time.Duration {
+	return min(max(retryAt.Sub(now)+time.Minute, time.Minute), providerWaitMax)
+}
+
 // sendMessage delivers one outbound reply and records the result on the message.
 func (s *service) sendMessage(ctx context.Context, wid, mid uuid.UUID, lastAttempt bool) error {
 	var ticketID uuid.UUID
@@ -408,9 +422,11 @@ func (s *service) sendMessage(ctx context.Context, wid, mid uuid.UUID, lastAttem
 	var authorID, mailboxID, threadID *uuid.UUID
 	var bot ollieSender
 	var deleted bool
+	var createdAt time.Time
 	err := s.d.DB.Pool.QueryRow(ctx, `SELECT ticket_id, kind, direction, body_html, body_text, subject, to_emails, cc_emails, bcc_emails,
-		delivery_status, author_user_id, ai OR bot_id IS NOT NULL, from_name, mailbox_id, author_type, thread_id, deleted_at IS NOT NULL FROM messages WHERE workspace_id = $1 AND id = $2`, wid, mid).
-		Scan(&ticketID, &kind, &direction, &bodyHTML, &bodyText, &subject, &to, &cc, &bcc, &status, &authorID, &bot.ai, &bot.name, &mailboxID, &authorType, &threadID, &deleted)
+		delivery_status, author_user_id, ai OR bot_id IS NOT NULL, from_name, mailbox_id, author_type, thread_id, deleted_at IS NOT NULL, created_at
+		FROM messages WHERE workspace_id = $1 AND id = $2`, wid, mid).
+		Scan(&ticketID, &kind, &direction, &bodyHTML, &bodyText, &subject, &to, &cc, &bcc, &status, &authorID, &bot.ai, &bot.name, &mailboxID, &authorType, &threadID, &deleted, &createdAt)
 	if db.IsNotFound(err) {
 		return nil
 	}
@@ -442,6 +458,13 @@ func (s *service) sendMessage(ctx context.Context, wid, mid uuid.UUID, lastAttem
 	}
 	var se *sendError
 	isSend := errors.As(err, &se)
+	// A provider that says when to try again (Gmail's rate limit) is waited for instead of
+	// using up the attempts: a snoozed job keeps its attempt.
+	if isSend && !se.permanent && !se.retryAt.IsZero() && time.Since(createdAt) < providerWaitWindow {
+		wait := providerWait(se.retryAt, time.Now())
+		s.log.Info("outbound message waits for the provider", "workspace_id", wid, "message_id", mid, "wait", wait.Round(time.Second).String())
+		return river.JobSnooze(wait)
+	}
 	if isSend && se.permanent || lastAttempt {
 		msg := "Sending failed."
 		if isSend {
@@ -528,7 +551,7 @@ func (s *service) composeAndSend(ctx context.Context, wid, mid, ticketID uuid.UU
 	}
 	ref := templates.Ref{WorkspaceID: wid, TicketID: &ticketID, AuthorUserID: authorID, MailboxID: &m.ID, MailboxEmail: firstNonEmpty(alias, m.Email)}
 	if authorID == nil && bot.ai {
-		ref.BotName = bot.name
+		ref.BotName = &bot.name
 	}
 	mail, err := s.renderEmail(ctx, ref, templates.Parts{Content: html, ContentText: bodyText}, &mid)
 	if err != nil {
@@ -836,6 +859,11 @@ func (s *service) recordDelivery(ctx context.Context, wid, mid, ticketID uuid.UU
 		}
 		if tag.RowsAffected() == 0 {
 			return nil
+		}
+		if status == "failed" && detail != domain.DeletedBeforeSent {
+			if err := replyNotDelivered(ctx, tx, wid, mid); err != nil {
+				return err
+			}
 		}
 		if sent != nil {
 			// The message records the address and name it actually went out as (a reply from a

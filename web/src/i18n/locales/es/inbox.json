@@ -431,6 +431,7 @@
   },
   "props": {
     "bar": "Propiedades del ticket",
+    "properties": "Propiedades",
     "contact": "Contacto",
     "changeContact": "Cambiar el contacto",
     "searchContacts": "Buscar contactos",
@@ -517,6 +518,7 @@
     "status": "<b>{{who}}</b> marcó esto como <b>{{status}}</b>",
     "statusKept": "El estado se mantuvo en <b>{{status}}</b>: la respuesta no pasó la verificación del remitente",
     "statusThread": "Una respuesta en una conversación lateral volvió a abrir este ticket",
+    "statusNotDelivered": "Una respuesta que no llegó al cliente volvió a abrir este ticket",
     "threadStarted": "<b>{{who}}</b> inició la conversación lateral <b>{{subject}}</b> con <m>{{to}}</m>",
     "threadClosed": "<b>{{who}}</b> cerró la conversación lateral <b>{{subject}}</b>",
     "threadReopened": "<b>{{who}}</b> reabrió la conversación lateral <b>{{subject}}</b>",
@@ -557,6 +559,10 @@
     "csat": "El cliente lo valoró con <m>{{score}}/5</m>",
     "linked": "<b>{{who}}</b> vinculó",
     "unlinked": "<b>{{who}}</b> quitó el enlace a",
+    "linkedTicket": "<b>{{who}}</b> vinculó el ticket",
+    "unlinkedTicket": "<b>{{who}}</b> quitó el enlace al ticket",
+    "linkedTicketHidden": "<b>{{who}}</b> vinculó un ticket privado",
+    "unlinkedTicketHidden": "<b>{{who}}</b> quitó el enlace a un ticket privado",
     "triaged": "<b>{{who}}</b> clasificó esto",
     "triagedAs": "<b>{{who}}</b> clasificó esto como <b>{{category}}</b>",
     "aiAnswered": "<b>{{who}}</b> respondió desde la base de conocimiento",
@@ -1020,7 +1026,18 @@
     "removed": "Enlace quitado",
     "remove": "Quitar enlace",
     "removeNamed": "Quitar el enlace a {{title}}",
-    "byOllie": "Creado por {{name}}"
+    "byOllie": "Creado por {{name}}",
+    "kindLabel": "Qué vincular",
+    "kind": {
+      "link": "Enlace",
+      "ticket": "Ticket"
+    },
+    "addTicketDescription": "Vincula un ticket que pertenezca a este.",
+    "searchTickets": "Buscar por asunto, cliente o #número",
+    "noTickets": "No se encontraron tickets",
+    "noTicketsHint": "Busca por asunto, número o cliente.",
+    "ticketAdded": "Ticket vinculado",
+    "privateTicket": "Ticket privado"
   },
   "teams": {
     "team": "Equipo",

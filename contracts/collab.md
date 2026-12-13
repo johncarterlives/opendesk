@@ -55,6 +55,7 @@ ten minutes. Owner-removal and storage-trash cleanup still run to enforce data r
   Collab never does on any provider (trash is emptied by the provider's own rules).
 - `profile` gives the Google account's name, the From name a new account starts with; when Google
   has none, the address's Gmail send-as name is used. Microsoft's comes from `/me` (`User.Read`).
+- An Exchange Online shared mailbox uses `User.Read` for the delegate's profile and `Mail.ReadWrite.Shared` and `Mail.Send.Shared` for mail. The shared mailbox's primary email address is the account's address and the Graph target, and stays fixed on reconnect. Mail calls use `/users/{mailbox}`, while profile lookup uses `/me`. Outlook settings and the master category list stay in Outlook for delegated mailboxes.
 - The settings scopes are the account's own settings ("Account settings"): `gmail.settings.basic`
   changes the Gmail signature, From name and vacation responder (`gmail.modify` only reads them);
   `MailboxSettings.ReadWrite` reads and changes Outlook's automatic replies and categories. A person
@@ -281,8 +282,10 @@ Collab mail counts toward the workspace's Collab storage: each stored message's 
 term late in a long message or a long conversation is found. Mail not imported is not searched: while
 searching, the mail page says how far back the accounts in view go ("Searching mail since …", from
 `oldest_message_at`) and links to the history import of an account that has more at its provider.
-The mail page searches the box in view, except Unread, a filter: a search there asks for `box=all`, so
-read mail is found too, as a search on the inbox spans every category tab.
+The mail page searches the box in view, except the inbox and its views (Inbox, Unread, Needs action,
+Snoozed, Ready for review): a search there asks for `box=all`, as Gmail's search covers All Mail, so read
+and archived mail is found too, a conversation snoozed in Gmail included (it arrives archived, "Snooze"),
+and a search spans every category tab. Folders and the other boxes keep their scope.
 
 ## Conversations
 
@@ -325,6 +328,19 @@ changes mail, an action does.
 A `move` to an Outlook category is `422 validation_error` (a category is a label: add it with
 `label`). Moving a Microsoft or IMAP conversation keeps its categories.
 
+`trash` keeps a conversation's drafts (Gmail's `threads.trash` leaves the `DRAFT` message), so a
+trashed conversation with a draft is still in `drafts`. The web app's list Trash in the Drafts box
+(its buttons, the row menu and `#`) therefore discards the caller's own drafts in each conversation
+instead (`DELETE /v1/collab/drafts/{id}`, "Drafts"), after a confirmation that says so, and leaves
+the rest of the conversation where it is; the open conversation's Trash and a drop on Trash still
+trash the conversation. Their own are the drafts whose `sent_by` is the caller and, on their own
+private account, also those written in the provider's app (`sent_by` null), as Gmail's Discard
+drafts does. A teammate's draft, a draft from the provider's app on a shared account, an AI draft
+waiting for review (`drafted_by_ai`, "AI drafts") and a draft held in the Undo send window or
+being sent are kept, so a conversation with one stays in `drafts`. Composers open on those
+conversations stop first: a save under way settles, then they save nothing more and close, so no
+draft is made again after the discard.
+
 Opening a conversation does not mark it read; the web app sends `read` when it is shown (and the
 user can turn that off in the sidebar settings, `mark_read_on_open`). A conversation shown with an
 AI draft waiting in it is not read then: the web app sends `read` once a reply is sent from it, and
@@ -358,6 +374,28 @@ action and comes back to it on its own.
   `POST /v1/collab/drafts/{id}/send`. Only shared accounts with Handling on accept it. The server
   applies the snooze to the sent message's conversation when it stores the successful send, not
   when it saves the draft. Undo cancels both, and a provider refusal does not set a snooze.
+
+### Filing answered mail
+
+An account may name a folder that the mail it answers moves to (`MailAccount.file_answered_folder_id`,
+Settings → Mail accounts → Replying, "Move answered mail to"), so whoever looks at the inbox next, in
+opendesk or in the provider's own apps, sees what is still open.
+
+- The folder is one of the account's own: a user folder, its Archive, or on Gmail a label; never the
+  inbox, Sent, Drafts, Trash, Spam or Gmail's system labels, and never an Outlook category
+  (`422 validation_failed` otherwise). `""` turns it off; a folder deleted at the provider turns it off too.
+- When an answer of the account is stored, the message it answers (its `In-Reply-To`) moves from the
+  inbox to the folder, as `move` does to that one message ("Actions"): in opendesk at once, at the
+  provider by `collab.apply`. Only that message moves; mail that reached the inbox since, a second email
+  of the same customer for example, stays there, and the answer stays in Sent.
+- Answers sent from opendesk file once the provider has taken them, so a reply held by Undo send files
+  when the hold ends, and one undone never files. Plain replies, replies to a ticket sent from the account
+  ("Answering tickets") and AI drafts a person sends alike.
+- Answers sent elsewhere (Outlook on a phone, Gmail) file when the sync brings them in Sent, if they were
+  sent after the folder was chosen (`file_answered_since`, kept in opendesk): a first sync, a history
+  import or choosing a folder never moves mail answered before.
+- Nothing moves when the answered message is not in the inbox (already filed, archived, or never
+  imported), and it does not change handling: the answer clears Needs action as before.
 
 ### Follow-ups
 
@@ -490,6 +528,9 @@ a reply in its conversation, a new message or a forward in a conversation of its
   written; sending or discarding it is `502` or done, and the next sync shows the provider's state.
 - The web composer saves a draft about two seconds after typing stops and when it closes, and
   sends the draft when there is one.
+- A new reply in the web composer starts with an editable quote of the answered message's text
+  and visible headers under the signature. The composer saves and sends the quote as edited.
+  A new incoming message while writing leaves the draft's original reply target intact.
 - Undo send: with the workspace's `undo_send_seconds` (contracts/api.md, the window ticket email
   replies use; 0 turns it off), Send saves the draft and the web app holds it that long before
   `POST /v1/collab/drafts/{id}/send` with no body, so the draft goes as saved; Undo and Send now
@@ -517,6 +558,8 @@ a reply in its conversation, a new message or a forward in a conversation of its
   cannot read the list: its categories are the ones seen on messages, without colours, until it is
   connected again. Deleting a category label removes it from the master list (Outlook keeps the
   name on messages); categories cannot be renamed at Microsoft.
+  A shared mailbox's master list stays in Outlook: creating, recolouring or deleting a category
+  label on one is `422 shared_master_categories_unsupported`; applying categories to messages works.
 - **Colours** are opendesk tones (`gray`, `red`, `orange`, `amber`, `green`, `teal`, `blue`,
   `indigo`, `violet`, `pink`), set at the provider first and synced back with the next folder
   refresh. Gmail accepts only its own palette, so each tone is a Gmail background and text pair;
@@ -785,7 +828,7 @@ Ollie off for an account they manage (`ai: false`) whatever the workspace locks.
 - A member removed from the workspace, or a deleted user, loses their accounts: private accounts
   are deleted with their mail (the job `collab.cleanup`), shared ones are kept with `owner: null`
   for admins to manage or disconnect.
-- API keys have no access to Collab but "AI drafts" below, and OAuth clients over MCP none: every
+- API keys can access Collab through the explicitly granted scopes in "AI drafts" and "Mail organization" below. OAuth clients over MCP have no Collab scopes. Every
   other route needs a user session. Ollie has none either: every request it makes for a user
   carries `ViaAssistant` (reads included), and Collab refuses it.
 - The one exception is the owner's own consent: a member may let teammates' Ollie ask theirs
@@ -808,12 +851,15 @@ Any AI client, whatever model runs it (local or hosted), may draft replies for a
   the workspace or are suspended. Revoking the key ends it at once. OAuth clients cannot hold
   `collab:draft` yet; they may later, on the same rules.
 - **Routes it may call**: `GET /v1/collab/threads`, `GET /v1/collab/threads/{id}` (messages and the
-  team's internal comments), `POST /v1/collab/drafts` (mode `reply` or `reply_all`, no
-  `attachment_ids` or `forward_attachments`) and `PUT /v1/collab/drafts/{id}` for a draft it saved
-  that nobody has saved since (`403 ai_draft_not_own` otherwise; no `attachment_ids`), both with an
-  optional `client_ref`, the outcome feed ("AI draft outcomes") and `POST
-  /v1/collab/threads/{id}/comments` for an AI note ("AI notes"). Every other Collab route refuses
-  it (`403`): it never sends, discards, marks read or unread, moves, labels, assigns or shares, and
+  team's internal comments), `POST /v1/collab/drafts` (mode `reply` or `reply_all`) and
+  `PUT /v1/collab/drafts/{id}` for a draft it saved that nobody has saved since (`403 ai_draft_not_own`
+  otherwise), both with an optional `client_ref`. The key can upload a multipart `file` using
+  `POST /v1/collab/draft-attachments` and use its returned id in `attachment_ids` on either save.
+  The files must be unattached uploads from the same API key in the workspace. Draft saves apply
+  the usual file and provider size limits. `forward_attachments` remains unavailable to the key.
+  The key can also call the outcome feed ("AI draft outcomes") and `POST
+  /v1/collab/threads/{id}/comments` for an AI note ("AI notes"). Routes outside these grants and the separately enabled organization scope refuse
+  it (`403`): the draft scope cannot send, discard, mark read or unread, move, label, assign or share, and
   never edits or deletes a comment. Reading changes no state, so a conversation the key read stays
   unread for the team.
 - **Attribution**: a draft it saves is the member's (`sent_by`) with `drafted_by_ai`, the key's name
@@ -824,8 +870,19 @@ Any AI client, whatever model runs it (local or hosted), may draft replies for a
   as with any draft. Each save by a key is audit-logged (`collab.ai_draft_saved`, actor the member,
   `actor: "ai"` with the key).
 - **MCP tools** (contracts/agent.md): `list_collab_conversations`, `get_collab_conversation`,
-  `draft_collab_reply`, `claim_collab_conversation`, `release_collab_conversation`,
+  `upload_collab_attachment`, `draft_collab_reply`, `claim_collab_conversation`, `release_collab_conversation`,
   `add_collab_note` and `list_collab_draft_outcomes`, offered to a key with `collab:draft`.
+  `draft_collab_reply` quotes the text of the named message or the latest incoming message.
+  In a conversation with only outgoing mail it answers the latest sent message. Revising a
+  draft keeps the same original quote, or adds it from the stored reply target for an older
+  draft. `include_quote: false` omits it.
+
+### Mail organization
+
+- `collab:organize` is an API-key-only scope, selected explicitly with one or more `mail_account_ids`. Only the key creator adds accounts. The API checks their current membership, role and account visibility. An organization-only key can list and read conversations on these accounts. A key with `collab:draft` also has that scope's usual conversation access.
+- `GET /v1/collab/organize/accounts` lists selected accounts still visible to the creator. `GET /v1/collab/accounts/{id}/folders` lists eligible destinations for a selected account.
+- `POST /v1/collab/threads/actions` with this scope accepts `archive` or `move` for a single selected account, with an agent's role or above. A move uses an existing destination in that account. The same transaction applies the Mail UI action, queues provider sync and audits the actor key, account, conversation ids and destination.
+- Eligible destinations are regular folders (or Gmail labels), Inbox and Archive. Moving to a special folder that invokes another action requires a person in Mail.
 
 ### AI notes
 
@@ -889,8 +946,9 @@ with a claim that expires on its own, and reports back. Nobody has to assign it.
 - **Approval**: an AI draft does not clear Needs action (only a sent reply does), so the
   conversation waits in Needs action, its draft labelled "AI draft by <name>", until a person sends
   a reply or marks it done; discarding the draft leaves it in Needs action. **Ready for review** (`box=ai_review`, `boxes.ai_review`) lists the conversations
-  in an inbox with such a draft, on any account the member sees, so a person can find them without
-  opening each Needs action conversation. Saving the draft takes it over and takes it off the list.
+  with such a draft in an inbox or Sent, the folders Needs action and so the AI queue take them
+  from (an archived conversation we wrote last included), on any account the member sees, so a
+  person can find them without opening each Needs action conversation. Saving the draft takes it over and takes it off the list.
 
 ### AI draft outcomes
 
@@ -953,7 +1011,9 @@ interface MailAccount {
   owner: UserRef | null        // who connected it; null after they left (shared accounts only)
   visibility: "private" | "shared"
   handling_enabled: boolean   // shared accounts only; tracks work separately from read state
+  microsoft_shared_mailbox?: boolean // this mail account uses Microsoft 365 delegated access
   reply_all: boolean           // Reply all comes first in a conversation for everyone answering from it (when it adds anyone); r and a keep their meaning
+  file_answered_folder_id: string | null  // the folder the mail it answers moves to from the inbox once the answer is sent ("Filing answered mail"); null when off
   shared_with: Audience        // empty when private
   signature_html: string       // sanitized; added to new mail and replies by the composer
   status: "syncing" | "active" | "error" | "paused"   // paused: Collab is off for the workspace
@@ -1198,6 +1258,7 @@ interface SidebarPrefs {
   names: Record<string, string>  // the member's own labels: "section:<id>" for a built-in section, a row key as in `hidden`; default {}
   icons: Record<string, string>  // the member's own emoji, keyed like `names`; default {}
   show_waiting_chats: boolean  // default false: the red row on top of Inbox while visitors wait in live chat with nobody on it ("Waiting chats")
+  ticket_details: { folded: string[] } | null  // the folded sections of a ticket's details column ("Ticket details"); null until first saved
   mail_list: "beside" | "hidden"  // default "beside": Mail's list while a conversation is open on a wide screen ("People")
 }
 
@@ -1305,6 +1366,20 @@ saved before it included) doesn't see it. The web app lists it as a hidden row o
 dimmed with its eye, and Customize sidebar has its switch. Its row key stays `row:waiting_chats` in `names`,
 `icons` and `row_order`; in `hidden` it is not used. A client that leaves `show_waiting_chats` out keeps the
 saved value. The ticket lists' own notice of waiting visitors is not this row and stays.
+
+**Ticket details.** The details column of an open ticket folds section by section, for the member on
+every browser and device: `ticket_details.folded` lists the folded sections, `properties`, `fields`,
+`ollie`, `links`, `wiki`, `side_conversations`, `sla`, `satisfaction`, `customer`, `details` and
+`panel:<id>` for a connected product's panel (contracts/integrations.md "Ticket panels"), at most 100,
+each 1..100 characters. A click on a section's title folds and unfolds it (`aria-expanded`); folded, it
+keeps its title and a short summary (the status and assignee, fields filled of all, the number of links,
+pages or side conversations, the running SLA timer, the rating, the contact, the ticket number). A field
+asked for while Fields is folded (one a ticket needs to be solved) unfolds it. `ticket_details` is `null`
+until the member first folds or unfolds a section: until then the web app starts from what that browser
+kept before folds were the member's (`od-ticket-panels-closed`, Ollie's `od-ollie-panel`), and the first
+save makes them the member's. A client that leaves `ticket_details` out (or sends `null`) keeps the saved
+value. The snooze line has no title and does not fold. Whether the properties sit in the bar above the
+conversation stays per browser (Settings → Profile → Appearance).
 
 **View sections in Favorites.** A `view_section` favorite names a view section (contracts/api.md,
 `/v1/views` `section`) by its name in lower case with spaces collapsed, as the sidebar matches views to
@@ -1420,10 +1495,10 @@ account or conversation; "act": sees it and is agent or above; "manage": "Who se
 | --- | --- | --- | --- |
 | GET | `/v1/collab` | member | `CollabStatus`; with or without Collab |
 | GET | `/v1/collab/accounts` | member | `MailAccount[]` the caller sees, theirs first. `?manage=true`: an admin also gets the shared accounts of people who left (`owner: null`), to manage or disconnect |
-| POST | `/v1/collab/accounts/oauth/{provider}/start` | agent+ | `{visibility, shared_with? (at most 40 teams and people: it travels in the signed state; add more afterwards), name?, email? (login hint), account_id? (reconnect, manage), history?: {since: string \| null} (older mail to import once connected, as `PUT …/history`; left out, none; kept when the account already has an import)}` → `{url}`; sets the flow cookie (send with credentials). `422 provider_not_configured` |
-| GET | `/v1/collab/accounts/oauth/{provider}/callback` | provider | redirects to `APP_URL/settings/mail-accounts?connected=<id>` or `?error=<code>`: `oauth_state`, `access_denied`, `provider_error`, `account_conflict` (the address is already connected in this workspace by someone else), `feature_disabled`, `forbidden`, `internal` |
+| POST | `/v1/collab/accounts/oauth/{provider}/start` | agent+ | `{visibility, shared_with? (at most 40 teams and people: it travels in the signed state; add more afterwards), name?, email? (login hint), shared_mailbox? (Microsoft only, the shared mailbox's primary email address), account_id? (reconnect, manage), history?: {since: string \| null} (older mail to import once connected, as `PUT …/history`; left out, none; kept when the account already has an import)}` → `{url}`; sets the flow cookie (send with credentials). `422 provider_not_configured` |
+| GET | `/v1/collab/accounts/oauth/{provider}/callback` | provider | redirects to `APP_URL/settings/mail-accounts?connected=<id>` or `?error=<code>`: `oauth_state`, `access_denied`, `provider_error`, `account_conflict` (the address is already connected in this workspace by someone else), `feature_disabled`, `forbidden`, `internal`, `shared_mailbox_permissions` (Microsoft did not grant the shared mail scopes), `shared_mailbox_access` (the signed-in account could not open the shared mailbox, or it is that account's own) |
 | POST | `/v1/collab/accounts/imap` | agent+ | `{email, name?, display_name?, imap_host, imap_port, imap_tls, imap_username?, password, smtp_host, smtp_port, smtp_tls, smtp_username?, smtp_password?, visibility, shared_with?, history?}` → `MailAccount` (`history` as on the OAuth start). Both servers are tried first: `422 connection_failed` with `detail`. `409 account_conflict`. `422 imap_unavailable` with `COLLAB_IMAP` off |
-| PATCH | `/v1/collab/accounts/{id}` | manage | `{name?, display_name?, color?, signature_html?, visibility?, handling_enabled?, mark_inbox_needs_action?, reply_all?, shared_with?, imap? {…same fields, password?, smtp_password?}, default_from?}` → `MailAccount`; a shared account's `shared_with` may be empty ("Who sees what"). `handling_enabled` is available on shared accounts only and clears when an account becomes private. `mark_inbox_needs_action` goes only with `handling_enabled` turning on (`422 validation_failed` otherwise, so another save never puts back what was marked done) and puts the conversations now in its inbox whose latest message is from the last 30 days in Needs action, except snoozed ones and those whose latest message the account sent; in opendesk only, audit-logged with the number marked (GH#430). Turning handling off and on again offers it again: the web app asks, with the offer off unless chosen. `reply_all` is kept in opendesk only and applies to everyone answering from the account. `default_from` must be one of its addresses that can send (`422 validation_failed`) and is kept in opendesk (Gmail's own change of its default still comes in, "Addresses"); new IMAP settings are tried first. A changed `signature_html` or `display_name` that syncs `two_way` is made at Gmail first (sanitized): a refusal is `502 provider_error` and nothing of the change is saved. `read_only` and `none` save in opendesk only. A changed `display_name` stops a Microsoft account following its profile name. A `display_name` or `signature_html` with variables ("Who sends") is checked (`422 validation_failed`) and saved in opendesk only, never at Gmail |
+| PATCH | `/v1/collab/accounts/{id}` | manage | `{name?, display_name?, color?, signature_html?, visibility?, handling_enabled?, mark_inbox_needs_action?, reply_all?, file_answered_folder_id?, shared_with?, imap? {…same fields, password?, smtp_password?}, default_from?}` → `MailAccount`; a shared account's `shared_with` may be empty ("Who sees what"). `handling_enabled` is available on shared accounts only and clears when an account becomes private. `mark_inbox_needs_action` goes only with `handling_enabled` turning on (`422 validation_failed` otherwise, so another save never puts back what was marked done) and puts the conversations now in its inbox whose latest message is from the last 30 days in Needs action, except snoozed ones and those whose latest message the account sent; in opendesk only, audit-logged with the number marked (GH#430). Turning handling off and on again offers it again: the web app asks, with the offer off unless chosen. `reply_all` is kept in opendesk only and applies to everyone answering from the account. `file_answered_folder_id` (`""` off) must be one of the account's folders that answered mail can move to ("Filing answered mail", `422 validation_failed`); choosing one files answers sent from then on. `default_from` must be one of its addresses that can send (`422 validation_failed`) and is kept in opendesk (Gmail's own change of its default still comes in, "Addresses"); new IMAP settings are tried first. A changed `signature_html` or `display_name` that syncs `two_way` is made at Gmail first (sanitized): a refusal is `502 provider_error` and nothing of the change is saved. `read_only` and `none` save in opendesk only. A changed `display_name` stops a Microsoft account following its profile name. A `display_name` or `signature_html` with variables ("Who sends") is checked (`422 validation_failed`) and saved in opendesk only, never at Gmail |
 | POST | `/v1/collab/accounts/{id}/identities` | manage | Add an address ("Addresses"): `{email, display_name?, signature_html?, reply_to?}` → `MailAccount`. Microsoft and IMAP only (`422 identities_from_provider` for Gmail); `409 identity_conflict` for the account's own or an existing address; at most 50 |
 | PATCH | `/v1/collab/accounts/{id}/identities/{identity_id}` | manage | `{display_name?, signature_html?, reply_to? (hand-added only)}` → `MailAccount`. Saved in opendesk; a Gmail address's From name and signature are replaced by Gmail's when they next change there (`pull`) |
 | POST | `/v1/collab/accounts/{id}/identities/preview` | manage | `{email?, display_name, signature_html?}` → `{from_name, from, signature_html, from_name_problem, problems: TemplateProblem[]}`: what is typed, filled for the caller and checked, nothing saved ("Who sends"). `email` is the address (default the account's own); an empty `display_name` uses the account's |
@@ -1444,8 +1519,8 @@ account or conversation; "act": sees it and is agent or above; "manage": "Who se
 | POST | `/v1/collab/accounts/{id}/folders` | act | `{name: 1..100, parent_id?, kind?: "folder" \| "label", color?: tone}` → `MailFolder`, created at the provider first (`502 provider_error` with detail). Gmail makes labels either way; Microsoft makes a folder, or with `kind: "label"` an Outlook category (no `parent_id`); IMAP only folders (`422 labels_unsupported` for a label). `color` only for labels ("Labels and colours") |
 | PATCH | `/v1/collab/folders/{id}` | act | `{name?, color?: tone}`, at least one → `MailFolder`; at the provider first, then stored. `422` for a special folder; `color` only on a Gmail label or an Outlook category (`422 validation_error` otherwise); an Outlook category cannot be renamed (`422 rename_unsupported`) |
 | DELETE | `/v1/collab/folders/{id}` | act | → 204; its conversations stay in their other folders; `422` for a special folder |
-| GET | `/v1/collab/threads` | member | `?box=&account_id=&folder_id=&q=&to=&with=&category=&limit=(1..100, 50)&cursor=` → `Page<MailThread>`, newest first. `category`: one tab of the inbox ("Categories"), with `box=inbox` only (`422` otherwise). `to`: only conversations with that address on a message (From, To, Cc or where it was delivered), case-insensitive: one alias's mail. `box`: `inbox` (default), `unread`, `starred`, `sent`, `drafts`, `archive`, `trash`, `spam`, `all`, `shared`, `assigned`, `mentions` (the conversations the caller follows, newest activity first: "Mentions"), `needs_action`, `snoozed` ("Snooze"), `ai_review` (conversations in an inbox whose draft an AI client saved and no person has saved, sent or discarded since: "Ready for review", "AI queue"). Without `account_id` it spans every account the caller sees (for `shared`, `assigned`, `mentions` and `needs_action`, every conversation they see). `folder_id` replaces `box`. `inbox` and `unread` leave out snoozed conversations until they wake ("Snooze"). `unread`, `all` and `mentions` leave out trash and spam, `starred` leaves out trash, and `shared`, `assigned`, and `needs_action` count conversations still in an inbox. `archive` is the Archive folder, and for Gmail, which archives by removing `INBOX`, what is in none of inbox, trash, spam and drafts. `q` matches each message's subject, sender and text and the conversation's subject and participants ("Search"). `with`: only conversations with that person on a message, like `to`; without `account_id` it spans every conversation the caller sees, those shared with them on their own included ("People") |
-| GET | `/v1/collab/counts` | member | `{boxes: {inbox, unread, shared, assigned, mentions, drafts, needs_action, snoozed, ai_review, spam}: number, accounts: Record<id, number>, folders: Record<id, number>, assigned: Record<account id, number>, addresses: Record<id, Record<address, number>>, categories: Record<account id, Record<key, number>>, ai_review: Record<account id, number>, spam: Record<account id, number>}`: unread conversations; `inbox`, `unread`, `accounts`, `addresses` and `categories` leave out snoozed ones, as their lists do ("Snooze"); `shared`, `assigned`, `needs_action`, `snoozed` and `ai_review` count those still in an inbox, `mentions` every conversation the box lists, `drafts` every draft conversation, `spam` the unread ones in spam ("Spam beside Needs action"); `ai_review` and `spam` (`boxes.ai_review` and `boxes.spam` by account) list only accounts with some (missing = 0); `folders` lists only folders with unread conversations, and `assigned` (`boxes.assigned` by account) only accounts with some (missing = 0); `addresses`, for each account with addresses besides its own, the unread conversations in its inbox with each of its addresses (its own included, lower case) on a message, matched like `to=` (missing = 0); `categories`, for each split account, the unread conversations in its inbox by category key, `primary` included (missing = 0) |
+| GET | `/v1/collab/threads` | member | `?box=&account_id=&folder_id=&q=&to=&with=&category=&limit=(1..100, 50)&cursor=` → `Page<MailThread>`, newest first. `category`: one tab of the inbox ("Categories"), with `box=inbox` only (`422` otherwise). `to`: only conversations with that address on a message (From, To, Cc or where it was delivered), case-insensitive: one alias's mail. `box`: `inbox` (default), `unread`, `starred`, `sent`, `drafts`, `archive`, `trash`, `spam`, `all`, `shared`, `assigned`, `mentions` (the conversations the caller follows, newest activity first: "Mentions"), `needs_action`, `snoozed` ("Snooze"), `ai_review` (conversations in an inbox or Sent, as for `needs_action`, whose draft an AI client saved and no person has saved, sent or discarded since: "Ready for review", "AI queue"). Without `account_id` it spans every account the caller sees (for `shared`, `assigned`, `mentions` and `needs_action`, every conversation they see). `folder_id` replaces `box`. `inbox` and `unread` leave out snoozed conversations until they wake ("Snooze"). `unread`, `all` and `mentions` leave out trash and spam, `starred` leaves out trash, and `shared`, `assigned`, and `needs_action` count conversations still in an inbox. `archive` is the Archive folder, and for Gmail, which archives by removing `INBOX`, what is in none of inbox, trash, spam and drafts. `q` matches each message's subject, sender and text and the conversation's subject and participants ("Search"). `with`: only conversations with that person on a message, like `to`; without `account_id` it spans every conversation the caller sees, those shared with them on their own included ("People") |
+| GET | `/v1/collab/counts` | member | `{boxes: {inbox, unread, shared, assigned, mentions, drafts, needs_action, snoozed, ai_review, spam}: number, accounts: Record<id, number>, folders: Record<id, number>, assigned: Record<account id, number>, addresses: Record<id, Record<address, number>>, categories: Record<account id, Record<key, number>>, ai_review: Record<account id, number>, spam: Record<account id, number>}`: unread conversations; `inbox`, `unread`, `accounts`, `addresses` and `categories` leave out snoozed ones, as their lists do ("Snooze"); `shared` and `assigned` count those still in an inbox, `needs_action`, `snoozed` and `ai_review` those in an inbox or Sent, `mentions` every conversation the box lists, `drafts` every draft conversation, `spam` the unread ones in spam ("Spam beside Needs action"); `ai_review` and `spam` (`boxes.ai_review` and `boxes.spam` by account) list only accounts with some (missing = 0); `folders` lists only folders with unread conversations, and `assigned` (`boxes.assigned` by account) only accounts with some (missing = 0); `addresses`, for each account with addresses besides its own, the unread conversations in its inbox with each of its addresses (its own included, lower case) on a message, matched like `to=` (missing = 0); `categories`, for each split account, the unread conversations in its inbox by category key, `primary` included (missing = 0) |
 | GET | `/v1/collab/threads/{id}` | see | `MailThreadDetail` |
 | GET | `/v1/collab/person` | member | `?email=&exclude=&limit=` → `MailPerson` ("People"); `422 validation_failed` for an address that is not one |
 | POST | `/v1/collab/threads/actions` | act | `{thread_ids: string[1..100], action, folder_id?, category?, until?}` → `{threads: MailThread[]}`. `done`, `needs_action` and `snooze` are available only for a shared account with handling enabled and do not create a provider job; `snooze` needs `until` in the future ("Snooze"). Threads the caller cannot act on are `404` (all or nothing). `categorize` needs a `category` every one of their accounts has (`422 validation_failed`) |
@@ -1479,7 +1554,7 @@ account or conversation; "act": sees it and is agent or above; "manage": "Who se
 | GET | `/v1/collab/messages/{id}/details` | see | `MessageDetails` ("Message details"), read from the message's source (stored, else the provider: `502 provider_error`) |
 | GET | `/v1/collab/attachments/{message_id}/{index}` | signed (`exp`, `sig`) | the file, `Content-Disposition: attachment` unless an image; `?inline=1` for images. `404` when the signature is wrong or expired |
 | GET | `/v1/collab/sidebar` | member | `SidebarPrefs` (defaults when never saved); with or without Collab; with Collab, pins All inboxes once at a second account ("All inboxes in Favorites") |
-| PUT | `/v1/collab/sidebar` | member | `SidebarPrefs` → `SidebarPrefs`; with or without Collab; at most 16 KB besides `sections`, which hold at most 32 KB; unknown ids are kept (an id of something gone is ignored by the app). `badges`: at most 300, keys of at most 100 characters with the prefixes above, values `unread`, `total`, `count`, `awaiting`, `urgent`, `overdue`, `open` or `none`; `mail_tabs`: at most 30, each a box above or `folder:<uuid>`, once. `sections`: the limits above, item ids as SpaceItem's, each `icon` one emoji. `row_order`: keys the built-in section ids, at most 300 rows each, each 1..100 characters once, at most 16 KB. `names` and `icons`: at most 300 each, keys 1..100 characters, names checked like a name people choose (1..64 characters, `422 invalid_name`), icons one emoji, at most 48 KB together. Leaving out `badges`, `mail_tabs`, `auto_pins`, `sections`, `row_order`, `names`, `icons` or `show_waiting_chats` keeps the saved value; `422` otherwise |
+| PUT | `/v1/collab/sidebar` | member | `SidebarPrefs` → `SidebarPrefs`; with or without Collab; at most 16 KB besides `sections`, which hold at most 32 KB; unknown ids are kept (an id of something gone is ignored by the app). `badges`: at most 300, keys of at most 100 characters with the prefixes above, values `unread`, `total`, `count`, `awaiting`, `urgent`, `overdue`, `open` or `none`; `mail_tabs`: at most 30, each a box above or `folder:<uuid>`, once. `sections`: the limits above, item ids as SpaceItem's, each `icon` one emoji. `row_order`: keys the built-in section ids, at most 300 rows each, each 1..100 characters once, at most 16 KB. `names` and `icons`: at most 300 each, keys 1..100 characters, names checked like a name people choose (1..64 characters, `422 invalid_name`), icons one emoji, at most 48 KB together. `ticket_details.folded`: at most 100, each 1..100 characters. Leaving out `badges`, `mail_tabs`, `auto_pins`, `sections`, `row_order`, `names`, `icons`, `show_waiting_chats` or `ticket_details` (or sending it `null`) keeps the saved value; `422` otherwise |
 
 Errors: `403 feature_disabled` (with product and reason), `404 not_found`, `422 labels_unsupported`, `422 connection_failed`,
 `409 account_conflict`, `502 provider_error`, `502 send_failed`, `422 provider_not_configured`,

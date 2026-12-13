@@ -17,6 +17,8 @@ The opendesk binary runs in one of three roles, set with `OPENDESK_ROLE`:
 
 Run several `api` instances behind a load balancer, and one or more `worker` instances. Jobs are coordinated through Postgres, so workers do not conflict.
 
+On a stop signal (`SIGTERM`), an `all` or `worker` process stops taking jobs and lets the running ones finish, for 20 seconds at most, while it keeps answering HTTP. A job still running then is stopped and put back in the queue, without counting as a failed attempt, and runs again on the next worker. The whole stop takes under 30 seconds, so give the process at least that before it is killed: the self-host bundle sets `stop_grace_period: 30s`, and 30 seconds is Kubernetes' default `terminationGracePeriodSeconds`.
+
 The **realtime gateway** is a separate service and scales independently. It holds no database connection. To share Presence across several gateway nodes, set `CLUSTER_DNS` to a DNS name that resolves to every node.
 
 ## External NATS

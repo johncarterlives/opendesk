@@ -8,7 +8,9 @@ import { FileText } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { fullDate, relShort } from "@/lib/format";
 import { q } from "@/lib/queries";
+import { useDetailsFold } from "@/lib/ticketDetails";
 import { useNow } from "@/lib/useNow";
+import { FoldTitle } from "./DetailsFold";
 
 function Edited({ iso }: { iso: string }) {
   const now = useNow();
@@ -22,11 +24,12 @@ function Edited({ iso }: { iso: string }) {
 export function TicketWiki({ ticketId }: { ticketId: string }) {
   const { t } = useTranslation("inbox");
   const { data: pages } = useQuery({ ...q.ticketWiki(ticketId), retry: false });
+  const fold = useDetailsFold("wiki");
   if (!pages?.length) return null;
   return (
     <section className="border-b border-line-soft px-4 py-3.5" aria-label={t("wiki.title")}>
-      <h3 className="label-caps mb-2">{t("wiki.title")}</h3>
-      <ul className="flex flex-col gap-0.5">
+      <FoldTitle title={t("wiki.title")} open={fold.open} onToggle={fold.toggle} summary={pages.length} className={fold.open ? "mb-2" : undefined} />
+      {fold.open && <ul className="flex flex-col gap-0.5">
         {pages.map((p) => (
           <li key={p.id}>
             <Link
@@ -42,7 +45,7 @@ export function TicketWiki({ ticketId }: { ticketId: string }) {
             </Link>
           </li>
         ))}
-      </ul>
+      </ul>}
     </section>
   );
 }

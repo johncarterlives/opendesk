@@ -51,7 +51,7 @@
     "disabled": "Disabled"
   },
   "list": {
-    "title": "Mailboxes",
+    "title": "Ticket mailboxes",
     "description": "Email addresses whose mail becomes tickets. Replies go out from the same address.",
     "add": "Add mailbox",
     "addFirst": "Add a mailbox",

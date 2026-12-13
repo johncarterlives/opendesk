@@ -27,7 +27,10 @@ Runs, for the areas the branch changes since it left `main`, the checks CI runs:
 go build and go test for the touched packages; typecheck, lint and the related vitest files in
 `web/`, `admin/` and `desktop/`; the site and docs builds; mix format, compile and test in
 `realtime/`; terraform fmt and validate; the installer checks; this harness's own tests.
-Database tests skip unless `OPENDESK_TEST_DATABASE_URL` is set, and the summary says so.
+Go database tests use `OPENDESK_TEST_DATABASE_URL` (or the older `TEST_DATABASE_URL`) when
+set; every package reads it through `internal/testdb`. Unset, some packages skip, and the
+summary says so, while others use their own `opendesk_<package>` database on the dev
+Postgres (`localhost:55432`). Point it at a fresh database for a full run.
 Logs go to `.artifacts/qa/logs/<sha>/`, and the result to `.artifacts/qa/latest.json`.
 
 `--all` checks every area. `--dirty` allows uncommitted changes.

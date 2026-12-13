@@ -25,3 +25,6 @@ func SearchSQL(wid uuid.UUID, q string) (string, []any, error) {
 	err := applyFilters(b, wid, nil, listQuery{TicketFilters: hd.TicketFilters{Q: q}})
 	return "SELECT t.id FROM tickets t" + b.sql(), b.args, err
 }
+
+// RunTriggerKeyed runs a trigger under a run key, as a retry of one trigger job does.
+var RunTriggerKeyed = runTriggerKeyed

@@ -352,7 +352,10 @@ func (s *service) preview(ctx context.Context, p *auth.Principal, b previewBody)
 	if len(b.BodyHTML) > maxTemplateHTML {
 		return nil, httpx.Validation("The template must be 128 KB or less.")
 	}
-	ref := templates.Ref{WorkspaceID: wid, AuthorUserID: p.ActorUserID(), Sample: true}
+	ref := templates.Ref{WorkspaceID: wid, Sample: true}
+	if b.Kind != templates.KindAutoReply && b.Kind != templates.KindCSAT {
+		ref.AuthorUserID = p.ActorUserID()
+	}
 	var err error
 	if ref.BrandID, err = s.optionalRef(ctx, wid, b.BrandID, "brands", "Brand"); err != nil {
 		return nil, err
@@ -449,12 +452,6 @@ func (s *service) preview(ctx context.Context, p *auth.Principal, b previewBody)
 		signature = tc.Fill(body)
 	case templates.KindAutoReply:
 		out.Problems = append(templates.Check(body, templates.KindAutoReply, fields), templates.Check(b.Subject, templates.KindSubject, fields)...)
-		delete(tc.Values.HTML, "agent.signature")
-		for _, k := range []string{"agent.name", "agent.first_name", "agent.last_name", "agent.title", "agent.phone", "agent.pronouns", "agent.avatar_url"} {
-			delete(tc.Values.Text, k)
-		}
-		tc.PersonalSignature = ""
-		signature = tc.Signature()
 		content = tc.Fill(body)
 		subject = autoSubject(tc.FillText(b.Subject), tc.Values.Text["ticket.subject"], number, tag)
 		history = nil

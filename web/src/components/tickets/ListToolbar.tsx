@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Menu, MenuCheckItem, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuTrigger } from "@/components/ui/menu";
 import { Picker } from "@/components/ui/picker";
 import { Tooltip } from "@/components/ui/tooltip";
-import type { Channel, Priority, Severity } from "@/lib/api/types";
+import type { Channel, InboxLayout, Priority, Severity } from "@/lib/api/types";
 import { encodeFieldFilters, parseFieldFilters, type InboxSearch } from "@/lib/folders";
 import { fieldText, useDisplay, useTicketFields, type CustomField } from "./fields";
 import { q } from "@/lib/queries";
@@ -22,7 +22,6 @@ import { inSentence } from "@/i18n";
 /** Address picker values for an alias: the address a ticket was written to. */
 const TO = "to:";
 
-export type InboxLayout = "split" | "list";
 
 const sorts = ["last_message_at", "created_at", "priority", "severity", "due"] as const;
 const noSeverityMark = <span className="h-[14px] w-[20px] rounded-[4px] border border-dashed border-line-strong" />;

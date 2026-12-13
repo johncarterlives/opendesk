@@ -37,6 +37,25 @@ Answer it in one of two ways:
 
 Send a test event with **Send test** or `POST /v1/webhooks/{id}/test`. It delivers a `webhook.test` event.
 
+## Sent by an automation
+
+An automation's **Send webhook** action (`{"type": "send_webhook", "value": "<webhook id>"}`) hands a ticket to one webhook. When the automation runs, that webhook alone gets one signed `automation.webhook` delivery, whatever its events list, a moment after the run:
+
+```json
+{
+  "type": "automation.webhook",
+  "visibility": "agents",
+  "data": {
+    "automation": { "id": "...", "name": "Second level" },
+    "trigger": "ticket_created",
+    "ticket": { "id": "...", "number": 1042, "subject": "Crash on save", "tags": [] },
+    "message_id": "..."
+  }
+}
+```
+
+`ticket` is the same object `ticket.updated` carries, read right after the run, so it includes the run's own changes, and `message_id` is the message the run was about, or `null`. Each run queues one delivery, and a retried run keeps the same `OD-Event-Id`: deduplicate on it, as for every event, since a delivery whose answer was lost is sent again. It is not an event of the [events catalog](/api/events/): it never goes to other webhooks, to realtime or to `GET /v1/events`, and a webhook subscribed to `*` gets it only from automations that name it. To receive only what automations send, subscribe the webhook to `automation.webhook` alone. Nothing is sent while the webhook is off or not verified, for a ticket of a private team the webhook is not granted, or while the workspace is suspended.
+
 ## Payload
 
 The body is the event [envelope](/api/events/#envelope), without `topics`:

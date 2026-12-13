@@ -398,7 +398,13 @@
     "noSeverity": "Aucune gravité",
     "replyVariablesHint": "Les variables d’expéditeur, comme le nom de l’agent, sont vides dans les réponses automatiques.",
     "chooseValue": "Choisir une valeur",
-    "chooseLine": "Choisir une ligne"
+    "chooseLine": "Choisir une ligne",
+    "chooseWebhook": "Choisir un webhook",
+    "sendWebhookHint": "Envoie ce ticket au webhook une fois par exécution, quels que soient les événements auxquels il est abonné.",
+    "webhookOff": "Désactivé",
+    "webhookUnverified": "Non vérifié",
+    "manageWebhooks": "Gérer les webhooks",
+    "newWebhook": "Nouveau webhook"
   },
   "triggers": {
     "ticket_created": "Un ticket est créé",
@@ -463,7 +469,8 @@
     "delete_ticket": "Supprimer le ticket",
     "merge_into_open_ticket": "Fusionner dans le ticket ouvert du contact",
     "set_field": "Définir un champ",
-    "set_reply_address": "Définir l’adresse de réponse"
+    "set_reply_address": "Définir l’adresse de réponse",
+    "send_webhook": "Envoyer un webhook"
   },
   "unsaved": {
     "title": "Quitter sans enregistrer ?",

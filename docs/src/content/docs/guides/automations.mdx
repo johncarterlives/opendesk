@@ -110,6 +110,7 @@ Text fields compare with **contains**, **doesn't contain**, **contains any of**,
 | **Set field** | Fills in a ticket custom field. Leave it empty to clear the field. |
 | **Send a reply** | Sends a reply to the customer. It takes [variables](/guides/email-templates/variables/), with no agent. See [Automatic replies](#automatic-replies). |
 | **Add an internal note** | Adds a note only the team sees. |
+| **Send webhook** | Sends the ticket to one of your [webhooks](/api/webhooks/#sent-by-an-automation) a moment later, as an `automation.webhook` event: once per run, to that webhook alone, whatever events it subscribes to. It changes nothing on the ticket, so it works on every trigger. Skipped when the webhook is off, not verified yet or not granted the ticket's private team. |
 | **Mark as spam** | Moves the ticket to Spam. |
 | **Delete ticket** | Deletes the ticket, as **Delete ticket** in its menu does. Nothing else runs on it: not the automation's other steps, the automations after it, auto-assignment or notifications. For mail you never want to keep, such as form notifications. |
 | **Merge into the contact's open ticket** | On **A ticket is created** only. Merges the new ticket into the same contact's latest open, pending or on hold ticket, within a number of days and, as an option, with the same subject. See [Merge follow-ups](#merge-follow-ups). |

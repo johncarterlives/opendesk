@@ -163,7 +163,7 @@ else on a new ticket on the `phone` channel, routed like any new ticket
 (`routing.Resolve` with channel `phone`, so routing rules can send phone tickets to a team),
 named "Call from …" or "Call to …" in the workspace's `locale` when the agent app speaks it
 (French, German, Czech or Simplified Chinese (`zh`, `zh-CN`, `zh-Hans`); else English, `internal/phone/texts.go`), and running the `ticket_created`
-automations. Like an `api` ticket, a phone ticket has no reply address: replies there are recorded, not emailed. Merged,
+automations. A phone ticket has no reply address of its own: a reply there is recorded, and emailed to the contact only when it names `mailbox_id` and the contact has an email address (contracts/teams.md "Reply address"). Merged,
 deleted, spam and closed tickets are never reused. A call is placed once, on its first event,
 so the insight card can show its ticket; the ticket moves up (`updated_at`, `ticket.updated`
 with `changes: ["calls"]`) when the call lands on it and when it ends.

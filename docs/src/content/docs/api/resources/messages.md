@@ -87,6 +87,8 @@ A reply's [template variables](/guides/email-templates/variables/), such as `{{ 
 
 `status` sets the ticket status in the same step. A reply on an email ticket is queued for delivery through the mailbox; watch `delivery_status` change from `pending` to `sent` (or `failed` or `bounced`) through the `message.updated` event.
 
+A reply on a phone or API ticket is recorded on the ticket and not emailed (`delivery_status: "none"`), unless it names `mailbox_id`: then it is emailed to the contact from that address, which becomes the ticket's reply address. When the contact has no email address, it is still only recorded. The first message of `POST /v1/tickets` and an automation's **Send reply** on such a ticket are recorded only.
+
 A reply from a mailbox with no way to send (`sending: "system_off"`, see [Mailboxes](/api/resources/mailboxes/#sending-through-opendesk)) is `422 mailbox_cannot_send` and stores nothing:
 
 ```json

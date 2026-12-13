@@ -30,7 +30,7 @@ export const eventGroups: { label: ParseKeys<"ui">; events: string[] }[] = [
   { label: "webhookGroups.wiki", events: ["wiki_page.created", "wiki_page.updated", "wiki_page.moved", "wiki_page.deleted"] },
   { label: "webhookGroups.savedReplies", events: ["saved_reply.created", "saved_reply.updated", "saved_reply.deleted"] },
   { label: "webhookGroups.views", events: ["view.created", "view.updated", "view.deleted"] },
-  { label: "webhookGroups.automations", events: ["automation.created", "automation.updated", "automation.deleted"] },
+  { label: "webhookGroups.automations", events: ["automation.created", "automation.updated", "automation.deleted", "automation.webhook"] },
   { label: "webhookGroups.slaPolicies", events: ["sla_policy.created", "sla_policy.updated", "sla_policy.deleted"] },
   { label: "webhookGroups.teams", events: ["team.created", "team.updated", "team.deleted"] },
 ];

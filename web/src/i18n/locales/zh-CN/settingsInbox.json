@@ -384,7 +384,13 @@
     "noSeverity": "无严重程度",
     "replyVariablesHint": "在自动回复中，发件人变量（例如客服姓名）为空。",
     "chooseValue": "选择值",
-    "chooseLine": "选择线路"
+    "chooseLine": "选择线路",
+    "chooseWebhook": "选择 Webhook",
+    "sendWebhookHint": "每次运行将此工单发送到该 Webhook 一次，无论它订阅了哪些事件。",
+    "webhookOff": "已关闭",
+    "webhookUnverified": "未验证",
+    "manageWebhooks": "管理 Webhook",
+    "newWebhook": "新建 Webhook"
   },
   "triggers": {
     "ticket_created": "工单创建时",
@@ -449,7 +455,8 @@
     "delete_ticket": "删除工单",
     "merge_into_open_ticket": "合并到联系人的待处理工单",
     "set_field": "设置字段",
-    "set_reply_address": "设置回复地址"
+    "set_reply_address": "设置回复地址",
+    "send_webhook": "发送 Webhook"
   },
   "unsaved": {
     "title": "不保存就离开？",

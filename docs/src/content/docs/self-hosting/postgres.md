@@ -42,6 +42,19 @@ DATABASE_URL_DIRECT=postgres://user:pass@ep-cool-name-123456.us-east-2.aws.neon.
 
 Turn off autosuspend (scale to zero) on the branch opendesk uses. The event relay and job workers hold a direct connection open, and suspending the compute interrupts realtime delivery.
 
+## Prisma Postgres
+
+On [Prisma Postgres](https://www.prisma.io/postgres), each database has a pooled and a direct host, with the same user and password on both:
+
+```sh
+# Pooled: PgBouncer in transaction mode
+DATABASE_URL=postgres://user:pass@pooled.db.prisma.io:5432/postgres?sslmode=require
+# Direct
+DATABASE_URL_DIRECT=postgres://user:pass@db.prisma.io:5432/postgres?sslmode=require
+```
+
+Set both. The pooled host accepts `LISTEN` without an error and then delivers no notifications, so with it in both variables opendesk still starts, and the event relay and job workers fall back to polling once a second. A session lock taken through it is not exclusive either: when two instances migrate through it at the same time, one fails with a duplicate key error, and the migration lock can stay held until the connection that took it is closed.
+
 ## Other managed Postgres
 
 The same rule applies to any provider with a pooler, such as PgBouncer in transaction mode: put the pooled URL in `DATABASE_URL` and a direct URL in `DATABASE_URL_DIRECT`. Use `sslmode=require` (or stricter) for any database reached over a network.

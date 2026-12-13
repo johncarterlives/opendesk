@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/deps"
 	"github.com/useopendesk/opendesk/internal/domain"
 	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
+	"github.com/useopendesk/opendesk/internal/ids"
 	"github.com/useopendesk/opendesk/internal/jobs"
 	"github.com/useopendesk/opendesk/internal/templates"
 )
@@ -34,7 +36,7 @@ type TriggerWorker struct {
 }
 
 func (w *TriggerWorker) Work(ctx context.Context, job *river.Job[jobs.TicketTriggerArgs]) error {
-	return RunTrigger(ctx, w.D, job.Args)
+	return runTriggerKeyed(ctx, w.D, job.Args, "job:"+strconv.FormatInt(job.ID, 10))
 }
 
 var errCallTicketMoved = errors.New("call ticket moved during trigger")
@@ -42,15 +44,21 @@ var errCallTicketMoved = errors.New("call ticket moved during trigger")
 // RunTrigger applies SLA policies, automations, auto-assignment and the new ticket and
 // reply notifications for one ticket change, in one transaction.
 func RunTrigger(ctx context.Context, d *deps.Deps, a jobs.TicketTriggerArgs) error {
+	return runTriggerKeyed(ctx, d, a, "run:"+ids.New().String())
+}
+
+// runTriggerKeyed runs the trigger under key, the name of this run: a retry of the same
+// trigger job keeps it, so what an automation queues for the run is queued once.
+func runTriggerKeyed(ctx context.Context, d *deps.Deps, a jobs.TicketTriggerArgs, key string) error {
 	for {
-		err := runTrigger(ctx, d, a)
+		err := runTrigger(ctx, d, a, key)
 		if !errors.Is(err, errCallTicketMoved) {
 			return err
 		}
 	}
 }
 
-func runTrigger(ctx context.Context, d *deps.Deps, a jobs.TicketTriggerArgs) error {
+func runTrigger(ctx context.Context, d *deps.Deps, a jobs.TicketTriggerArgs, key string) error {
 	// A suspended workspace runs no automations (contracts/admin.md).
 	if suspended, err := domain.WorkspaceSuspended(ctx, d.DB.Pool, a.WorkspaceID); err != nil || suspended {
 		return err
@@ -86,7 +94,7 @@ func runTrigger(ctx context.Context, d *deps.Deps, a jobs.TicketTriggerArgs) err
 		if err != nil {
 			return err
 		}
-		run := &triggerRun{d: d, tx: tx, wid: a.WorkspaceID, tid: a.TicketID, fired: map[uuid.UUID]bool{}, messageID: a.MessageID, callID: a.CallID}
+		run := &triggerRun{d: d, tx: tx, wid: a.WorkspaceID, tid: a.TicketID, fired: map[uuid.UUID]bool{}, messageID: a.MessageID, callID: a.CallID, key: key}
 
 		updated := func(field string) bool {
 			return a.Trigger == jobs.TriggerTicketUpdated && slices.Contains(a.Changes, field)
@@ -206,6 +214,8 @@ type triggerRun struct {
 	// gone is set when an automation deleted the ticket or merged it into another: nothing
 	// else runs on it.
 	gone bool
+	// key names this run: the trigger job, so its retries share it (send_webhook).
+	key string
 }
 
 // automations evaluates the enabled automations for trigger in position order.
@@ -260,7 +270,7 @@ func (r *triggerRun) automations(ctx context.Context, trigger string, messageID 
 			continue
 		}
 		r.fired[a.ID] = true
-		c, err := r.apply(ctx, a, facts)
+		c, err := r.apply(ctx, a, facts, trigger, messageID)
 		if err != nil {
 			return err
 		}
@@ -526,7 +536,7 @@ func compare(op, have, want string) bool {
 
 // apply runs an automation's actions, attributed to the automation, and returns the
 // ticket fields it changed.
-func (r *triggerRun) apply(ctx context.Context, a automation, f facts) ([]string, error) {
+func (r *triggerRun) apply(ctx context.Context, a automation, f facts, trigger string, messageID *uuid.UUID) ([]string, error) {
 	actor := Actor{Type: "automation", Meta: map[string]any{"automation_id": a.ID.String(), "automation_name": a.Name}}
 	// Deleting wins over the rest: no other step of the automation runs (no reply goes out
 	// for a ticket about to vanish), and nothing else runs on the ticket after it.
@@ -627,6 +637,19 @@ func (r *triggerRun) apply(ctx context.Context, a automation, f facts) ([]string
 			if _, err := r.d.Jobs.InsertTx(ctx, r.tx, jobs.AIProcedureRunArgs{WorkspaceID: r.wid, TicketID: r.tid, AutomationID: a.ID, ProcedureID: id,
 				MessageID: r.messageID, CallID: r.callID}, &river.InsertOpts{MaxAttempts: 3, UniqueOpts: river.UniqueOpts{ByArgs: true}}); err != nil {
 				return nil, fmt.Errorf("automation %s: run_procedure: %w", a.ID, err)
+			}
+		case "send_webhook":
+			// One signed delivery to this webhook, built by a job after the run commits so it
+			// carries the ticket as the run left it. Unique by the run, the automation and the
+			// webhook (contracts/events.md "Automation webhooks"); it changes nothing here.
+			id, err := uuid.Parse(act.Value)
+			if err != nil {
+				continue
+			}
+			if _, err := r.d.Jobs.InsertTx(ctx, r.tx, jobs.AutomationWebhookArgs{WorkspaceID: r.wid, TicketID: r.tid, WebhookID: id,
+				AutomationID: a.ID, AutomationName: a.Name, Trigger: trigger, MessageID: messageID, RunKey: r.key},
+				&river.InsertOpts{Queue: jobs.QueueWebhooks, MaxAttempts: 5, UniqueOpts: river.UniqueOpts{ByArgs: true}}); err != nil {
+				return nil, fmt.Errorf("automation %s: send_webhook: %w", a.ID, err)
 			}
 		case "ai_triage":
 			// The hook skips (nil, nil) when AI is off, out of AI balance or unavailable; an

@@ -39,8 +39,9 @@ const (
 	BoxMentions    = "mentions"
 	BoxNeedsAction = "needs_action"
 	BoxSnoozed     = "snoozed"
-	// BoxAIReview is "Ready for review": conversations in an inbox whose draft an AI client
-	// saved and no person has saved, sent or discarded since (contracts/collab.md "AI drafts").
+	// BoxAIReview is "Ready for review": conversations in an inbox or Sent, as for Needs action,
+	// whose draft an AI client saved and no person has saved, sent or discarded since
+	// (contracts/collab.md "AI drafts").
 	BoxAIReview = "ai_review"
 )
 
@@ -101,7 +102,9 @@ func boxSQL(box, u string) string {
 	case BoxSnoozed:
 		return `t.snoozed_until IS NOT NULL AND ` + handlingSQL + ` AND ` + workFolders
 	case BoxAIReview:
-		return aiDraftSQL + ` AND t.folder_ids && ` + inboxSQL
+		// The AI queue hands out Needs action conversations, those only in Sent included (an
+		// archived one we wrote last), so their drafts wait for review there too.
+		return aiDraftSQL + ` AND ` + workFolders
 	}
 	return `t.folder_ids && ` + inboxSQL + ` AND ` + notSnoozedSQL
 }
@@ -166,7 +169,7 @@ type CollabBoxCounts struct {
 	Drafts      int `json:"drafts"`
 	NeedsAction int `json:"needs_action"`
 	Snoozed     int `json:"snoozed"`
-	AIReview    int `json:"ai_review" doc:"Conversations in an inbox with an AI draft waiting for a person (Ready for review)"`
+	AIReview    int `json:"ai_review" doc:"Conversations in an inbox or Sent with an AI draft waiting for a person (Ready for review)"`
 	Spam        int `json:"spam" doc:"Unread conversations in spam, which never reach Needs action or the AI queue"`
 }
 
@@ -182,7 +185,7 @@ func (s *service) registerThreadRoutes(api huma.API) {
 	collabOp(api, huma.Operation{OperationID: "list-collab-threads", Method: http.MethodGet, Path: "/v1/collab/threads",
 		Summary: "List conversations"},
 		func(ctx context.Context, in *listThreadsInput) (*struct{ Body httpx.Page[MailThread] }, error) {
-			p, err := s.requireDrafter(ctx, auth.RoleViewer)
+			p, organizationAccounts, err := s.requireThreadReader(ctx)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
@@ -208,6 +211,9 @@ func (s *service) registerThreadRoutes(api huma.API) {
 				return userArg
 			}
 			where := []string{`t.workspace_id = $1`}
+			if organizationAccounts != nil {
+				where = append(where, `t.account_id = ANY(`+arg(organizationAccounts)+`)`, `t.account_id IN `+visibleAccountsSQL(user()))
+			}
 			box := in.Box
 			if box == "" {
 				box = BoxInbox
@@ -217,6 +223,9 @@ func (s *service) registerThreadRoutes(api huma.API) {
 				id, err := parseID(in.AccountID, "Account")
 				if err != nil {
 					return nil, err
+				}
+				if organizationAccounts != nil && !slices.Contains(organizationAccounts, id) {
+					return nil, httpx.NotFound("Account")
 				}
 				if _, err := visibleAccount(ctx, s.d.DB.Pool, p, id); err != nil {
 					return nil, notFound(err, "Account")
@@ -232,6 +241,9 @@ func (s *service) registerThreadRoutes(api huma.API) {
 				f, err := loadFolder(ctx, s.d.DB.Pool, p.WorkspaceID, id)
 				if err != nil {
 					return nil, notFound(err, "Folder")
+				}
+				if organizationAccounts != nil && !slices.Contains(organizationAccounts, f.AccountID) {
+					return nil, httpx.NotFound("Folder")
 				}
 				if _, err := visibleAccount(ctx, s.d.DB.Pool, p, f.AccountID); err != nil || (accountID != nil && *accountID != f.AccountID) {
 					return nil, httpx.NotFound("Folder")
@@ -327,13 +339,22 @@ func (s *service) registerThreadRoutes(api huma.API) {
 		Summary: "Get a conversation with its messages and comments"},
 		func(ctx context.Context, in *threadIDInput) (*detailBody, error) {
 			// Reading changes no state: read and unread are actions (contracts/collab.md).
-			p, err := s.requireDrafter(ctx, auth.RoleViewer)
+			p, organizationAccounts, err := s.requireThreadReader(ctx)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
 			id, err := parseID(in.ID, "Conversation")
 			if err != nil {
 				return nil, err
+			}
+			if organizationAccounts != nil {
+				t, err := visibleThread(ctx, s.d.DB.Pool, p, id)
+				if err != nil {
+					return nil, notFound(err, "Conversation")
+				}
+				if _, err := organizedAccount(ctx, s.d.DB.Pool, p, organizationAccounts, t.AccountID); err != nil {
+					return nil, httpx.Wrap(err)
+				}
 			}
 			out, err := s.threadDetail(ctx, s.d.DB.Pool, p, id)
 			if err != nil {
@@ -357,11 +378,23 @@ func (s *service) registerThreadRoutes(api huma.API) {
 				Threads []MailThread `json:"threads"`
 			}
 		}, error) {
-			p, err := s.require(ctx, auth.RoleAgent)
+			b := in.Body
+			caller := auth.FromContext(ctx)
+			var p *auth.Principal
+			var grants []uuid.UUID
+			var err error
+			key := caller != nil && caller.Kind == auth.KindAPIKey
+			if key {
+				if b.Action != ActionArchive && b.Action != ActionMove {
+					return nil, httpx.Wrap(auth.ErrForbidden)
+				}
+				p, grants, err = s.collabKeyMember(ctx, s.d.DB.Pool, auth.RoleAgent, auth.ScopeCollabOrganize, false)
+			} else {
+				p, err = s.require(ctx, auth.RoleAgent)
+			}
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			b := in.Body
 			if !slices.Contains(Actions, b.Action) {
 				return nil, httpx.Validation("Unknown action.")
 			}
@@ -378,6 +411,13 @@ func (s *service) registerThreadRoutes(api huma.API) {
 			}
 			if len(threads) != len(tids) {
 				return nil, httpx.NotFound("Conversation")
+			}
+			if key {
+				for _, t := range threads {
+					if !slices.Contains(grants, t.AccountID) {
+						return nil, httpx.NotFound("Conversation")
+					}
+				}
 			}
 			if b.Action == ActionCategorize {
 				if err := s.categorizeThreads(ctx, p, threads, b.Category); err != nil {
@@ -406,11 +446,19 @@ func (s *service) registerThreadRoutes(api huma.API) {
 				}
 				byAccount[t.AccountID] = append(byAccount[t.AccountID], t.ID)
 			}
+			if key && len(order) != 1 {
+				return nil, httpx.Validation("Choose conversations in the same mail account.")
+			}
 			for _, aid := range order {
 				if b.Action == ActionCategorize {
 					break // admitted atomically above, including any durable Gmail intent
 				}
-				a, err := loadAccount(ctx, s.d.DB.Pool, p.WorkspaceID, aid)
+				var a *accountRow
+				if key {
+					a, err = organizedAccount(ctx, s.d.DB.Pool, p, grants, aid)
+				} else {
+					a, err = loadAccount(ctx, s.d.DB.Pool, p.WorkspaceID, aid)
+				}
 				if err != nil {
 					return nil, httpx.Wrap(err)
 				}
@@ -422,6 +470,34 @@ func (s *service) registerThreadRoutes(api huma.API) {
 				}
 				list := byAccount[aid]
 				err = s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
+					if key {
+						member, accounts, err := s.collabKeyMember(ctx, tx, auth.RoleAgent, auth.ScopeCollabOrganize, true)
+						if err != nil {
+							return err
+						}
+						if _, err := loadAccountForUpdate(ctx, tx, aid); err != nil {
+							return err
+						}
+						if a, err = organizedAccount(ctx, tx, member, accounts, aid); err != nil {
+							return err
+						}
+						if folder != nil {
+							folder, err = loadFolder(ctx, tx, p.WorkspaceID, folder.ID)
+							if err != nil {
+								return notFound(err, "Folder")
+							}
+							if !organizationDestination(a.Provider, folder.Kind, folder.Role) {
+								return httpx.Validation("Choose a destination folder available for mail organization.")
+							}
+						}
+						data := map[string]any{"action": b.Action, "member_id": member.UserID, "thread_ids": list}
+						if folder != nil {
+							data["folder_id"] = folder.ID
+						}
+						if err := audit.Log(ctx, tx, caller, p.WorkspaceID, "collab.mail_organized", "collab_account", &aid, data); err != nil {
+							return err
+						}
+					}
 					if b.Action == ActionSnooze {
 						if err := snoozeThreads(ctx, tx, a.WorkspaceID, list, *b.Until); err != nil {
 							return err

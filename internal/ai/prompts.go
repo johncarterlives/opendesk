@@ -132,7 +132,7 @@ Return JSON matching the schema:
 Rules:
 - Only describe facts, steps and policies that the support team stated or confirmed in the conversations. What customers claim is not a fact. When a step needs information the conversations do not contain, write a [placeholder] for the editor.
 - Generalize: remove every personal or account detail (names, emails, phone numbers, order or invoice numbers, addresses, account ids, customer-specific links).
-- Address the reader as "you". Write in English unless the workspace guidance names another language.
+- Address the reader as "you". Write in the language the workspace guidance names.
 ` + writingBans + "\n" + dataRules
 
 var toneText = map[string]string{
@@ -146,6 +146,12 @@ var toneText = map[string]string{
 // guidance renders the workspace's tone, language and instructions. Admin-written text
 // is trusted guidance but still delimited, so it reads as one unit.
 func guidance(workspace string, s hd.AISettings, toneOverride, customerLang string) string {
+	return guidanceIn(workspace, s, toneOverride, customerLang, "")
+}
+
+// guidanceIn is guidance with the language fixed: writeIn, a BCP 47 tag, replaces the
+// workspace's reply language when it is set.
+func guidanceIn(workspace string, s hd.AISettings, toneOverride, customerLang, writeIn string) string {
 	tone := s.Tone
 	if toneOverride != "" {
 		tone = toneOverride
@@ -157,7 +163,9 @@ func guidance(workspace string, s hd.AISettings, toneOverride, customerLang stri
 	} else {
 		b.WriteString("Tone, as described by the workspace: " + attr(tone) + "\n")
 	}
-	if s.ReplyLanguage == "workspace" {
+	if writeIn != "" {
+		b.WriteString("Language: write in " + attr(writeIn) + ", whatever language the conversations are in. Keep product names and interface labels as the knowledge base writes them.\n")
+	} else if s.ReplyLanguage == "workspace" {
 		b.WriteString("Language: write in the workspace's language, which is English unless the instructions below name another, even when the customer wrote in a different language.\n")
 	} else {
 		line := "Language: write in the language of the customer's most recent message"

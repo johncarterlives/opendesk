@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 export const RESOURCES = ["tickets", "contacts", "kb", "changelog", "wiki", "settings", "realtime", "collab"] as const;
 export type Resource = (typeof RESOURCES)[number];
 /** What a key may do on a resource: read and write are independent; realtime subscribes to live events; collab drafts replies as the key's creator. */
-export type Level = "write" | "readWrite" | "read" | "subscribe" | "draft";
+export type Level = "write" | "readWrite" | "read" | "subscribe" | "draft" | "organize" | "draftOrganize";
 
 /** A key's scopes as one entry per resource, with exactly the permissions it has there. */
 export function groupScopes(scopes: string[]): { resource: Resource; level: Level }[] {
@@ -18,7 +18,10 @@ export function groupScopes(scopes: string[]): { resource: Resource; level: Leve
     if (r === "realtime") {
       if (set.has("realtime")) out.push({ resource: r, level: "subscribe" });
     } else if (r === "collab") {
-      if (set.has("collab:draft")) out.push({ resource: r, level: "draft" });
+      const draft = set.has("collab:draft");
+      const organize = set.has("collab:organize");
+      if (organize) out.push({ resource: r, level: draft ? "draftOrganize" : "organize" });
+      else if (draft) out.push({ resource: r, level: "draft" });
     } else if (set.has(`${r}:write`)) out.push({ resource: r, level: set.has(`${r}:read`) ? "readWrite" : "write" });
     else if (set.has(`${r}:read`)) out.push({ resource: r, level: "read" });
   }
@@ -32,7 +35,7 @@ const chipBase = "inline-flex h-5 shrink-0 items-center gap-1 rounded-sm border 
 
 /**
  * One resource as a chip with only the levels the key has there: an eye for read, the pencil
- * beside it for write. Realtime and collab have one scope each and say it in a word. Its tooltip
+ * beside it for write. Realtime and Collab use text labels for their permissions. Its tooltip
  * says it in full ("Tickets : lecture et écriture").
  */
 function Chip({ resource, level }: { resource: Resource; level: Level }) {
@@ -43,7 +46,7 @@ function Chip({ resource, level }: { resource: Resource; level: Level }) {
     <Tooltip content={words}>
       <span aria-label={words} data-level={level} className={chipBase}>
         {name}
-        {level === "subscribe" || level === "draft" ? (
+        {level === "subscribe" || level === "draft" || level === "organize" || level === "draftOrganize" ? (
           <span className="text-fg-4">· {t(`apiKeys.list.word.${level}`)}</span>
         ) : (
           <>

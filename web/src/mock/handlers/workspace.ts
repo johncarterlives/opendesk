@@ -228,6 +228,14 @@ export function registerWorkspace() {
     return { workspace: ws.workspace, role };
   });
 
+  function keyMailAccounts(ctx: Ctx, key: ApiKey, scopes: string[]): string[] | undefined {
+    if (!scopes.includes("collab:organize")) return undefined;
+    const accounts = strArr(ctx.body.mail_account_ids) ?? key.mail_account_ids;
+    if (!accounts?.length) throw invalid("Choose at least one mail account to organize.");
+    if (key.created_by?.id !== db.meId && accounts.some((id) => !key.mail_account_ids?.includes(id))) throw forbidden();
+    return [...new Set(accounts)];
+  }
+
   // API keys: the secret is only returned on create.
   // Like the API: a recording key carries its failed requests of the last 24 hours (the mock's
   // made-up log below has one), null otherwise.
@@ -245,6 +253,7 @@ export function registerWorkspace() {
     const secret = `od_live_${randomToken(43)}`;
     const key: ApiKey = { id: uuid(), name, prefix: secret.slice(0, 16), scopes, last_used_at: null, expires_at: s(ctx, "expires_at") ?? null, created_at: nowIso(), created_by: userRef(db.meId) };
     key.bot_id = keyBot(ctx, scopes);
+    key.mail_account_ids = keyMailAccounts(ctx, key, scopes);
     setGrants(ctx.ws, key, privateTeams(ctx, []));
     ctx.ws.apiKeys.unshift(key);
     audit(ctx.ws, "api_key.created", "api_key", key.id, { name });
@@ -256,7 +265,8 @@ export function registerWorkspace() {
     // Like the API: adding a scope needs the same fresh sign-in as making a key.
     const scopes = strArr(ctx.body.scopes);
     const before = key.scopes;
-    if (scopes && scopes.some((sc) => !before.includes(sc))) {
+    const accounts = keyMailAccounts(ctx, key, scopes ?? before);
+    if (scopes?.some((sc) => !before.includes(sc)) || accounts?.some((id) => !key.mail_account_ids?.includes(id))) {
       if (db.stepUp === "mfa_required") throw new HttpError(403, "mfa_required", "this action requires two-factor authentication");
       if (db.stepUp === "reauth_required") throw new HttpError(403, "reauth_required", "For your security, sign in again to do this. Your last sign-in is more than 12 hours old.");
     }
@@ -275,6 +285,7 @@ export function registerWorkspace() {
       }
     }
     assign(key, ctx.body, ["name", "scopes"]);
+    key.mail_account_ids = accounts;
     if (scopes && (scopes.length !== before.length || scopes.some((sc) => !before.includes(sc))))
       audit(ctx.ws, "api_key.scopes_changed", "api_key", key.id, { from: before, to: key.scopes });
     if ("private_team_ids" in ctx.body) setGrants(ctx.ws, key, privateTeams(ctx, key.private_team_ids ?? []));

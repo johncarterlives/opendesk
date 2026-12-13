@@ -45,7 +45,7 @@
       "inbox": "Doručené",
       "teams": "Týmy",
       "views": "Pohledy",
-      "workspace": "Workspace",
+      "workspace": "Další",
       "pages": "Stránky"
     },
     "show": "Zobrazit: {{name}}",
@@ -87,7 +87,7 @@
       "none": "Žádné"
     },
     "pages": {
-      "workspace": "Stránky workspace",
+      "workspace": "Stránky pro všechny",
       "teamspaces": "Teamspaces",
       "private": "Soukromé stránky",
       "today": "Dnešní poznámka",
@@ -99,6 +99,7 @@
   "list": {
     "label": "Konverzace",
     "search": "Hledat v poště",
+    "searchIn": "Hledat: {{place}}",
     "selectAll": "Vybrat vše",
     "selected_one": "Vybráno: {{count}}",
     "selected_few": "Vybráno: {{count}}",
@@ -402,6 +403,7 @@
     "close": "Zavřít",
     "noAccount": "Pro odesílání pošty připojte e-mailový účet",
     "fwdTitle": "Přeposlaná zpráva",
+    "replyQuoteTitle": "Původní zpráva",
     "fwdFrom": "Od",
     "fwdDate": "Datum",
     "fwdSubject": "Předmět",
@@ -537,6 +539,8 @@
       "oauth_state": "Platnost přihlášení vypršela nebo pochází z jiného prohlížeče. Zkuste to znovu.",
       "access_denied": "Přihlášení bylo zrušeno nebo ho Google zablokoval. V Google Workspace může být nutné, aby administrátor nejprve označil opendesk jako důvěryhodnou aplikaci: postup najdete pod „Připojit účet“, „Google“.",
       "provider_error": "Poskytovatel připojení odmítl. Zkuste to za chvíli znovu.",
+      "shared_mailbox_permissions": "Microsoft nepovolil přístup ke sdílené poště. Požádejte správce Microsoftu 365 o schválení oprávnění a zkuste to znovu.",
+      "shared_mailbox_access": "Microsoft nemohl otevřít sdílenou schránku. Zkontrolujte její adresu a přihlaste se účtem Microsoftu 365, který k ní má úplný přístup.",
       "account_conflict": "Tuto adresu již někdo v tomto workspace připojil.",
       "collab_required": "Collab je součástí tarifů Pro a Premium. Přejděte na vyšší tarif, abyste ho mohli používat.",
       "forbidden": "V tomto workspace nemůžete připojovat účty.",
@@ -558,6 +562,12 @@
     "googleHint": "Gmail a Google Workspace",
     "microsoft": "Microsoft",
     "microsoftHint": "Outlook a Microsoft 365",
+    "microsoftShared": {
+      "add": "Přidat sdílenou schránku Microsoftu 365",
+      "address": "Adresa sdílené schránky",
+      "addressHint": "Zadejte hlavní e-mailovou adresu sdílené schránky.",
+      "loginHint": "Vaše přihlašovací adresa pro Microsoft 365"
+    },
     "imap": "Jiný (IMAP)",
     "imapHint": "Libovolný server s IMAP a SMTP",
     "none": "V této instanci zatím není nastavený žádný poskytovatel. Požádejte jejího správce, aby přidal klienta Google nebo Microsoft nebo zapnul IMAP.",
@@ -648,7 +658,10 @@
       "title": "Odpovídání",
       "hint": "Jak všichni odpovídají na poštu z tohoto účtu",
       "replyAll": "Ve výchozím nastavení odpovídat všem",
-      "replyAllHint": "Pro všechny, kdo odpovídají z tohoto účtu, bude první volbou „Odpovědět všem“. Klávesa r stále odpovídá odesílateli a a všem."
+      "replyAllHint": "Pro všechny, kdo odpovídají z tohoto účtu, bude první volbou „Odpovědět všem“. Klávesa r stále odpovídá odesílateli a a všem.",
+      "fileAnswered": "Přesunout zodpovězenou poštu do",
+      "fileAnsweredHint": "Když někdo odpoví z opendesk, zpráva, na kterou odpověděl, se po odeslání odpovědi přesune z doručené pošty do této složky. Pošta, která mezitím přišla, zůstane v doručené poště. Totéž platí pro odpovědi odeslané z aplikací poskytovatele po zapnutí této volby.",
+      "fileAnsweredOff": "Ponechat v doručené poště"
     },
     "server": "Nastavení serveru",
     "serverHint": "Nové nastavení se před uložením vyzkouší",
@@ -705,6 +718,7 @@
       },
       "none": {
         "microsoft": "Znovu připojte účet, abyste zde mohli zobrazit a měnit automatické odpovědi Outlooku.",
+        "microsoftShared": "Automatické odpovědi této sdílené schránky spravujte v Outlooku.",
         "imap": "Servery IMAP nesdílejí automatické odpovědi s aplikacemi. Nastavte je u svého poskytovatele pošty."
       },
       "start": "Začátek",
@@ -733,7 +747,8 @@
     "goMail": "Přejít do pošty",
     "compose": "Napsat e-mail",
     "account": "E-mailový účet",
-    "group": "Pošta"
+    "group": "Pošta",
+    "seeAll": "Zobrazit všechnu poštu pro „{{query}}“"
   },
   "notifications": {
     "assigned": "Přiřazení konverzace od uživatele {{who}}",
@@ -1214,7 +1229,7 @@
     },
     "minimal": {
       "name": "Minimální",
-      "hint": "Oblíbené, Doručené, pošta a stránky. Týmy, pohledy a Workspace jsou skryté."
+      "hint": "Oblíbené, Doručené, pošta a stránky. Týmy, pohledy a Další jsou skryté."
     }
   },
   "section": {

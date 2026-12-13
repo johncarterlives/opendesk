@@ -8,13 +8,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"golang.org/x/time/rate"
+
+	"github.com/useopendesk/opendesk/internal/email"
 )
 
 // Provider HTTPS calls (Gmail and Microsoft Graph): the account's access token, one
@@ -222,10 +223,6 @@ const maxBusyWait = 15 * time.Second
 // maxHold bounds a hold, whatever the provider asks for.
 const maxHold = 24 * time.Hour
 
-// gmailRetryAt is the time in Gmail's own words for a rate limit ("User-rate limit
-// exceeded.  Retry after 2026-11-06T17:03:00.000Z"). Only the time is read from them.
-var gmailRetryAt = regexp.MustCompile(`Retry after (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z)`)
-
 // providerWait is the wait the provider asked for, if it asked: Retry-After in seconds or as
 // a date, or the time in Gmail's message for a rate limit.
 func providerWait(h http.Header, body []byte, now time.Time) (time.Duration, bool) {
@@ -243,10 +240,8 @@ func providerWait(h http.Header, body []byte, now time.Time) (time.Duration, boo
 		} `json:"error"`
 	}
 	if json.Unmarshal(body, &e) == nil {
-		if m := gmailRetryAt.FindStringSubmatch(e.Error.Message); m != nil {
-			if t, err := time.Parse(time.RFC3339Nano, m[1]); err == nil {
-				return max(t.Sub(now), 0), true
-			}
+		if t, ok := email.GmailRetryAt(e.Error.Message); ok {
+			return max(t.Sub(now), 0), true
 		}
 	}
 	return 0, false

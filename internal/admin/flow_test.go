@@ -10,7 +10,6 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -38,6 +37,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/natsx"
 	"github.com/useopendesk/opendesk/internal/plan"
 	"github.com/useopendesk/opendesk/internal/storage"
+	"github.com/useopendesk/opendesk/internal/testdb"
 )
 
 const (
@@ -57,9 +57,9 @@ type env struct {
 // billing on so limit overrides apply.
 func newEnv(t *testing.T) *env {
 	t.Helper()
-	dsn := os.Getenv("OPENDESK_TEST_DATABASE_URL")
+	dsn := testdb.URL()
 	if dsn == "" {
-		t.Skip("set OPENDESK_TEST_DATABASE_URL to run database tests")
+		t.Skip(testdb.SkipMessage)
 	}
 	ctx := context.Background()
 	var merr error

@@ -23,14 +23,15 @@ type CoreUser struct {
 	EmailVerified bool          `json:"email_verified"`
 	TOTPEnabled   bool          `json:"totp_enabled"`
 	TimeFormat    string        `json:"time_format" enum:"auto,12h,24h" doc:"The clock times are shown in: auto follows the browser's language and region in the app and is 24-hour in emails"`
+	InboxLayout   string        `json:"inbox_layout" enum:"split,list" doc:"How the inbox lays out on a wide screen: split puts the list beside a preview of the focused ticket, list shows the list alone"`
 	CreatedAt     time.Time     `json:"created_at"`
 }
 
-const userCols = `id, email, name, avatar_url, avatar_source, email_verified_at IS NOT NULL, totp_enabled, time_format, created_at`
+const userCols = `id, email, name, avatar_url, avatar_source, email_verified_at IS NOT NULL, totp_enabled, time_format, inbox_layout, created_at`
 
 func scanUser(row pgx.Row) (CoreUser, error) {
 	var u CoreUser
-	err := row.Scan(&u.ID, &u.Email, &u.Name, &u.AvatarURL, &u.AvatarSource, &u.EmailVerified, &u.TOTPEnabled, &u.TimeFormat, &u.CreatedAt)
+	err := row.Scan(&u.ID, &u.Email, &u.Name, &u.AvatarURL, &u.AvatarSource, &u.EmailVerified, &u.TOTPEnabled, &u.TimeFormat, &u.InboxLayout, &u.CreatedAt)
 	return u, err
 }
 

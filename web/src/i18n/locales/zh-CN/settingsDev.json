@@ -162,6 +162,15 @@
       "save": "保存",
       "error": "无法修改密钥的机器人"
     },
+    "organize": {
+      "label": "整理邮件",
+      "accounts": "邮件帐户",
+      "hint": "请选择此密钥可归档对话以及将对话移动到现有文件夹的邮件帐户。",
+      "required": "请至少选择一个邮件帐户。",
+      "noAccounts": "没有可用的邮件帐户。",
+      "loadError": "无法加载邮件帐户。",
+      "unavailable": "邮件帐户不可用"
+    },
     "scopes": {
       "menu": "编辑权限",
       "title": "{{name}} 的权限",
@@ -187,11 +196,15 @@
         "write": "只写",
         "read": "只读",
         "subscribe": "实时事件（订阅）",
-        "draft": "以你的身份起草回复"
+        "draft": "以你的身份起草回复",
+        "organize": "整理邮件",
+        "draftOrganize": "起草回复并整理邮件"
       },
       "word": {
         "subscribe": "订阅",
-        "draft": "以你的身份起草"
+        "draft": "以你的身份起草",
+        "organize": "整理",
+        "draftOrganize": "起草和整理"
       },
       "full": "完全访问",
       "readOnly": "只读",
@@ -496,7 +509,7 @@
     "agentOn": "Ollie 会先回复新聊天",
     "agentOff": "AI 客服已关闭",
     "agentHint": "名称、指令、工具和防护规则都在 AI 客服设置中。",
-    "identifyBody": "在你的服务器上用聊天组件密钥对 user_id 计算十六进制 HMAC-SHA256，作为 user_hash。切勿把密钥放进浏览器代码。没有有效哈希的会话仍然可用，但会标记为未验证。哈希有效时，company 会把用户关联到具有该外部 ID 的公司（如果存在），fields 则会设置 key 以 widget_ 开头的联系人字段。这些值变化后，再次调用 opendesk('update', …)。",
+    "identifyBody": "在你的服务器上用聊天组件密钥对 user_id 计算十六进制 HMAC-SHA256，作为 user_hash。切勿把密钥放进浏览器代码。没有有效哈希的会话仍然可用，但会标记为未验证。哈希有效时，company 会把用户关联到具有该外部 ID 的公司（如果存在），fields 则会设置 key 以 widget_ 开头的联系人字段。如果 company_hash（对 user_id、换行符和 company.id 计算的 HMAC）有效，还会用其名称创建尚不存在的公司，company.fields 会设置该公司 key 以 widget_ 开头的字段。这些值变化后，再次调用 opendesk('update', …)。",
     "rotate": "轮换密钥",
     "rotateTitle": "轮换聊天组件密钥？",
     "rotateBody": "在你部署新密钥之前，已验证身份的会话将无法通过验证。现有聊天不受影响。",

@@ -66,6 +66,7 @@ var Variables = []Variable{
 	{"ticket.created_date", "ticket", "Created", "The day the ticket was opened.", "18 October 2026", false, false},
 	{"ticket.labels", "ticket", "Labels", "The ticket's labels, a list.", "Billing, Refund", false, true},
 	{"agent.name", "agent", "Name", "Who sends the reply. Empty for automations and auto-replies.", "Alex Morgan", false, false},
+	{"agent.type", "agent", "Author type", "Human replies use human, bot replies use ai, and emails without an author leave this empty.", "human", false, false},
 	{"agent.first_name", "agent", "First name", "The first word of the sender's name.", "Alex", false, false},
 	{"agent.last_name", "agent", "Last name", "The rest of the sender's name.", "Morgan", false, false},
 	{"agent.title", "agent", "Job title", "From the sender's profile.", "Support engineer", false, false},

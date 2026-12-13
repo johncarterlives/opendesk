@@ -551,6 +551,8 @@ export function notify(
 
 export type NewMessage = {
   kind: "reply" | "note";
+  /** A reply on a phone or API ticket that names its sending address: emailed like an email ticket's. */
+  byEmail?: boolean;
   direction: "inbound" | "outbound";
   html: string;
   user?: UserRef | null;
@@ -587,7 +589,8 @@ export function buildMessage(ws: WsData, t: Ticket, m: NewMessage): Message {
   const at = m.at ?? nowIso();
   const isEmail = t.channel === "email";
   // Only an email reply goes out from an address; a note or a chat message has none.
-  const sentFrom = m.kind === "reply" && isEmail ? mailbox : undefined;
+  const mailed = isEmail || !!m.byEmail;
+  const sentFrom = m.kind === "reply" && mailed ? mailbox : undefined;
   // An AI reply is sent as the ticket's bot (its widget's or mailbox's, contracts/bots.md).
   const aiBot = m.bot ? botRefFor(ws, m.bot_id ?? botForTicket(ws, t).id, "") : null;
   const botLabel = aiBot?.name ?? m.bot;
@@ -620,7 +623,7 @@ export function buildMessage(ws: WsData, t: Ticket, m: NewMessage): Message {
     cc: m.cc ?? (ownMail && mailbox ? [t.received_at || mailbox.email] : []),
     bcc: m.bcc ?? [],
     attachments: m.attachments ?? [],
-    delivery_status: m.kind === "note" || inbound || !isEmail ? "none" : (m.delivery ?? "sent"),
+    delivery_status: m.kind === "note" || inbound || !mailed ? "none" : (m.delivery ?? "sent"),
     delivery_error: m.delivery_error ?? "",
     reply_to: inbound && isEmail ? (m.reply_to ?? "") : "",
     reply_address: inbound && isEmail && !m.auth_failed && m.reply_to && sameOrg(contact?.email ?? "", m.reply_to) ? m.reply_to : "",

@@ -156,7 +156,7 @@ export function registerAuth() {
     if (signedInUsers().length >= MAX_ACCOUNTS)
       throw new HttpError(409, "too_many_accounts", "You're signed in to the most accounts this browser can hold. Log out of one, then try again.");
     // A new account has no workspace yet: it goes through onboarding.
-    const u: User = { id: uuid(), email, name, avatar_url: null, avatar_source: null, email_verified: false, totp_enabled: false, time_format: "auto", created_at: nowIso() };
+    const u: User = { id: uuid(), email, name, avatar_url: null, avatar_source: null, email_verified: false, totp_enabled: false, time_format: "auto", inbox_layout: "split", created_at: nowIso() };
     db.users.push(u);
     return signInAs(u);
   });
@@ -268,6 +268,11 @@ export function registerAuth() {
     if (clock !== undefined) {
       if (clock !== "auto" && clock !== "12h" && clock !== "24h") throw invalid("time_format must be auto, 12h or 24h");
       u.time_format = clock;
+    }
+    const layout = s(ctx, "inbox_layout");
+    if (layout !== undefined) {
+      if (layout !== "split" && layout !== "list") throw invalid("inbox_layout must be split or list");
+      u.inbox_layout = layout;
     }
     return u;
   });

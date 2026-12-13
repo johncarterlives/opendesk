@@ -91,3 +91,72 @@ func TestReplyDraft(t *testing.T) {
 		t.Fatalf("an empty save kept a draft: %+v", got.Draft)
 	}
 }
+
+func TestReplyDraftSentAsNote(t *testing.T) {
+	e := hdtest.New(t, tickets.Register)
+	ws := e.NewWorkspace()
+	newTicket := func() string {
+		return createTicket(t, e, ws, map[string]any{"subject": "Note me", "contact": map[string]any{"email": "n@example.com", "name": "Nora"}}).ID.String()
+	}
+	save := func(tid string, who hdtest.Auth, html string) {
+		e.Do("PUT", "/v1/tickets/"+tid+"/reply-draft", who, map[string]any{"body_html": html}).Want(t, 200)
+	}
+	post := func(tid string, who hdtest.Auth, kind, html string) {
+		e.Do("POST", "/v1/tickets/"+tid+"/messages", who, map[string]any{"kind": kind, "body_html": html}).Want(t, 201)
+	}
+	hasDraft := func(tid string, who hdtest.Auth) bool {
+		var got struct{ Draft *tickets.ReplyDraft }
+		e.Do("GET", "/v1/tickets/"+tid+"/reply-draft", who, nil).Want(t, 200).JSON(t, &got)
+		return got.Draft != nil
+	}
+	agent, admin := ws.Agent.As(ws), ws.Admin.As(ws)
+
+	// The same words, laid out differently: the draft goes.
+	tk := newTicket()
+	save(tk, agent, "<p>Chase the carrier:   https://example.com/x</p>")
+	post(tk, agent, "note", "<p>Chase the carrier: https://example.com/x</p>")
+	if hasDraft(tk, agent) {
+		t.Fatal("the note left its words as my reply draft")
+	}
+
+	// Saved while typing, the rest written after switching to a note: the draft goes.
+	tk = newTicket()
+	save(tk, agent, "<p>Chase</p>")
+	post(tk, agent, "note", "<p>Chase the carrier tomorrow</p>")
+	if hasDraft(tk, agent) {
+		t.Fatal("the note left its beginning as my reply draft")
+	}
+
+	// A draft with other words, a teammate's draft, and a teammate's note: they stay.
+	tk = newTicket()
+	save(tk, agent, "<p>Hi Nora, your parcel is on its way.</p>")
+	save(tk, admin, "<p>For the record</p>")
+	post(tk, agent, "note", "<p>For the record</p>")
+	if !hasDraft(tk, agent) {
+		t.Fatal("a note with other words cleared my draft")
+	}
+	if !hasDraft(tk, admin) {
+		t.Fatal("my note cleared a teammate's draft")
+	}
+	post(tk, admin, "note", "<p>Hi Nora, your parcel is on its way.</p>")
+	if !hasDraft(tk, agent) {
+		t.Fatal("a teammate's note cleared my draft")
+	}
+
+	// A scheduled reply stays until it goes out.
+	tk = newTicket()
+	save(tk, agent, "<p>Later</p>")
+	e.Exec(`UPDATE ticket_reply_drafts SET send_at = now() + interval '1 day' WHERE ticket_id = $1`, tk)
+	post(tk, agent, "note", "<p>Later</p>")
+	if n := countRows(t, e, `SELECT count(*) FROM ticket_reply_drafts WHERE ticket_id = $1 AND send_at IS NOT NULL`, tk); n != 1 {
+		t.Fatalf("a note took a scheduled reply: %d left", n)
+	}
+
+	// A reply still clears my draft, whatever its words.
+	tk = newTicket()
+	save(tk, agent, "<p>Something else</p>")
+	post(tk, agent, "reply", "<p>Hello</p>")
+	if hasDraft(tk, agent) {
+		t.Fatal("a reply left my draft")
+	}
+}

@@ -109,6 +109,14 @@ describe("merge into the contact's open ticket", () => {
     expect(actionFitsTrigger("run_procedure", "ticket_updated")).toBe(false);
   });
 
+  it("sends a webhook on every trigger, which needs one chosen and is not an AI action", () => {
+    expect(actionLabel.send_webhook).toBe("Send webhook");
+    expect(newAction("send_webhook")).toEqual({ type: "send_webhook", value: "" });
+    expect(actionNeedsValue("send_webhook")).toBe(true);
+    expect(aiActions.has("send_webhook")).toBe(false);
+    for (const t of ["ticket_created", "customer_replied", "agent_replied", "ticket_updated", "call_ended"] as const) expect(actionFitsTrigger("send_webhook", t)).toBe(true);
+  });
+
   it("takes a window of 1 to 30 whole days, and offers one saved outside the choices", () => {
     for (const v of ["1", "7", "30"]) expect(validMergeWindow(v)).toBe(true);
     for (const v of ["", "0", "31", "1.5", "-2", " 7"]) expect(validMergeWindow(v)).toBe(false);

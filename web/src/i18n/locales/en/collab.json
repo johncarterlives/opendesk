@@ -45,7 +45,7 @@
       "inbox": "Inbox",
       "teams": "Teams",
       "views": "Views",
-      "workspace": "Workspace",
+      "workspace": "More",
       "pages": "Pages"
     },
     "show": "Show {{name}}",
@@ -87,7 +87,7 @@
       "none": "None"
     },
     "pages": {
-      "workspace": "Workspace pages",
+      "workspace": "Pages for everyone",
       "teamspaces": "Teamspaces",
       "private": "Private pages",
       "today": "Today's note",
@@ -99,9 +99,12 @@
   "list": {
     "label": "Conversations",
     "search": "Search mail",
+    "searchIn": "Search {{place}}",
     "selectAll": "Select all",
     "selected_one": "{{count}} selected",
     "selected_other": "{{count}} selected",
+    "discardDraftsConfirm_one": "Discard your drafts in this conversation? They are deleted from the mail account too. A teammate's draft, an AI draft waiting for review and mail on its way out stay, and so does the conversation.",
+    "discardDraftsConfirm_other": "Discard your drafts in {{count}} conversations? They are deleted from the mail account too. A teammate's draft, an AI draft waiting for review and mail on its way out stay, and so do the conversations.",
     "dragging_one": "1 conversation",
     "dragging_other": "{{count}} conversations",
     "clear": "Clear selection",
@@ -188,6 +191,7 @@
     "archive": "Archive",
     "inbox": "Move to inbox",
     "trash": "Move to trash",
+    "discardDrafts": "Discard drafts",
     "spam": "Report spam",
     "notSpam": "Not spam",
     "move": "Move to",
@@ -245,6 +249,9 @@
     "archived_other": "{{count}} conversations archived",
     "trashed_one": "Conversation moved to trash",
     "trashed_other": "{{count}} conversations moved to trash",
+    "draftsDiscarded_one": "Draft discarded",
+    "draftsDiscarded_other": "{{count}} drafts discarded",
+    "noOwnDrafts": "None of these drafts are yours to discard",
     "spammed_one": "Conversation reported as spam",
     "spammed_other": "{{count}} conversations reported as spam",
     "moved_one": "Conversation moved to {{folder}}",
@@ -367,6 +374,7 @@
     "close": "Close",
     "noAccount": "Connect a mail account to send mail",
     "fwdTitle": "Forwarded message",
+    "replyQuoteTitle": "Original message",
     "fwdFrom": "From",
     "fwdDate": "Date",
     "fwdSubject": "Subject",
@@ -500,6 +508,8 @@
       "oauth_state": "The sign-in expired or came from another browser. Try again.",
       "access_denied": "The sign-in was cancelled or Google blocked it. On Google Workspace, an admin may need to trust opendesk first: the steps are under Connect account, Google.",
       "provider_error": "The provider refused the connection. Try again in a moment.",
+      "shared_mailbox_permissions": "Microsoft did not grant access to shared mail. Ask your Microsoft 365 admin to approve the shared mail permissions and try again.",
+      "shared_mailbox_access": "Microsoft could not open this shared mailbox. Check its address and sign in with a Microsoft 365 account that has Full Access to it.",
       "account_conflict": "Someone in this workspace already connected that address.",
       "collab_required": "Collab is on the Pro and Premium plans. Upgrade to use it.",
       "forbidden": "You cannot connect accounts in this workspace.",
@@ -521,6 +531,12 @@
     "googleHint": "Gmail and Google Workspace",
     "microsoft": "Microsoft",
     "microsoftHint": "Outlook and Microsoft 365",
+    "microsoftShared": {
+      "add": "Add a Microsoft 365 shared mailbox",
+      "address": "Shared mailbox address",
+      "addressHint": "Enter the shared mailbox's primary email address.",
+      "loginHint": "Your Microsoft 365 sign-in address"
+    },
     "imap": "Other (IMAP)",
     "imapHint": "Any server with IMAP and SMTP",
     "none": "No provider is set up on this instance yet. Ask whoever runs it to add a Google or Microsoft client, or turn on IMAP.",
@@ -612,7 +628,10 @@
       "title": "Replying",
       "hint": "How everyone answers mail from this account",
       "replyAll": "Reply all by default",
-      "replyAllHint": "Reply all comes first for everyone answering from this account. r still replies to the sender and a to everyone."
+      "replyAllHint": "Reply all comes first for everyone answering from this account. r still replies to the sender and a to everyone.",
+      "fileAnswered": "Move answered mail to",
+      "fileAnsweredHint": "When someone replies from opendesk, the message they answered moves out of the inbox to this folder once the reply has gone out. Mail that came in since stays in the inbox. Replies sent from the provider's own apps after you turn this on move it too.",
+      "fileAnsweredOff": "Leave in the inbox"
     },
     "server": "Server settings",
     "serverHint": "New settings are tried before they are saved",
@@ -669,6 +688,7 @@
       },
       "none": {
         "microsoft": "Reconnect the account to see and change its Outlook automatic replies here.",
+        "microsoftShared": "Manage automatic replies for this shared mailbox in Outlook.",
         "imap": "IMAP servers don't share automatic replies with apps. Set one up with your mail provider."
       },
       "start": "Starts",
@@ -697,7 +717,8 @@
     "goMail": "Go to mail",
     "compose": "Compose email",
     "account": "Mail account",
-    "group": "Mail"
+    "group": "Mail",
+    "seeAll": "See all mail for “{{query}}”"
   },
   "notifications": {
     "assigned": "{{who}} assigned you a conversation",
@@ -1153,7 +1174,7 @@
     },
     "minimal": {
       "name": "Minimal",
-      "hint": "Favorites, the inbox, mail and pages. Teams, views and Workspace are hidden."
+      "hint": "Favorites, the inbox, mail and pages. Teams, views and More are hidden."
     }
   },
   "section": {

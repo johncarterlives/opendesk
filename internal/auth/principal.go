@@ -45,10 +45,12 @@ const (
 	// (contracts/collab.md "AI drafts"). The key acts as that member while they are an
 	// agent or above in the workspace, and sees exactly what they see.
 	ScopeCollabDraft = "collab:draft"
+	// ScopeCollabOrganize lets a key archive and move conversations on its selected mail accounts.
+	ScopeCollabOrganize = "collab:organize"
 )
 
 var AllScopes = []string{ScopeTicketsRead, ScopeTicketsWrite, ScopeContactsRead, ScopeContactsWrite,
-	ScopeKBRead, ScopeKBWrite, ScopeChangelogRead, ScopeChangelogWrite, ScopeWikiRead, ScopeWikiWrite, ScopeSettingsRead, ScopeSettingsWrite, ScopeRealtime, ScopeCollabDraft}
+	ScopeKBRead, ScopeKBWrite, ScopeChangelogRead, ScopeChangelogWrite, ScopeWikiRead, ScopeWikiWrite, ScopeSettingsRead, ScopeSettingsWrite, ScopeRealtime, ScopeCollabDraft, ScopeCollabOrganize}
 
 type Kind string
 

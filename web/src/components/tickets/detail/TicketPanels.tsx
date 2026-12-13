@@ -1,6 +1,7 @@
 // Ticket panels (contracts/integrations.md "Ticket panels"): beside the ticket, what Shopify
 // or a URL of the workspace's own knows about its contact. Read-only and never in the way:
-// each panel loads on its own, folds away, and a failure is one quiet line.
+// each panel loads on its own, folds away (the member's choice on every device), and a
+// failure is one quiet line.
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -60,26 +61,8 @@ import { ease } from "@/lib/motion";
 import { DEFAULT_SHOPIFY_FIELDS, MAX_ORDERS_SHOWN, panelShows, shownData } from "@/lib/panelFields";
 import { blockKeys, foldScope, useCardFold } from "@/lib/panelFolds";
 import { q, qk } from "@/lib/queries";
+import { useDetailsFold } from "@/lib/ticketDetails";
 import { ActionsBlock, PanelContext } from "./PanelActions";
-
-const CLOSED_KEY = "od-ticket-panels-closed";
-
-function readClosed(): Set<string> {
-  try {
-    const v = JSON.parse(localStorage.getItem(CLOSED_KEY) ?? "[]");
-    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
-  } catch {
-    return new Set();
-  }
-}
-
-function writeClosed(ids: Set<string>) {
-  try {
-    localStorage.setItem(CLOSED_KEY, JSON.stringify([...ids]));
-  } catch {
-    /* storage unavailable */
-  }
-}
 
 /** The mark of a panel's source: Shopify's own, or the globe for a URL. */
 export function PanelMark({ panel, size = "sm" }: { panel: Pick<TicketPanel, "kind" | "name">; size?: "sm" | "md" }) {
@@ -93,24 +76,21 @@ export function PanelMark({ panel, size = "sm" }: { panel: Pick<TicketPanel, "ki
 /** Every enabled panel of the workspace, for the open ticket. */
 export function TicketPanels({ ticketId }: { ticketId: string }) {
   const { data: panels } = useQuery(q.ticketPanels());
-  const [closed, setClosed] = useState(readClosed);
   const on = (panels ?? []).filter((p) => p.enabled);
   if (!on.length) return null;
-  const toggle = (id: string) =>
-    setClosed((s) => {
-      const n = new Set(s);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      writeClosed(n);
-      return n;
-    });
   return (
     <>
       {on.map((p) => (
-        <PanelSectionView key={p.id} ticketId={ticketId} panel={p} open={!closed.has(p.id)} onToggle={() => toggle(p.id)} />
+        <FoldedPanel key={p.id} ticketId={ticketId} panel={p} />
       ))}
     </>
   );
+}
+
+/** A panel folds like the column's other sections, the member's choice on every device (lib/ticketDetails.ts). */
+function FoldedPanel({ ticketId, panel }: { ticketId: string; panel: TicketPanel }) {
+  const { open, toggle } = useDetailsFold(`panel:${panel.id}`);
+  return <PanelSectionView ticketId={ticketId} panel={panel} open={open} onToggle={toggle} />;
 }
 
 function PanelSectionView({ ticketId, panel, open, onToggle }: { ticketId: string; panel: TicketPanel; open: boolean; onToggle: () => void }) {

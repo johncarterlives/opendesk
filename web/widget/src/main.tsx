@@ -13,7 +13,7 @@
  *
  *   window.opendesk = window.opendesk || function () { (opendesk.q = opendesk.q || []).push(arguments) };
  *   opendesk("identify", { user_id, user_hash, email, name }); // user_hash = hex HMAC-SHA256(widget secret, user_id)
- *   opendesk("update", { user_id, user_hash, company: { id }, fields: { widget_plan: "pro" } }); // again, with new values
+ *   opendesk("update", { user_id, user_hash, company: { id }, fields: { widget_plan: "pro" }, phone }); // again, with new values
  *   opendesk("ticket", { fields: { widget_order: "A-123" } }); // ticket fields of the chats the visitor starts and writes in; null clears
  *   opendesk("open" | "close" | "toggle");
  *   opendesk("locale", "fr");            // force a language (BCP 47)

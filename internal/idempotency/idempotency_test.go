@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -23,10 +22,11 @@ import (
 	"github.com/useopendesk/opendesk/internal/crypto"
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/httpx"
+	"github.com/useopendesk/opendesk/internal/testdb"
 )
 
 // env is the middleware in front of test handlers, on a real Postgres
-// (OPENDESK_TEST_DATABASE_URL).
+// (OPENDESK_TEST_DATABASE_URL or TEST_DATABASE_URL).
 type env struct {
 	t      *testing.T
 	db     *db.DB
@@ -42,9 +42,9 @@ var migrateOnce sync.Once
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
-	url := os.Getenv("OPENDESK_TEST_DATABASE_URL")
+	url := testdb.URL()
 	if url == "" {
-		t.Skip("set OPENDESK_TEST_DATABASE_URL to run database tests")
+		t.Skip(testdb.SkipMessage)
 	}
 	ctx := context.Background()
 	var merr error

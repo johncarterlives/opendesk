@@ -349,6 +349,15 @@
       "h12": "12-hour (2:05 PM)",
       "h24": "24-hour (14:05)",
       "saved": "Time format saved"
+    },
+    "inbox": {
+      "title": "Inbox",
+      "hint": "Applies to your account, in every browser.",
+      "label": "Inbox layout",
+      "labelHint": "On a wide screen. Split view shows a preview of the focused ticket beside the list. List view shows the list alone, and a click opens the ticket.",
+      "split": "Split view",
+      "list": "List view",
+      "saved": "Inbox layout saved"
     }
   },
   "pages": {
@@ -454,6 +463,10 @@
     "subjectNumber": "Ticket number in subjects",
     "subjectNumberOn": "Emails to customers end their subject with the ticket number, like [#1042]. Replies are matched to their ticket by this tag as well as by the thread.",
     "subjectNumberOff": "Subjects are sent without the ticket number, and replies are matched to their ticket by the thread. An email that starts the conversation, such as the first one on a ticket an agent opened, keeps the number when the mailbox sends in a way that changes the email's ID (Microsoft, some Google connections, Amazon SES), so the customer's answer always finds its ticket.",
+    "noteRequired": "Ask for a note when a ticket is set to",
+    "noteRequiredNone": "No status",
+    "noteRequiredSearch": "Search statuses",
+    "noteRequiredHint": "Whoever sets a ticket to one of these, in the app or through the API, says why in a note that is saved on the ticket. Pick none to turn it off. Automations are not asked. Snoozing sets a ticket on hold.",
     "reports": "Reports",
     "onlineTime": "Agents' online time",
     "onlineTimeOn": "Records the time each member has opendesk open with their status set to Online, for Reports → Agents. Turn it off where recording it needs your team's consent or a works council's agreement.",
@@ -468,7 +481,7 @@
     "undoOff": "Off",
     "undoSeconds": "{{n}}s",
     "snoozePresets": "Snooze options",
-    "snoozePresetsHint": "The times a ticket’s snooze menu offers, in this order, on each agent’s own clock. Agents can still pick any other day and time.",
+    "snoozePresetsHint": "The times the snooze menu offers on tickets and in Mail, in this order, on each agent’s own clock. Agents can still pick any other day and time.",
     "snoozeKind": "Kind of time",
     "snoozeKindHours": "In … hours",
     "snoozeKindDays": "In … days",
@@ -719,6 +732,10 @@
       "scheduled_reply_failed": {
         "label": "Scheduled replies not sent",
         "hint": "A reply you scheduled could not go out and is back in your drafts"
+      },
+      "reply_not_delivered": {
+        "label": "Replies not delivered",
+        "hint": "A reply you wrote, or one on a ticket assigned to you, did not reach the customer"
       },
       "ai_handoff": {
         "label": "Handoffs to a person",

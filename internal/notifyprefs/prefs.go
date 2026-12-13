@@ -75,6 +75,8 @@ var Types = []Type{
 	{Type: "sla_breached", Group: GroupTickets, Defaults: everywhere},
 	// A reply the member scheduled did not go out and stayed their draft (contracts/api.md "Reply drafts").
 	{Type: "scheduled_reply_failed", Group: GroupTickets, Defaults: everywhere},
+	// A reply the member wrote, or one on a ticket assigned to them, did not reach the customer.
+	{Type: "reply_not_delivered", Group: GroupTickets, Defaults: everywhere},
 	{Type: "ai_handoff", Group: GroupTickets, Defaults: everywhere},
 	{Type: "team_joined", Group: GroupTeam, Defaults: quiet},
 	// Collab conversations assigned to the member or mentioning them (contracts/collab.md).

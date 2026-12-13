@@ -30,7 +30,7 @@ Check **From**, **To**, **Cc** and **Bcc**. A reply normally uses the account ad
 </Step>
 <Step title="Write the message">
 
-Type your reply and attach files if needed. Drafts save about two seconds after typing stops and when the composer closes. A draft is also saved at the provider, so it can appear in Gmail, Outlook or another mail app.
+Type your reply above the quoted message and attach files if needed. You can shorten or remove the quote directly in the editor. Drafts save about two seconds after typing stops and when the composer closes. A draft is also saved at the provider, so it can appear in Gmail, Outlook or another mail app.
 
 </Step>
 <Step title="Send">
@@ -44,7 +44,7 @@ Type your reply and attach files if needed. Drafts save about two seconds after 
 
 ## Send and snooze
 
-On a shared account with **Handling** on, choose the clock next to **Send**, then pick a preset or enter a date and time. The conversation moves to **Snoozed** after the message goes out. It returns to **Needs action** at that time, or sooner if someone replies. If you undo the send or delivery fails, no new snooze is set.
+On a shared account with **Handling** on, choose the clock next to **Send**, then pick one of the workspace's [Snooze options](/guides/inbox-and-tickets/#snooze-merge-spam-and-delete) or enter a date and time. The conversation moves to **Snoozed** after the message goes out. It returns to **Needs action** at that time, or sooner if someone replies. If you undo the send or delivery fails, no new snooze is set.
 
 ## Follow up if no reply
 
@@ -104,9 +104,11 @@ Microsoft and IMAP signatures live in opendesk. From names or signatures using s
 
 ## AI drafts and privacy
 
-An AI client you choose, using a local or hosted model, can draft replies through an API key explicitly given `collab:draft`. The key acts as the member who created it and reads only conversations that member can see, including their messages and internal comments. It can save reply drafts but cannot send, discard, archive, mark read, assign, share or comment. Reading through the key does not mark mail read.
+An AI client you choose, using a local or hosted model, can draft replies through an API key explicitly given `collab:draft`. The key acts as the member who created it and reads only conversations that member can see, including their messages and internal comments. It can save reply drafts but cannot send, discard, archive, mark read, assign, share or comment. Reading through the key does not mark mail read. The MCP tool `draft_collab_reply` includes the answered message as a quote by default. Set `include_quote: false` for a draft without it.
 
-The key's name appears in **AI draft by …**. Review the facts, tone and recipients before sending. Saving your edits takes over the draft so the AI key cannot overwrite your work. [Ready for review](/guides/collab/handling/#review-ai-drafts) brings waiting drafts together.
+To attach a file through MCP, use `upload_collab_attachment` and pass the returned ID in `attachment_ids` when you call `draft_collab_reply` with the same key. You can add files to a new reply draft or when revising a draft the key already saved. Editing the reply text keeps its existing files.
+
+The key's name appears in **AI draft by …**. Review the facts, tone, recipients and attachments before sending. Saving your edits takes over the draft so the AI key cannot overwrite your work. [Ready for review](/guides/collab/handling/#review-ai-drafts) brings waiting drafts together.
 
 <Callout type="note" title="Choose AI access deliberately">
 The draft client's model runs outside opendesk's own AI usage: opendesk does not run or meter it. That client may send the mail it reads to its configured model provider. A private account is not excluded if the key's creator can see it. Other API keys and the Ollie assistant cannot read Mail. Separately, enabled [inbox sorting](/guides/inbox-categories/) can give Ollie limited message details, and an owner's explicit account-level consent can let teammates' Ollie ask theirs for answers under that owner's sharing rules.

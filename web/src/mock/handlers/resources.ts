@@ -1034,13 +1034,16 @@ function mergeAction(value: string, sameSubject: unknown): Action {
 }
 
 /** A merge joins a new ticket to an earlier one: it runs only when a ticket is created. A procedure
- * is one of the workspace's, and never runs on ticket_updated (contracts/ai.md "Automations"). */
+ * is one of the workspace's, and never runs on ticket_updated (contracts/ai.md "Automations"). A
+ * webhook an automation sends to is one of the workspace's. */
 function checkActionTrigger(ws: WsData, trigger: Automation["trigger"], acts: Action[]) {
   if (trigger !== "ticket_created" && acts.some((a) => a.type === "merge_into_open_ticket")) throw invalid("merge_into_open_ticket runs only on the ticket_created trigger");
   if (trigger === "ticket_updated" && acts.some((a) => a.type === "run_procedure"))
     throw invalid("run_procedure runs on ticket_created, customer_replied, agent_replied and call_ended, not on ticket_updated");
   const known = new Set(proceduresOf(ws).map((p) => p.id));
   if (acts.some((a) => a.type === "run_procedure" && !known.has(a.value))) throw invalid("ai procedure not found in this workspace");
+  const hooks = new Set(ws.webhooks.map((h) => h.id));
+  if (acts.some((a) => a.type === "send_webhook" && !hooks.has(a.value))) throw invalid("webhook not found in this workspace");
 }
 
 export function uniqueSlug(rows: { slug: string }[], base: string): string {

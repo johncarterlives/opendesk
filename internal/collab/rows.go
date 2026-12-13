@@ -25,6 +25,9 @@ type accountConfig struct {
 	// Scopes are the OAuth scopes the provider granted, from the code exchange and each
 	// refresh; nil for an account connected before they were recorded (the mail scopes only).
 	Scopes []string `json:"scopes,omitempty"`
+	// MicrosoftDelegate is the sign-in identity for an Exchange shared mailbox. Email
+	// on the account is the target mailbox address, which stays fixed on reconnect.
+	MicrosoftDelegate string `json:"microsoft_delegate,omitempty"`
 	// Settings is how the account's own settings sync with the provider (settings.go).
 	// Written only with jsonb_set under the row lock, so it never overwrites the rest.
 	Settings *settingsState `json:"settings,omitempty"`
@@ -83,18 +86,22 @@ type accountRow struct {
 	CategoryBasis  *sortBasis
 	CategoryEngine string
 	CategoryEpoch  int64
+	// FileAnsweredFolderID is where the mail it answers goes once the answer is sent, for
+	// answers sent from FileAnsweredSince on ("Filing answered mail"); nil when off.
+	FileAnsweredFolderID *uuid.UUID
+	FileAnsweredSince    *time.Time
 }
 
 const accountColumns = `id, workspace_id, owner_id, provider, email, name, display_name, color, visibility, handling_enabled, reply_all, signature_html,
 	config, credentials_enc, sync_state, status, reconnect, last_error, last_synced_at, sync_failures, next_sync_at, provider_wait_until, created_at,
-	category_keys, category_sig, category_engine, category_epoch, category_basis`
+	category_keys, category_sig, category_engine, category_epoch, category_basis, file_answered_folder_id, file_answered_since`
 
 func scanAccount(row pgx.Row) (*accountRow, error) {
 	var a accountRow
 	err := row.Scan(&a.ID, &a.WorkspaceID, &a.OwnerID, &a.Provider, &a.Email, &a.Name, &a.DisplayName, &a.Color, &a.Visibility,
 		&a.HandlingEnabled, &a.ReplyAll, &a.SignatureHTML, &a.Config, &a.CredentialsEnc, &a.SyncState, &a.Status, &a.Reconnect, &a.LastError, &a.LastSyncedAt,
 		&a.SyncFailures, &a.NextSyncAt, &a.WaitUntil, &a.CreatedAt, &a.CategoryKeys, &a.CategorySig, &a.CategoryEngine, &a.CategoryEpoch,
-		&a.CategoryBasis)
+		&a.CategoryBasis, &a.FileAnsweredFolderID, &a.FileAnsweredSince)
 	if err != nil {
 		return nil, err
 	}

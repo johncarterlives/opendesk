@@ -50,7 +50,7 @@ async function setup() {
   vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   const session = useSession.getState();
-  useSession.setState({ workspaceId: "w1", user: { id: "u1", name: "Maya", email: "maya@example.test", avatar_url: null, avatar_source: null, email_verified: true, totp_enabled: false, time_format: "auto", created_at: "2026-01-01" } });
+  useSession.setState({ workspaceId: "w1", user: { id: "u1", name: "Maya", email: "maya@example.test", avatar_url: null, avatar_source: null, email_verified: true, totp_enabled: false, time_format: "auto", inbox_layout: "split", created_at: "2026-01-01" } });
   let resolvePage: (page: Awaited<ReturnType<typeof api.tickets.list>>) => void = () => { throw new Error("page not requested"); };
   const page = new Promise<Awaited<ReturnType<typeof api.tickets.list>>>((resolve) => { resolvePage = resolve; });
   const list = vi.spyOn(api.tickets, "list").mockImplementation(() => page);

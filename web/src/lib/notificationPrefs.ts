@@ -24,6 +24,7 @@ export const NOTIFICATION_DEFAULTS: Record<NotificationType, { group: Notificati
   thread_replied: { group: "tickets", defaults: on },
   sla_breached: { group: "tickets", defaults: on },
   scheduled_reply_failed: { group: "tickets", defaults: on },
+  reply_not_delivered: { group: "tickets", defaults: on },
   ai_handoff: { group: "tickets", defaults: on },
   team_joined: { group: "team", defaults: { email: false, push: false, desktop: true } },
   // Collab mail (contracts/collab.md "Notifications"): everywhere by default, like the ticket ones.
@@ -51,6 +52,7 @@ export const NOTIFICATION_ORDER: NotificationType[] = [
   "thread_replied",
   "sla_breached",
   "scheduled_reply_failed",
+  "reply_not_delivered",
   "ai_handoff",
   "team_joined",
   "collab_assigned",

@@ -342,8 +342,14 @@ func (s *service) applyRemote(ctx context.Context, job *river.Job[jobs.CollabApp
 
 func (s *service) applyAtProvider(ctx context.Context, a *accountRow, args jobs.CollabApplyArgs) error {
 	msgs, err := actionMessages(ctx, s.d.DB.Pool, a, args.ThreadIDs)
-	if err != nil || len(msgs) == 0 {
+	if err != nil {
 		return err
+	}
+	if len(args.MessageIDs) > 0 {
+		msgs = slices.DeleteFunc(msgs, func(m actionMessage) bool { return !slices.Contains(args.MessageIDs, m.ID) })
+	}
+	if len(msgs) == 0 {
+		return nil
 	}
 	folders, err := loadFolders(ctx, s.d.DB.Pool, a.ID)
 	if err != nil {

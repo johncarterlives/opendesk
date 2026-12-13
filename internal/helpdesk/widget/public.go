@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
@@ -261,27 +262,33 @@ type widgetSessionInput struct {
 		Name         string         `json:"name,omitempty" maxLength:"200"`
 		UserID       string         `json:"user_id,omitempty" maxLength:"200"`
 		UserHash     string         `json:"user_hash,omitempty" maxLength:"128"`
+		CompanyHash  string         `json:"company_hash,omitempty" maxLength:"128" doc:"hex HMAC-SHA256(widget_secret, user_id + \"\\n\" + company.id): your server vouches that the user belongs to that company, so identify may create it and set its widget_ fields. A missing or wrong hash leaves the company a claim, linked only"`
 		AvatarURL    string         `json:"avatar_url,omitempty" maxLength:"2000" doc:"https picture of the signed-in user; used only with a valid user_hash"`
+		Phone        string         `json:"phone,omitempty" maxLength:"200" doc:"The signed-in user's phone number (up to 50 characters, else ignored); used only with a valid user_hash, and only when the contact has none yet"`
 		Company      *widgetCompany `json:"company,omitempty" doc:"The signed-in user's account in your product; used only with a valid user_hash"`
 		Fields       map[string]any `json:"fields,omitempty" doc:"Contact custom fields to set, by key; used only with a valid user_hash, and only fields whose key starts with widget_ (anything else is ignored)"`
 	}
 }
 
-// widgetCompany is the account a signed-in user belongs to in the host product. Only the id
-// is read; other keys a page sends along (a name, a domain) are accepted and ignored, so the
-// session never fails over them.
+// widgetCompany is the account a signed-in user belongs to in the host product. The id links
+// the contact; the name, domain and fields are read only when company_hash vouches for the user
+// and this id (syncCompany). They are not typed, and other keys a page sends along are accepted
+// and ignored, so the session never fails over them.
 type widgetCompany struct {
-	_  struct{} `additionalProperties:"true"`
-	ID string   `json:"id" maxLength:"200" doc:"Your own id for the account. The contact is linked to the workspace's company with this external_id; an unknown id links nothing. A company is never created or changed from here"`
+	_      struct{} `additionalProperties:"true"`
+	ID     string   `json:"id" maxLength:"200" doc:"Your own id for the account. The contact is linked to the workspace's company with this external_id; an unknown id links nothing, unless company_hash is valid, which creates the company"`
+	Name   any      `json:"name,omitempty" doc:"A string: the name of a company created with a valid company_hash (else it is named after id). An existing company's name is never changed"`
+	Domain any      `json:"domain,omitempty" doc:"A string: the domain of a company created with a valid company_hash, unless another company has it. An existing company's domain is never changed"`
+	Fields any      `json:"fields,omitempty" doc:"An object: company custom fields to set, by key; used only with a valid company_hash, and only fields whose key starts with widget_ (anything else is ignored)"`
 }
 
 type widgetSession struct {
 	Body struct {
-		VisitorToken   string            `json:"visitor_token"`
-		Contact        domain.ContactRef `json:"contact"`
-		WSToken        string            `json:"ws_token"`
-		GatewayURL     string            `json:"gateway_url"`
-		EmailCollected bool              `json:"email_collected" doc:"The visitor supplied an address, including an unverified address held by another contact"`
+		VisitorToken   string             `json:"visitor_token"`
+		Contact        *domain.ContactRef `json:"contact" doc:"Null until the visitor starts a conversation, which makes their contact; ws_token is empty until then"`
+		WSToken        string             `json:"ws_token"`
+		GatewayURL     string             `json:"gateway_url"`
+		EmailCollected bool               `json:"email_collected" doc:"The visitor supplied an address, including an unverified address held by another contact"`
 		// Unread is the team's replies the visitor has not read in this widget's chats, and
 		// UnreadLatest the newest of them, so the widget shows both without another request.
 		Unread       int                 `json:"unread"`
@@ -379,7 +386,8 @@ func (h *handler) registerPublic(api huma.API) {
 	huma.Register(api, huma.Operation{OperationID: "widget-session", Method: http.MethodPost, Path: "/v1/widget/session",
 		Summary: "Start or resume a chat widget session", Tags: []string{"Widget"}, Security: []map[string][]string{},
 		Description: "Returns a visitor token for the widget API and a short-lived realtime token. " +
-			"user_hash = hex HMAC-SHA256(widget_secret, user_id) marks the visitor verified.",
+			"user_hash = hex HMAC-SHA256(widget_secret, user_id) marks the visitor verified. " +
+			"company_hash = hex HMAC-SHA256(widget_secret, user_id + \"\\n\" + company.id) lets a verified identify create that company and set its widget_ fields.",
 		Middlewares: huma.Middlewares{h.withClientIP}},
 		h.session)
 
@@ -406,7 +414,9 @@ func (h *handler) verifyUser(w widgetRow, userID, userHash string) error {
 	if userID == "" || userHash == "" {
 		return httpx.Validation("user_id and user_hash must be sent together")
 	}
-	if len(w.SecretEnc) == 0 {
+	// A user id never holds a control character, so a company_hash (signed over user_id, a line
+	// break and company.id) is never also the user_hash of some other user id.
+	if strings.IndexFunc(userID, unicode.IsControl) >= 0 || len(w.SecretEnc) == 0 {
 		return errInvalidHash
 	}
 	secret, err := h.d.Box.Open(w.SecretEnc)
@@ -461,37 +471,47 @@ func (h *handler) session(ctx context.Context, in *widgetSessionInput) (*widgetS
 
 	out := &widgetSession{}
 	err = h.d.DB.Tx(ctx, func(tx pgx.Tx) error {
+		// contactID stays zero for a visitor who has not written yet; the session remembers idn
+		// for the contact their first message makes.
 		var contactID uuid.UUID
+		var idn sessionIdentity
 		token := ""
 		if t := strings.TrimSpace(b.VisitorToken); t != "" {
-			var sessContact uuid.UUID
-			var sessWidget *uuid.UUID
+			var sessContact, sessWidget *uuid.UUID
 			var sessVerified, blocked bool
 			var external *string
-			err := tx.QueryRow(ctx, `SELECT s.contact_id, s.widget_id, s.verified, c.blocked, c.external_id FROM widget_sessions s
-				JOIN contacts c ON c.id = s.contact_id WHERE s.workspace_id = $1 AND s.token_hash = $2 AND `+auth.VisitorSessionLive,
-				wid, crypto.HashToken(t)).Scan(&sessContact, &sessWidget, &sessVerified, &blocked, &external)
+			var sessIdn sessionIdentity
+			err := tx.QueryRow(ctx, `SELECT s.contact_id, s.widget_id, s.verified, COALESCE(c.blocked, false),
+				COALESCE(c.external_id, NULLIF(s.identity->>'user_id', '')), s.identity FROM widget_sessions s
+				LEFT JOIN contacts c ON c.id = s.contact_id WHERE s.workspace_id = $1 AND s.token_hash = $2 AND `+auth.VisitorSessionLive,
+				wid, crypto.HashToken(t)).Scan(&sessContact, &sessWidget, &sessVerified, &blocked, &external, &sessIdn)
+			if sessContact != nil {
+				contactID = *sessContact
+			}
 			switch {
 			case db.IsNotFound(err):
+				contactID = uuid.Nil
 			case err != nil:
 				return err
 			case blocked:
 				return httpx.E(http.StatusForbidden, "blocked", "This conversation is not available.")
 			case verified && (external == nil || *external != userID):
 				// A different signed-in user on this browser gets a session of their own.
+				contactID = uuid.Nil
 			case sessVerified && !verified:
 				// A signed-in visitor's session is not someone's who is not signed in: on a
 				// shared computer, the next person starts anonymous and sees nothing of it.
+				contactID = uuid.Nil
 			case sessWidget != nil && *sessWidget != g.ID:
 				// The same visitor on another widget of the workspace: a session of this
 				// widget. An identity is verified with each widget's own secret, so a
 				// signed-in contact carries over only when this request verified it too
 				// (the case above); otherwise the visitor starts anonymous here.
-				if external == nil || verified {
-					contactID = sessContact
+				if external != nil && !verified {
+					contactID = uuid.Nil
 				}
 			default:
-				contactID, token = sessContact, t
+				token, idn = t, sessIdn
 				if verified && !sessVerified {
 					if _, err := tx.Exec(ctx, `UPDATE widget_sessions SET verified = true WHERE workspace_id = $1 AND token_hash = $2`,
 						wid, crypto.HashToken(t)); err != nil {
@@ -505,70 +525,93 @@ func (h *handler) session(ctx context.Context, in *widgetSessionInput) (*widgetS
 			}
 		}
 
-		if contactID == uuid.Nil {
+		if contactID == uuid.Nil && verified {
+			// A signed-in user who already has a contact gets it now (their chats); nothing is made.
 			var err error
-			if verified {
-				contactID, err = h.verifiedContact(ctx, tx, wid, userID, email, name)
-			} else {
-				contactID, err = h.newVisitorContact(ctx, tx, wid, email, name)
-			}
-			if err != nil {
+			if contactID, err = knownContact(ctx, tx, wid, userID); err != nil {
 				return err
 			}
-		} else if email != "" || name != "" {
+			if contactID != uuid.Nil {
+				if err := h.fillContact(ctx, tx, wid, contactID, email, name); err != nil {
+					return err
+				}
+			}
+		} else if contactID != uuid.Nil && (email != "" || name != "") {
 			if err := h.fillContact(ctx, tx, wid, contactID, email, name); err != nil {
 				return err
 			}
 		}
 
-		if verified {
-			if err := widgetPicture(ctx, h.d, tx, wid, contactID, strings.TrimSpace(b.AvatarURL)); err != nil {
-				return err
-			}
-		}
-		if verified {
-			if err := syncProfile(ctx, tx, wid, contactID, b.Company, b.Fields); err != nil {
-				return err
-			}
-			// The host product vouched for this person: their contact is verified by identity.
-			changed, err := domain.MarkIdentityVerified(ctx, tx, wid, contactID)
-			if err != nil {
-				return err
-			}
-			if changed {
-				if err := publishContact(ctx, tx, wid, contactID, "contact.updated"); err != nil {
+		var c *domain.Contact
+		if contactID != uuid.Nil {
+			idn = sessionIdentity{}
+			if verified {
+				if err := widgetPicture(ctx, h.d, tx, wid, contactID, strings.TrimSpace(b.AvatarURL)); err != nil {
+					return err
+				}
+				if err := syncProfile(ctx, tx, wid, contactID, b.Company, b.Fields, b.Phone); err != nil {
+					return err
+				}
+				// The host product vouched for this person: their contact is verified by identity.
+				if err := markIdentityVerified(ctx, tx, wid, contactID); err != nil {
+					return err
+				}
+				if err := h.syncCompany(ctx, tx, g, contactID, userID, b.Company, b.CompanyHash); err != nil {
 					return err
 				}
 			}
+			loaded, err := domain.LoadContact(ctx, tx, wid, contactID)
+			if err != nil {
+				return err
+			}
+			if loaded.Blocked {
+				return httpx.E(http.StatusForbidden, "blocked", "This conversation is not available.")
+			}
+			c = &loaded
+		} else if verified {
+			vouched, err := h.vouchedCompanyID(g, userID, b.Company, b.CompanyHash)
+			if err != nil {
+				return err
+			}
+			idn = idn.merge(userID, email, name).verifiedProfile(strings.TrimSpace(b.AvatarURL), b.Company, b.Fields, b.Phone, vouched)
+		} else {
+			idn = idn.merge("", email, name)
 		}
-		c, err := domain.LoadContact(ctx, tx, wid, contactID)
-		if err != nil {
-			return err
-		}
-		if c.Blocked {
-			return httpx.E(http.StatusForbidden, "blocked", "This conversation is not available.")
+		var linked *uuid.UUID
+		if contactID != uuid.Nil {
+			linked = &contactID
 		}
 		if token == "" {
 			token = "od_vis_" + crypto.RandomToken(32)
-			if _, err := tx.Exec(ctx, `INSERT INTO widget_sessions (id, workspace_id, contact_id, token_hash, verified, user_agent, widget_id)
-				VALUES ($1,$2,$3,$4,$5,$6,$7)`, ids.New(), wid, contactID, crypto.HashToken(token), verified, hd.Truncate(in.UserAgent, 400), g.ID); err != nil {
+			if _, err := tx.Exec(ctx, `INSERT INTO widget_sessions (id, workspace_id, contact_id, token_hash, verified, user_agent, widget_id, identity)
+				VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, ids.New(), wid, linked, crypto.HashToken(token), verified, hd.Truncate(in.UserAgent, 400), g.ID, idn); err != nil {
 				return err
 			}
 			if _, err := tx.Exec(ctx, `UPDATE widgets SET seen_at = now() WHERE id = $1 AND seen_at IS NULL`, g.ID); err != nil {
 				return err
 			}
+		} else if _, err := tx.Exec(ctx, `UPDATE widget_sessions SET contact_id = COALESCE(contact_id, $3), identity = $4
+			WHERE workspace_id = $1 AND token_hash = $2`, wid, crypto.HashToken(token), linked, idn); err != nil {
+			return err
+		}
+		out.Body.VisitorToken = token
+		out.Body.GatewayURL = h.d.Cfg.GatewayURL + "/widget" // the widget socket, open to any origin
+		if c == nil {
+			// No contact, no socket (its topic is the contact's), nothing unread yet and nothing
+			// to verify: the first message makes the contact, whose address can then be verified.
+			out.Body.EmailCollected = idn.Email != ""
+			out.Body.Verification = visitorVerification{Status: domain.VerificationNone}
+			return nil
 		}
 		wsToken, _, err := h.d.Tokens.Sign(auth.Claims{Purpose: auth.PurposeWidgetWS, Workspace: wid.String(), Brand: g.BrandID.String()},
 			contactID.String(), auth.WSTTL)
 		if err != nil {
 			return err
 		}
-		out.Body.VisitorToken = token
-		out.Body.EmailCollected = widgetEmailCollected(c)
-		out.Body.Contact = domain.ContactRef{ID: c.ID, Email: c.Email, Name: c.Name, AvatarURL: c.AvatarURL}
+		out.Body.EmailCollected = widgetEmailCollected(*c)
+		out.Body.Contact = &domain.ContactRef{ID: c.ID, Email: c.Email, Name: c.Name, AvatarURL: c.AvatarURL}
 		out.Body.WSToken = wsToken
-		out.Body.GatewayURL = h.d.Cfg.GatewayURL + "/widget" // the widget socket, open to any origin
-		if out.Body.Verification, err = verificationOf(ctx, tx, wid, c, time.Now()); err != nil {
+		if out.Body.Verification, err = verificationOf(ctx, tx, wid, *c, time.Now()); err != nil {
 			return err
 		}
 		out.Body.Unread, out.Body.UnreadLatest, err = unreadFor(ctx, tx, wid, contactID, g.BrandID)
@@ -577,7 +620,9 @@ func (h *handler) session(ctx context.Context, in *widgetSessionInput) (*widgetS
 	if err != nil {
 		return nil, httpx.Wrap(err)
 	}
-	VisitorSeen(h.d)(ctx, wid, out.Body.Contact.ID)
+	if out.Body.Contact != nil {
+		VisitorSeen(h.d)(ctx, wid, out.Body.Contact.ID)
+	}
 	return out, nil
 }
 

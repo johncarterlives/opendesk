@@ -26,11 +26,13 @@ import (
 	"github.com/useopendesk/opendesk/internal/helpdesk/hdtest"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/storage"
+	"github.com/useopendesk/opendesk/internal/testdb"
 )
 
 const testDSN = "postgres://opendesk:opendesk@localhost:55432/opendesk_knowledge?sslmode=disable"
 
 func TestMain(m *testing.M) {
+	testdb.Prefer()
 	if os.Getenv("TEST_DATABASE_URL") == "" {
 		os.Setenv("TEST_DATABASE_URL", testDSN)
 	}
