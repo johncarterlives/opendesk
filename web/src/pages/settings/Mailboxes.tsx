@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { Forward, MoreHorizontal, Plus, Power, Trash2, Users, Zap } from "lucide-react";
+import { AtSign, Forward, MoreHorizontal, Plus, Power, Trash2, Users, Zap } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { SettingsPage, Section, ListRow, NoAccess } from "@/components/layout";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SettingsEmpty } from "@/components/settings2/SettingsEmpty";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
@@ -15,6 +16,7 @@ import { connectionLabel, MailboxIcon, MailboxStatus, notReceiving, notSending }
 import { quietFor } from "@/components/mailboxes/quiet";
 import { useMailboxActions } from "@/components/mailboxes/useMailboxActions";
 import type { Mailbox } from "@/lib/api/types";
+import { useCollab, useSettingsAccounts } from "@/lib/collab/hooks";
 import { relLong } from "@/lib/format";
 import { q } from "@/lib/queries";
 import { atLeast, useRole } from "@/lib/session";
@@ -67,6 +69,14 @@ export default function Mailboxes() {
   const { setStatus, test, remove, testDialog } = useMailboxActions();
   const [highlight, setHighlight] = useState<string | null>(null);
   const handled = useRef(false);
+  // Mail (Collab) is the other place an address can be connected: say so, and link an address
+  // set up in both to its mail account (#725).
+  const collab = useCollab().enabled;
+  const { data: accounts } = useSettingsAccounts();
+  const accountOf = useMemo(() => {
+    const byEmail = new Map((accounts ?? []).map((a) => [a.email.toLowerCase(), a.id]));
+    return (m: Mailbox) => [m.email, ...(m.aliases ?? [])].map((e) => byEmail.get(e.toLowerCase())).find(Boolean);
+  }, [accounts]);
 
   useEffect(() => {
     if (handled.current || (!search.connected && !search.error)) return;
@@ -104,8 +114,21 @@ export default function Mailboxes() {
   const count = (s: Mailbox["status"]) =>
     sorted.filter((m) => (s === "error" ? needsAttention(m) : s === "active" ? m.status === "active" && !needsAttention(m) : m.status === s)).length;
 
+  const description = collab ? (
+    <>
+      {t("list.description")}{" "}
+      <Trans
+        t={t}
+        i18nKey="list.otherKind"
+        components={{ page: <Link to="/settings/mail-accounts" className="text-fg-2 underline decoration-line-strong underline-offset-2 hover:text-fg" /> }}
+      />
+    </>
+  ) : (
+    t("list.description")
+  );
+
   return (
-    <SettingsPage title={t("list.title")} description={t("list.description")} actions={<AddMailboxButton>{t("list.add")}</AddMailboxButton>}>
+    <SettingsPage title={t("list.title")} description={description} actions={<AddMailboxButton>{t("list.add")}</AddMailboxButton>}>
       <PlanLimitHint kind="mailboxes" className="-mt-3" />
       {isLoading ? (
         <>
@@ -165,6 +188,19 @@ export default function Mailboxes() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[13px] font-medium">{m.name}</div>
                       <div className="mono truncate text-xs text-fg-3">{m.email}</div>
+                      {accountOf(m) && (
+                        <Link
+                          to="/settings/mail-accounts/$accountId"
+                          params={{ accountId: accountOf(m)! }}
+                          onClick={(e) => e.stopPropagation()}
+                          className="mt-1 flex w-fit max-w-full rounded-sm outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+                        >
+                          <Badge tone="outline">
+                            <AtSign className="size-2.5" />
+                            {t("list.alsoMailAccount")}
+                          </Badge>
+                        </Link>
+                      )}
                     </div>
                     <span className={cn(COLS.kind, "truncate text-xs text-fg-2")}>{connectionLabel(m, t)}</span>
                     <span className={cn(COLS.team, "truncate text-xs", teamName(m.team_id) ? "text-fg-2" : "text-fg-4")}>{teamName(m.team_id) ?? t("list.noTeam")}</span>
