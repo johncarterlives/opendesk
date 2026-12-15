@@ -1528,6 +1528,18 @@ interface MailRecipient {
   `postmaster`). Another account's address on a conversation is a person to write to.
 - The web composer lists the conversation's people first, then these, then the workspace's
   contacts, each address once.
+- **Removing one** (a misspelled address once sent, for example): `PUT /v1/collab/recipients/hidden/{email}`
+  leaves it out of the caller's own suggestions, for every account they see; `DELETE` suggests it again.
+  Both answer `204`, hiding one already hidden too. Nobody else's suggestions change, nor the mail or
+  anything at the provider, and sending to it again does not bring it back. At most 1,000 per member
+  (`422 validation_failed` past that). In the web composer each suggestion from Sent has a remove
+  button (shown on hover and on the active row; Shift+Delete on the active row), with Undo.
+
+The web composer's addresses are chips. A chip turns back into text in its place to fix it: click it,
+or Enter or F2 on it (the arrow keys move between the chips and the field), or Backspace in the empty
+field for the last one. Enter, Tab, `,`, `;` or leaving it puts the fixed address in its place (an
+emptied one is removed); Escape puts the original back; an invalid one stays open with the error.
+Delete or Backspace on a chip, or its `×`, removes it.
 
 ## Endpoints
 
@@ -1567,6 +1579,7 @@ account or conversation; "act": sees it and is agent or above; "manage": "Who se
 | GET | `/v1/collab/threads/{id}` | see | `MailThreadDetail` |
 | GET | `/v1/collab/person` | member | `?email=&exclude=&limit=` → `MailPerson` ("People"); `422 validation_failed` for an address that is not one |
 | GET | `/v1/collab/recipients` | member | `?q=&limit=` → `{data: MailRecipient[]}` ("Recipient suggestions") |
+| PUT, DELETE | `/v1/collab/recipients/hidden/{email}` | member | → `204`: leave the address out of the caller's own suggestions, or suggest it again ("Recipient suggestions"); `422 validation_failed` for an address that is not one, or past 1,000 hidden |
 | POST | `/v1/collab/threads/actions` | act | `{thread_ids: string[1..100], action, folder_id?, category?, until?}` → `{threads: MailThread[]}`. `done`, `needs_action` and `snooze` are available only for a shared account with handling enabled and do not create a provider job; `snooze` needs `until` in the future ("Snooze"). Threads the caller cannot act on are `404` (all or nothing). `categorize` needs a `category` every one of their accounts has (`422 validation_failed`) |
 | GET | `/v1/collab/categories` | member | `MailCategorySettings` ("Categories") |
 | PUT | `/v1/collab/categories/workspace` | admin | `{enabled, categories?, locked?}` → `MailCategorySettings`. Categories: 2..10, `primary` first, keys and names once each (`422 validation_failed`); names through `internal/displayname`. Each account sorts again only what the change can affect ("What a change sorts again") |
@@ -1872,6 +1885,8 @@ in-app and push like other notifications, emailed by the member's notification p
   (`migrations/000636_collab.up.sql`), `collab_identities` (`migrations/000654_collab_identities.up.sql`,
   with `collab_threads.addresses`: every address on its messages, lower case, newest first, at most 100,
   and `collab_messages.delivered_to`). Everything is the workspace's and is deleted with it.
+- `collab_hidden_recipients` (`migrations/000812_collab_hidden_recipients.up.sql`): the addresses each
+  member removed from their own recipient suggestions, lower case; deleted with the workspace or the user.
 - `collab_history` (one row per account: the latest history import, its scope, place and counts;
   `migrations/000662_collab_history.up.sql`, with `collab_messages.size`, the generated
   `collab_messages.search`, `collab_accounts.stored_bytes` and `subscriptions.collab_storage_override`).

@@ -1148,6 +1148,9 @@ export const api = {
     person: (q: { email: string; exclude?: string; limit?: number }) => http.get<T.MailPerson>("/v1/collab/person", { query: q }),
     /** Addresses you have sent mail to, matching what was typed in To, Cc or Bcc. */
     recipients: (q: { q: string; limit?: number }) => http.get<{ data: T.MailRecipient[] }>("/v1/collab/recipients", { query: q }),
+    /** Remove an address from your own recipient suggestions, or suggest it again. */
+    hideRecipient: (email: string) => http.put<void>(`/v1/collab/recipients/hidden/${encodeURIComponent(email)}`),
+    unhideRecipient: (email: string) => http.del(`/v1/collab/recipients/hidden/${encodeURIComponent(email)}`),
     counts: () => http.get<T.MailCounts>("/v1/collab/counts"),
     /** Inbox categories (contracts/collab.md "Categories"). */
     categories: {

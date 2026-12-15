@@ -24,6 +24,8 @@ const (
 	maxSuggestions     = 20   // and at most
 	recipientsMinQuery = 2    // characters typed before anything is suggested
 	recipientThreads   = 2000 // newest sent conversations read
+	// maxHiddenRecipients bounds the addresses one member removes from their suggestions.
+	maxHiddenRecipients = 1000
 )
 
 // MailRecipient is an address the caller's accounts have written with.
@@ -69,6 +71,55 @@ func (s *service) registerRecipientRoutes(api huma.API) {
 			}
 			return out, nil
 		})
+
+	// Hiding is the member's own: it changes their suggestions and nothing anyone else sees,
+	// nor anything at the provider.
+	type hiddenInput struct {
+		Email string `path:"email" maxLength:"254"`
+	}
+	setHidden := func(on bool) func(context.Context, *hiddenInput) (*struct{}, error) {
+		return func(ctx context.Context, in *hiddenInput) (*struct{}, error) {
+			p, err := s.require(ctx, auth.RoleViewer)
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			addr := cleanAddress(in.Email)
+			if addr == "" {
+				return nil, httpx.Validation("Enter an email address.")
+			}
+			if err := s.hideRecipient(ctx, p, addr, on); err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			return nil, nil
+		}
+	}
+	collabOp(api, huma.Operation{OperationID: "hide-collab-recipient", Method: http.MethodPut, Path: "/v1/collab/recipients/hidden/{email}",
+		Summary: "Remove an address from my recipient suggestions", DefaultStatus: http.StatusNoContent}, setHidden(true))
+	collabOp(api, huma.Operation{OperationID: "unhide-collab-recipient", Method: http.MethodDelete, Path: "/v1/collab/recipients/hidden/{email}",
+		Summary: "Suggest an address I removed again", DefaultStatus: http.StatusNoContent}, setHidden(false))
+}
+
+// hideRecipient removes the address from the caller's suggestions (on) or brings it back.
+// A member keeps at most maxHiddenRecipients; hiding one already hidden changes nothing.
+func (s *service) hideRecipient(ctx context.Context, p *auth.Principal, addr string, on bool) error {
+	pool := s.d.DB.Pool
+	if !on {
+		_, err := pool.Exec(ctx, `DELETE FROM collab_hidden_recipients WHERE workspace_id = $1 AND user_id = $2 AND email = $3`,
+			p.WorkspaceID, p.UserID, addr)
+		return err
+	}
+	tag, err := pool.Exec(ctx, `INSERT INTO collab_hidden_recipients (workspace_id, user_id, email)
+		SELECT $1, $2, $3 WHERE (SELECT count(*) FROM collab_hidden_recipients WHERE workspace_id = $1 AND user_id = $2) < $4
+		ON CONFLICT DO NOTHING`, p.WorkspaceID, p.UserID, addr, maxHiddenRecipients)
+	if err != nil || tag.RowsAffected() > 0 {
+		return err
+	}
+	var hidden bool
+	if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM collab_hidden_recipients WHERE workspace_id = $1 AND user_id = $2 AND email = $3)`,
+		p.WorkspaceID, p.UserID, addr).Scan(&hidden); err != nil || hidden {
+		return err
+	}
+	return httpx.Validation("You have removed the most addresses from suggestions that opendesk keeps.")
 }
 
 // recipients lists the people on the newest conversations in Sent the caller sees whose
@@ -99,6 +150,7 @@ func (s *service) recipients(ctx context.Context, p *auth.Principal, q string, l
 			AND NOT `+noReplySQL+`
 			AND NOT EXISTS (SELECT 1 FROM collab_accounts a WHERE a.id = x.account_id AND lower(a.email) = x.email)
 			AND NOT EXISTS (SELECT 1 FROM collab_identities i WHERE i.account_id = x.account_id AND i.email = x.email)
+			AND NOT EXISTS (SELECT 1 FROM collab_hidden_recipients h WHERE h.workspace_id = $1 AND h.user_id = $2 AND h.email = x.email)
 		GROUP BY x.email
 		ORDER BY max(x.at) DESC, count(*) DESC, x.email
 		LIMIT $6`,

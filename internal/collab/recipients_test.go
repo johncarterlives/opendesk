@@ -99,3 +99,48 @@ func TestRecipientsOnlyWhatTheCallerSent(t *testing.T) {
 		t.Fatalf("viewer: %d %v, want only the shared account's", st, got)
 	}
 }
+
+func TestRecipientsHiddenByTheMemberOnly(t *testing.T) {
+	w := newWorld(t)
+	now := time.Now().UTC().Truncate(time.Second)
+	team := w.account(w.agent2, ProviderIMAP, VisibilityShared, Audience{Everyone: true})
+	tid, _ := w.seedThread(team, "Quote", w.folder(team, RoleSent))
+	w.withPeople(tid, now, Address{Email: team.Email}, Address{Name: "Larry Typo", Email: "larry@domian.test"},
+		Address{Name: "Larry Smith", Email: "larry@domain.test"})
+
+	srv := w.api(w.agent)
+	hidden := srv.URL + "/v1/collab/recipients/hidden/"
+	if st := doJSON(t, "PUT", hidden+url.PathEscape("Larry@Domian.test"), nil, nil); st != 204 {
+		t.Fatalf("hide: %d, want 204", st)
+	}
+	// Hiding it again changes nothing.
+	if st := doJSON(t, "PUT", hidden+url.PathEscape("larry@domian.test"), nil, nil); st != 204 {
+		t.Fatalf("hide again: %d, want 204", st)
+	}
+	if _, got, _ := suggestedOf(t, srv.URL, "larry"); len(got) != 1 || got[0] != "larry@domain.test" {
+		t.Fatalf("after hiding: %v, want only larry@domain.test", got)
+	}
+	// Another member of the same account still gets it.
+	if _, got, _ := suggestedOf(t, w.api(w.agent2).URL, "larry"); len(got) != 2 {
+		t.Fatalf("other member: %v, want both", got)
+	}
+	if st := doJSON(t, "DELETE", hidden+url.PathEscape("larry@domian.test"), nil, nil); st != 204 {
+		t.Fatalf("unhide: %d, want 204", st)
+	}
+	if _, got, _ := suggestedOf(t, srv.URL, "larry"); len(got) != 2 {
+		t.Fatalf("after unhiding: %v, want both", got)
+	}
+	if st := doJSON(t, "PUT", hidden+url.PathEscape("not an address"), nil, nil); st != 422 {
+		t.Fatalf("bad address: %d, want 422", st)
+	}
+
+	// At most maxHiddenRecipients each; one already hidden still answers 204.
+	mustExec(t, w.d, `INSERT INTO collab_hidden_recipients (workspace_id, user_id, email)
+		SELECT $1, $2, 'x' || g || '@full.test' FROM generate_series(1, $3) g`, w.wid, w.agent.UserID, maxHiddenRecipients)
+	if st := doJSON(t, "PUT", hidden+url.PathEscape("one-more@full.test"), nil, nil); st != 422 {
+		t.Fatalf("over the cap: %d, want 422", st)
+	}
+	if st := doJSON(t, "PUT", hidden+url.PathEscape("x1@full.test"), nil, nil); st != 204 {
+		t.Fatalf("already hidden at the cap: %d, want 204", st)
+	}
+}

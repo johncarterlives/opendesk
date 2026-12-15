@@ -72,6 +72,14 @@ type State = {
 };
 
 const states = new Map<string, State>();
+/** Addresses each member removed from their recipient suggestions, by workspace and member. */
+const hiddenRecipients = new Map<string, Set<string>>();
+const hiddenOf = (ws: WsData) => {
+  const key = `${ws.workspace.id}:${db.meId}`;
+  let set = hiddenRecipients.get(key);
+  if (!set) hiddenRecipients.set(key, (set = new Set()));
+  return set;
+};
 /** Gmail's own copy of each two-way signature, by account id ("Get from Gmail"). */
 const providerSignature = new Map<string, string>();
 /** Gmail's own From name of each address, by account or address id ("Get from Gmail"). */
@@ -1301,6 +1309,7 @@ function recipientsOut(ws: WsData, ctx: Ctx): { data: MailRecipient[] } {
   const inAddress = new RegExp(`^([^@]*[._+-])?${re}|@${re}`);
   const matches = (email: string, name: string) => inAddress.test(email) || ` ${name.toLowerCase()}`.includes(` ${q}`);
   const by = new Map<string, MailRecipient>();
+  const hidden = hiddenOf(ws);
   const rows = visibleThreads(ws)
     .filter((t) => inRole(s, t, "sent") && !inRole(s, t, "trash") && !inRole(s, t, "spam"))
     .sort((a, b) => b.last_message_at.localeCompare(a.last_message_at))
@@ -1309,7 +1318,7 @@ function recipientsOut(ws: WsData, ctx: Ctx): { data: MailRecipient[] } {
     const mine = own(t.account_id);
     for (const p of t.participants) {
       const email = p.email.trim().toLowerCase();
-      if (!email.includes("@") || mine.has(email) || /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster)([+._@-]|$)/.test(email)) continue;
+      if (!email.includes("@") || mine.has(email) || hidden.has(email) || /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster)([+._@-]|$)/.test(email)) continue;
       if (!matches(email, p.name)) continue;
       const r = by.get(email);
       if (!r) by.set(email, { email, name: p.name, conversations: 1, last_at: t.last_message_at });
@@ -2102,6 +2111,19 @@ export function registerCollab() {
     requireCollab(ctx.ws);
     return recipientsOut(ctx.ws, ctx);
   });
+
+  const setHidden = (ctx: Ctx, on: boolean) => {
+    requireCollab(ctx.ws);
+    const email = decodeURIComponent(ctx.params.email ?? "").trim().toLowerCase();
+    if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) throw invalid("Enter an email address.");
+    const set = hiddenOf(ctx.ws);
+    if (on && !set.has(email) && set.size >= 1000) throw invalid("You have removed the most addresses from suggestions that opendesk keeps.");
+    if (on) set.add(email);
+    else set.delete(email);
+    return respond(204);
+  };
+  put("/v1/collab/recipients/hidden/:email", (ctx) => setHidden(ctx, true));
+  del("/v1/collab/recipients/hidden/:email", (ctx) => setHidden(ctx, false));
 
   get("/v1/collab/counts", (ctx) => {
     requireCollab(ctx.ws);
