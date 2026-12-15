@@ -1146,6 +1146,8 @@ export const api = {
     },
     /** One address across the conversations you see; exclude: the open one, left out of threads. */
     person: (q: { email: string; exclude?: string; limit?: number }) => http.get<T.MailPerson>("/v1/collab/person", { query: q }),
+    /** Addresses you have sent mail to, matching what was typed in To, Cc or Bcc. */
+    recipients: (q: { q: string; limit?: number }) => http.get<{ data: T.MailRecipient[] }>("/v1/collab/recipients", { query: q }),
     counts: () => http.get<T.MailCounts>("/v1/collab/counts"),
     /** Inbox categories (contracts/collab.md "Categories"). */
     categories: {

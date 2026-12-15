@@ -22,6 +22,7 @@ import type {
   MailMessage,
   MailMessageDetails,
   MailPerson,
+  MailRecipient,
   MailThread,
   MailThreadAction,
   MailThreadDetail,
@@ -1285,6 +1286,42 @@ function personOut(ws: WsData, ctx: Ctx): MailPerson {
   };
 }
 
+/** People on the conversations in Sent you see, matching what was typed (contracts/collab.md "Recipient suggestions"). */
+function recipientsOut(ws: WsData, ctx: Ctx): { data: MailRecipient[] } {
+  const s = state(ws);
+  const q = (ctx.query.get("q") ?? "").trim().toLowerCase();
+  const limit = Math.min(Math.max(Number(ctx.query.get("limit") ?? 8) || 8, 1), 20);
+  if ([...q].length < 2) return { data: [] };
+  const own = (accountId: string) => {
+    const a = s.accounts.find((x) => x.id === accountId);
+    return new Set([a?.email ?? "", ...(a ? rawIdentities(a).map((i) => i.email) : [])].map((e) => e.toLowerCase()));
+  };
+  // The start of the address or of a word of it before the @, of its domain, or of a word of the name.
+  const re = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const inAddress = new RegExp(`^([^@]*[._+-])?${re}|@${re}`);
+  const matches = (email: string, name: string) => inAddress.test(email) || ` ${name.toLowerCase()}`.includes(` ${q}`);
+  const by = new Map<string, MailRecipient>();
+  const rows = visibleThreads(ws)
+    .filter((t) => inRole(s, t, "sent") && !inRole(s, t, "trash") && !inRole(s, t, "spam"))
+    .sort((a, b) => b.last_message_at.localeCompare(a.last_message_at))
+    .slice(0, 2000);
+  for (const t of rows) {
+    const mine = own(t.account_id);
+    for (const p of t.participants) {
+      const email = p.email.trim().toLowerCase();
+      if (!email.includes("@") || mine.has(email) || /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster)([+._@-]|$)/.test(email)) continue;
+      if (!matches(email, p.name)) continue;
+      const r = by.get(email);
+      if (!r) by.set(email, { email, name: p.name, conversations: 1, last_at: t.last_message_at });
+      else {
+        r.conversations++;
+        if (!r.name && p.name) r.name = p.name;
+      }
+    }
+  }
+  return { data: [...by.values()].slice(0, limit) };
+}
+
 function counts(ws: WsData) {
   const s = state(ws);
   const me = db.meId;
@@ -2059,6 +2096,11 @@ export function registerCollab() {
   get("/v1/collab/person", (ctx) => {
     requireCollab(ctx.ws);
     return personOut(ctx.ws, ctx);
+  });
+
+  get("/v1/collab/recipients", (ctx) => {
+    requireCollab(ctx.ws);
+    return recipientsOut(ctx.ws, ctx);
   });
 
   get("/v1/collab/counts", (ctx) => {

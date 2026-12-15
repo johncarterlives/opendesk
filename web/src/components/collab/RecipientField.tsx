@@ -1,6 +1,6 @@
 // A To / Cc / Bcc row: validated address chips, paste a whole list, and suggestions
-// from the conversation's people and the workspace's contacts. The suggestion list
-// closes on Escape and when the field loses focus.
+// from the conversation's people, the people your accounts have sent mail to and the
+// workspace's contacts. The suggestion list closes on Escape and when the field loses focus.
 
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
@@ -40,6 +40,13 @@ export function RecipientField({
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   const term = useDebounced(text.trim(), 200);
+  // People the accounts you see have written to, contact or not (contracts/collab.md "Recipient suggestions").
+  const sentTo = useQuery({
+    queryKey: qk.of("collab", "recipient-suggest", term),
+    queryFn: () => api.collab.recipients({ q: term, limit: 6 }),
+    enabled: open && term.length > 1,
+    staleTime: 30_000,
+  });
   const contacts = useQuery({
     queryKey: qk.of("collab", "contact-suggest", term),
     queryFn: () => api.contacts.search({ q: term, limit: 6 }),
@@ -60,9 +67,10 @@ export function RecipientField({
       out.push(a);
     };
     suggestions.forEach(add);
+    for (const r of sentTo.data?.data ?? []) add({ name: r.name, email: r.email });
     for (const c of contacts.data?.data ?? []) if (c.email) add({ name: c.name, email: c.email });
     return q || suggestions.length ? out.slice(0, 8) : [];
-  }, [text, suggestions, contacts.data, taken]);
+  }, [text, suggestions, sentTo.data, contacts.data, taken]);
 
   const commit = (raw = text) => {
     const { valid, invalid } = parseAddressList(raw);

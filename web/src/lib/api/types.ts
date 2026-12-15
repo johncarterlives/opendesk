@@ -3930,6 +3930,16 @@ export type MailPerson = {
 
 export type MailPersonFile = { thread_id: string; message_id: string; sent_at: string; attachment: MailAttachment };
 
+/** An address on conversations in Sent you see (contracts/collab.md "Recipient suggestions"). */
+export type MailRecipient = {
+  email: string;
+  /** The newest name it has on them; "" none. */
+  name: string;
+  /** The sent conversations it is on, among the newest read. */
+  conversations: number;
+  last_at: string;
+};
+
 export type CollabStatus = {
   enabled: boolean;
   /** Why not: not on the plan, or off on this instance. */

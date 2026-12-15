@@ -111,6 +111,7 @@ func Register(d *deps.Deps, api huma.API, r chi.Router) {
 	s.registerOrganizationRoutes(api)
 	s.registerThreadRoutes(api)
 	s.registerPeopleRoutes(api)
+	s.registerRecipientRoutes(api)
 	s.registerSendRoutes(api)
 	s.registerDraftRoutes(api)
 	s.registerQueueRoutes(api)
