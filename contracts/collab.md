@@ -528,20 +528,26 @@ a reply in its conversation, a new message or a forward in a conversation of its
   written; sending or discarding it is `502` or done, and the next sync shows the provider's state.
 - The web composer saves a draft about two seconds after typing stops and when it closes, and
   sends the draft when there is one. A draft that composer saved already holding what it shows (no
-  change and no file added since) is not saved again on Send: it is held, or sent with no body, as
-  saved, so a large file is not uploaded to the provider twice.
+  change and no file added since), or a save under way of exactly what it shows, is not saved
+  again on Send: it is held, or sent with no body, as saved, so a large file is not uploaded to the
+  provider twice.
 - A new reply in the web composer starts with an editable quote of the answered message's text
   and visible headers under the signature. The composer saves and sends the quote as edited.
   A new incoming message while writing leaves the draft's original reply target intact.
 - Undo send: with the workspace's `undo_send_seconds` (contracts/api.md, the window ticket email
-  replies use; 0 turns it off), Send saves the draft and the web app holds it that long before
-  `POST /v1/collab/drafts/{id}/send` with no body, so the draft goes as saved; Undo and Send now
-  meanwhile. The hold is the client's alone: nothing reaches the provider meanwhile, and the API
-  never delays. The composer is read-only while that save runs. Undo leaves it a draft and opens
-  it again where it was written. An AI draft sent from the list waits the same window, and its
-  Undo opens the conversation with the draft. The hold lives outside the composer: closing the conversation keeps the countdown;
-  leaving the page, switching account or workspace, or signing out sends it at once. A save that
-  fails sends straight away, as without a window.
+  replies use; 0 turns it off), Send hands the message to the web app's outbox and the composer
+  closes at once. The outbox saves the draft in the background ("Saving, then sending…", with
+  Undo), then holds it that long before `POST /v1/collab/drafts/{id}/send` with no body, so the
+  draft goes as saved; Undo and Send now meanwhile. With no window it is sent straight away in the
+  background, as the composer would. The hold is the client's alone: nothing reaches the provider
+  meanwhile, and the API never delays. Undo leaves it a draft and opens it again where it was
+  written; Undo while it saves opens it once the save settles. An AI draft sent from the list waits
+  the same window, and its Undo opens the conversation with the draft. The outbox lives outside the
+  composer: closing the conversation keeps it going; leaving the page, switching account or
+  workspace, or signing out sends held mail at once, and leaving while a send is still being saved
+  asks first. A save that fails sends plain Send straight away, as without a window; Send and
+  snooze never skips the window. A send that fails stays on screen with Retry and Open draft until
+  it is dealt with.
 - The composer puts the account's signature in as one block, `<div class="od-signature">` around
   `signature_html` exactly as stored: drawn as designed (tables, inline styles, sized images), never
   edited inline, removed whole, and swapped for the new account's when From changes. The stored email

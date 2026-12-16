@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { getActiveAccount, getWorkspaceId, inWorkspace } from "@/lib/api/client";
+import { errorMessage, getActiveAccount, getWorkspaceId, inWorkspace } from "@/lib/api/client";
 import { api } from "@/lib/api/endpoints";
 import { sendQuery } from "@/lib/collab/sendQuery";
 import type { MailMessage, MailThreadDetail, WorkspaceSettings } from "@/lib/api/types";
@@ -11,12 +11,14 @@ import { i18n } from "@/i18n";
 import { toast } from "@/components/ui/toast";
 import { UNDO_SEND_DEFAULT } from "@/components/tickets/detail/outbox";
 
-// Undo send for mail (contracts/collab.md "Undo send"): Send saves the draft at the provider
-// and holds it here, in the app, for the workspace's undo window; nothing reaches anyone until
-// it ends, and then the draft goes out as saved. Undo leaves it a draft and opens it again where it was written. It lives outside the
-// composer, so closing the conversation keeps the countdown and it still goes out; leaving the
-// page, switching account or workspace, or signing out sends it at once, as Tickets' outbox does
-// (components/tickets/detail/outbox.ts).
+// Undo send for mail (contracts/collab.md "Undo send"): Send hands the message here and its
+// composer closes at once. The outbox saves the draft at the provider in the background, then
+// holds it, in the app, for the workspace's undo window; nothing reaches anyone until it ends,
+// and then the draft goes out as saved. Undo leaves it a draft and opens it again where it was
+// written. It lives outside the composer, so closing the conversation keeps it going; leaving the
+// page, switching account or workspace, or signing out sends held mail at once, as Tickets'
+// outbox does (components/tickets/detail/outbox.ts). A send that fails stays on screen with
+// Retry and Open draft until it is dealt with.
 
 /** The seconds a send waits: the workspace's email undo window, the one Tickets use (5 by default). */
 export function undoSendSeconds(settings: WorkspaceSettings | undefined): number {
@@ -62,9 +64,29 @@ export function sendPending(draftId: string): boolean {
   return held.has(draftId) || sending.has(draftId);
 }
 
+/** Sent mail shown at once in the workspace it was written in; collab.changed brings the rest. */
+function shown(m: MailMessage, draftId: string | null, h: Pick<HeldSend, "snoozeUntil" | "followUpHours">, origin: Origin) {
+  inWorkspace(origin.workspace, () => {
+    qc.setQueryData<MailThreadDetail>(qk.mailThread(m.thread_id), (old) => {
+      if (!old) return old;
+      const messages = old.messages.filter((x) => !draftId || (x.id !== draftId && x.draft_id !== draftId));
+      return messages.some((x) => x.id === m.id) ? { ...old, messages } : { ...old, messages: [...messages, m], thread: { ...old.thread, message_count: messages.length + 1, last_message_at: m.sent_at } };
+    });
+    void qc.invalidateQueries({ queryKey: qk.mailThreadLists });
+    void qc.invalidateQueries({ queryKey: qk.mailCounts });
+    if (h.snoozeUntil || h.followUpHours) void qc.invalidateQueries({ queryKey: qk.mailThread(m.thread_id) });
+    if (h.followUpHours) void qc.invalidateQueries({ queryKey: qk.mailFollowUps });
+  });
+}
+
+/** A send that failed stays on screen until it is dealt with: Retry, or open it to fix it. */
+function failed(e: unknown, retry: () => void, open: () => void, id?: string | number) {
+  const t = i18n.getFixedT(null, "collab");
+  toast.failed(t("composer.sendFailed"), errorMessage(e, ""), { label: i18n.getFixedT(null, "common")("actions.retry"), onClick: retry }, { label: t("composer.openDraft"), onClick: open }, id);
+}
+
 /** Sends a saved draft now, as the account and in the workspace it was written in. */
 async function deliver(h: HeldSend, origin: Origin, opts: { keepalive?: boolean } = {}): Promise<boolean> {
-  const here = <T>(fn: () => T) => inWorkspace(origin.workspace, fn);
   const t = i18n.getFixedT(null, "collab");
   const unmark = markSending(h.draftId);
   try {
@@ -74,38 +96,131 @@ async function deliver(h: HeldSend, origin: Origin, opts: { keepalive?: boolean 
       keepalive: !!opts.keepalive, as: origin.account ?? undefined, workspace: origin.workspace ?? undefined,
       ...(query && { query }),
     });
-    here(() => {
-      // The conversation shows it at once; collab.changed brings the rest.
-      qc.setQueryData<MailThreadDetail>(qk.mailThread(m.thread_id), (old) => {
-        if (!old) return old;
-        const messages = old.messages.filter((x) => x.id !== h.draftId && x.draft_id !== h.draftId);
-        return messages.some((x) => x.id === m.id) ? { ...old, messages } : { ...old, messages: [...messages, m], thread: { ...old.thread, message_count: messages.length + 1, last_message_at: m.sent_at } };
-      });
-      void qc.invalidateQueries({ queryKey: qk.mailThreadLists });
-      void qc.invalidateQueries({ queryKey: qk.mailCounts });
-      if (h.snoozeUntil || h.followUpHours) void qc.invalidateQueries({ queryKey: qk.mailThread(m.thread_id) });
-      if (h.followUpHours) void qc.invalidateQueries({ queryKey: qk.mailFollowUps });
-    });
+    shown(m, h.draftId, h, origin);
     if (!opts.keepalive) toast.success(t("toast.sent", { email: m.from.email || h.from }));
     return true;
   } catch (e) {
-    // Not sent: it stays a draft in its conversation, to open and send again.
-    here(() => void qc.invalidateQueries({ queryKey: qk.of("collab", "thread") }));
-    toast.error(e, t("composer.sendFailed"));
+    // Not sent: it stays a draft in its conversation, and on screen until it is sent or opened.
+    inWorkspace(origin.workspace, () => void qc.invalidateQueries({ queryKey: qk.of("collab", "thread") }));
+    if (!opts.keepalive) failed(e, () => void deliver(h, origin), h.reopen);
     return false;
   } finally {
     unmark();
   }
 }
 
-/** Holds a saved draft for `seconds`, then sends it; 0 sends now. */
-export function holdSend(h: HeldSend, seconds: number): Promise<boolean> | void {
-  if (seconds <= 0) return deliver(h, currentOrigin());
+/** Holds a saved draft for `seconds`, then sends it; 0 sends now. `toastId` turns a notice already shown into the countdown. */
+export function holdSend(h: HeldSend, seconds: number, opts: { origin?: Origin; toastId?: string | number } = {}): Promise<boolean> | void {
+  const origin = opts.origin ?? currentOrigin();
+  if (seconds <= 0) {
+    if (opts.toastId !== undefined) toast.dismiss(opts.toastId);
+    return deliver(h, origin);
+  }
   const t = i18n.getFixedT(null, "collab");
   const ms = seconds * 1000;
-  const id = toast.held(t("composer.sendingHeld"), ms, { label: t("composer.undo"), onClick: () => undoSend(h.draftId) }, { label: t("composer.sendNow"), onClick: () => void releaseSend(h.draftId) });
-  held.set(h.draftId, { ...h, origin: currentOrigin(), timer: setTimeout(() => void releaseSend(h.draftId), ms), toast: id });
+  const id = toast.held(t("composer.sendingHeld"), ms, { label: t("composer.undo"), onClick: () => undoSend(h.draftId) }, { label: t("composer.sendNow"), onClick: () => void releaseSend(h.draftId) }, opts.toastId);
+  held.set(h.draftId, { ...h, origin, timer: setTimeout(() => void releaseSend(h.draftId), ms), toast: id });
   useHeldSends.setState({ [h.draftId]: true });
+}
+
+/**
+ * A send its composer handed off (contracts/collab.md "Undo send"): the composer closes at once,
+ * and the outbox saves the draft, holds it for the undo window and sends it.
+ */
+export type QueuedSend = {
+  /** The address it goes out from, for the "Sent" notice. */
+  from: string;
+  snoozeUntil?: string;
+  followUpHours?: number;
+  /** The stored draft it already is, if any: its conversation hides it while it is saved. */
+  draftId?: string | null;
+  /** Saves what was written as the draft (unless it already is) and resolves to it. */
+  save: () => Promise<MailMessage>;
+  /** Sends what was written straight away: with no window, or plain Send whose save failed. */
+  sendNow: () => Promise<MailMessage>;
+  /** Opens it again where it was written: the saved draft, or what was written when nothing was saved. */
+  reopen: (saved: MailMessage | null) => void;
+};
+
+/** Sends handed off whose draft is still being saved or sent straight away: leaving the page asks first. */
+const queued = new Set<Promise<void>>();
+
+function track(p: Promise<void>) {
+  queued.add(p);
+  void p.finally(() => queued.delete(p));
+}
+
+/** Hides a stored draft from its conversation while it is on its way, as a held one is. */
+function onItsWay(draftId: string | null | undefined): () => void {
+  if (!draftId) return () => undefined;
+  const unmark = markSending(draftId);
+  useHeldSends.setState({ [draftId]: true });
+  return () => {
+    unmark();
+    if (!held.has(draftId)) useHeldSends.setState((s) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== draftId)), true);
+  };
+}
+
+/** Sends what was written straight away (no window), with a notice until it has gone. */
+function sendStraight(q: QueuedSend, origin: Origin, toastId?: string | number) {
+  const t = i18n.getFixedT(null, "collab");
+  const id = toast.pending(t("composer.sendingHeld"), undefined, toastId);
+  const done = onItsWay(q.draftId);
+  track(
+    q.sendNow().then(
+      (m) => {
+        done();
+        shown(m, q.draftId ?? null, q, origin);
+        toast.success(t("toast.sent", { email: m.from.email || q.from }), { id });
+      },
+      (e) => {
+        done();
+        failed(e, () => sendStraight(q, origin), () => q.reopen(null), id);
+      },
+    ),
+  );
+}
+
+/** Takes a send from its composer: saved in the background, then held for `seconds` and sent (0: sent straight away). */
+export function queueSend(q: QueuedSend, seconds: number): void {
+  const origin = currentOrigin();
+  if (seconds <= 0) return sendStraight(q, origin);
+  const t = i18n.getFixedT(null, "collab");
+  let undone: string | number | null = null;
+  const id = toast.pending(t("composer.savingToSend"), {
+    label: t("composer.undo"),
+    // Undo while it saves: it opens again once the save settles, so the draft opened is the one saved.
+    onClick: () => void (undone = toast.pending(t("composer.openWhenSaved"))),
+  });
+  const done = onItsWay(q.draftId);
+  track(
+    q.save().then(
+      (saved) => {
+        done();
+        if (undone !== null) {
+          toast.dismiss(undone);
+          q.reopen(saved);
+          toast.info(t("composer.unsent"));
+          return;
+        }
+        holdSend({ draftId: saved.id, from: q.from, snoozeUntil: q.snoozeUntil, followUpHours: q.followUpHours, reopen: () => q.reopen(saved) }, seconds, { origin, toastId: id });
+      },
+      (e) => {
+        done();
+        if (undone !== null) {
+          toast.dismiss(undone);
+          q.reopen(null);
+          return;
+        }
+        // Not saved: plain Send goes straight away, as without a window; Send and snooze never skips the window.
+        if (!q.snoozeUntil) return sendStraight(q, origin, id);
+        failed(e, () => {
+          toast.dismiss(id);
+          queueSend(q, seconds);
+        }, () => q.reopen(null), id);
+      },
+    ),
+  );
 }
 
 function take(draftId: string): Held | undefined {
@@ -144,14 +259,19 @@ export function reopenDraft(draft: MailMessage, inline: boolean) {
 }
 
 if (typeof window !== "undefined") {
-  // Leaving with mail on hold asks first; leaving anyway sends it, as the member meant.
+  // Leaving with mail on hold asks first; leaving anyway sends it, as the member meant. Mail
+  // still being saved cannot go with the page, so leaving then asks too.
   window.addEventListener("beforeunload", (e) => {
-    if (held.size) e.preventDefault();
+    if (held.size || queued.size) e.preventDefault();
   });
   window.addEventListener("pagehide", () => void flushSends({ keepalive: true }));
   useSession.subscribe(() => {
     const now = currentOrigin();
     for (const [id, h] of [...held]) if (h.origin.account !== now.account || h.origin.workspace !== now.workspace) void releaseSend(id);
   });
-  beforeSignOut(() => flushSends());
+  // Signing out lets saves under way settle first, so what they hold goes out with the rest.
+  beforeSignOut(async () => {
+    await Promise.allSettled([...queued]);
+    return flushSends();
+  });
 }

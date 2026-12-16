@@ -40,7 +40,7 @@ function ComposeDock() {
         >
           <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-sunken px-3">
             <button type="button" onClick={() => compose.minimize(!minimized)} className="min-w-0 flex-1 truncate text-left text-[13px] font-semibold tracking-[-0.01em] outline-none">
-              {draft.fromDraft ? draft.fromDraft.subject || t("composer.draft") : t("composer.newMessage")}
+              {draft.restore ? draft.restore.subject || t("composer.draft") : draft.fromDraft ? draft.fromDraft.subject || t("composer.draft") : t("composer.newMessage")}
             </button>
             <Tooltip content={minimized ? t("composer.restore") : t("composer.minimize")}>
               <button type="button" aria-label={minimized ? t("composer.restore") : t("composer.minimize")} onClick={() => compose.minimize(!minimized)} className="flex size-6 items-center justify-center rounded-md text-fg-3 hover:bg-hover hover:text-fg">
@@ -62,7 +62,9 @@ function ComposeDock() {
                 accountId={account.id}
                 onAccountChange={(id) => setPicked({ key, id })}
                 initial={
-                  draft.fromDraft
+                  draft.restore
+                    ? draft.restore
+                    : draft.fromDraft
                     ? { ...draftFromMessage(draft.fromDraft), mode: "new" }
                     : { ...startDraft("new", { ownEmail: account.email, signature: identitySignature(from), subject: draft.subject, from: from.email }), to: draft.to ?? [], html: draft.html ?? startDraft("new", { ownEmail: account.email, signature: identitySignature(from) }).html }
                 }

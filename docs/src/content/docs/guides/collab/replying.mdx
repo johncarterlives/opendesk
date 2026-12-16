@@ -70,12 +70,14 @@ Create and edit replies under **Settings**, **Saved replies**, also linked from 
 
 Mail uses the workspace's **Undo send for email** window, shared with ticket email replies. The default is **5 seconds**. **Admins** change it in **Settings**, **General**, under **Conversations**. **Off** (0 seconds) sends immediately.
 
-With a window on, Send saves the draft at the provider and holds delivery in the web app. The **Sending…** notice offers **Undo** and **Send now**. Undo leaves it unsent, saved as a draft, and opens it again where you wrote it. Send now releases it immediately.
+Send closes the composer at once, so you can move on to the next message, even with a large attachment. The message is saved at the provider in the background (**Saving, then sending…**), then delivery is held in the web app. The **Sending…** notice offers **Undo** and **Send now**. Undo leaves it unsent, saved as a draft, and opens it again where you wrote it; pressed while it is still saving, it opens once the save finishes. Send now releases it immediately. **Sent from …** confirms delivery.
+
+If a send fails, a **The message was not sent** notice stays on screen until you choose **Retry** or **Open draft**.
 
 <Screenshot src="/guides/collab/undo-send" alt="The Sending notice with Undo ringed as 1 and Send now as 2" />
 
 <Callout type="note">
-Closing the conversation does not cancel the send: the countdown continues. Leaving or reloading the page, switching the signed-in account or workspace, or signing out sends held mail immediately. The browser asks before leaving with mail on hold; leaving anyway attempts delivery at once. If the draft cannot be saved for the hold, plain **Send** goes out straight away, but **Send and snooze** leaves the composer open. Use **Undo** while the notice is visible, not closing the page, to take a message back.
+Closing the conversation or opening another one does not cancel the send: the countdown continues. Leaving or reloading the page, switching the signed-in account or workspace, or signing out sends held mail immediately. The browser asks before leaving with mail on hold or still saving; leaving anyway attempts delivery of held mail at once, but a message still saving is not sent (check **Drafts** for it). If the draft cannot be saved for the hold, plain **Send** goes out straight away, but **Send and snooze** shows **Retry** and **Open draft** instead. Use **Undo** while the notice is visible, not closing the page, to take a message back.
 </Callout>
 
 An AI draft's **Send** button in the list uses the same window. Its **Undo** opens the conversation with the draft. If delivery fails, the message stays a draft to open and try again. Undo send is a delay before delivery, not a recall after delivery.
