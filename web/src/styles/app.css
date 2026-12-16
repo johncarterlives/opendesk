@@ -155,8 +155,10 @@
   --line-strong: #3c3d42;
   --fg: #f7f7f7;
   --fg-2: #c4c4c4;
-  --fg-3: #8f8f8f;
-  --fg-4: #5f5f5f;
+  /* fg-3 and fg-4 read at 4.5:1 or more (WCAG AA) on every dark surface, the
+     amber comment note included, and stay a visible step apart. */
+  --fg-3: #ababab;
+  --fg-4: #959595;
   --inverse: #f7f7f7;
   --inverse-hover: #e4e4e4;
   --inverse-fg: #0a0a0a;
