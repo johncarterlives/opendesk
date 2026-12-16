@@ -93,10 +93,13 @@ describe("Send after the draft is saved", () => {
   const savedDraft = { id: "d1", thread_id: "th1", attachments: [], from: { email: "me@x.test" }, to: [], cc: [], bcc: [] } as unknown as MailMessage;
   const sentMail = { ...savedDraft, id: "m1", sent_at: "2026-12-16T10:00:00Z" } as unknown as MailMessage;
 
-  async function open(undoSeconds?: number) {
+  async function open(opts: { undoSeconds?: number; slowSave?: boolean } = {}) {
     vi.useFakeTimers();
-    if (undoSeconds !== undefined) qc.setQueryData(qk.workspace, { ...db.workspaces[0].workspace, settings: { undo_send_seconds: undoSeconds } } as never);
+    if (opts.undoSeconds !== undefined) qc.setQueryData(qk.workspace, { ...db.workspaces[0].workspace, settings: { undo_send_seconds: opts.undoSeconds } } as never);
     const update = vi.spyOn(api.collab.drafts, "update").mockResolvedValue(savedDraft);
+    // A large file still going up to the provider: the autosave settles only when the test says.
+    let finishSave: () => void = () => undefined;
+    if (opts.slowSave) update.mockImplementationOnce(() => new Promise<MailMessage>((r) => (finishSave = () => r(savedDraft))));
     const sendDraft = vi.spyOn(api.collab.drafts, "send").mockResolvedValue(sentMail);
     const onSent = vi.fn();
     await act(async () => {
@@ -117,34 +120,53 @@ describe("Send after the draft is saved", () => {
     await type("Quote v2");
     await act(async () => vi.advanceTimersByTime(2_000));
     expect(update).toHaveBeenCalledTimes(1);
-    return { update, sendDraft, onSent, type, clickSend };
+    const settle = () => act(async () => undefined);
+    return { update, sendDraft, onSent, type, clickSend, settle, finishSave: () => act(async () => finishSave()) };
   }
 
   it("holds the saved draft without saving it again when nothing changed since", async () => {
-    const { update, sendDraft, onSent, clickSend } = await open();
+    const { update, sendDraft, onSent, clickSend, settle } = await open();
     await clickSend();
+    await settle();
     expect(update).toHaveBeenCalledTimes(1);
-    expect(onSent).toHaveBeenCalledWith(savedDraft);
+    expect(onSent).toHaveBeenCalledTimes(1);
     expect(useHeldSends.getState()).toEqual({ d1: true });
     await act(async () => void (await releaseSend("d1")));
     expect(sendDraft).toHaveBeenCalledWith("d1", undefined, expect.anything());
   });
 
-  it("saves first when something changed after the last save", async () => {
-    const { update, onSent, type, clickSend } = await open();
+  it("closes at once and saves in the background when something changed after the last save", async () => {
+    const { update, onSent, type, clickSend, settle } = await open();
     await type("Quote v3");
     await clickSend();
+    expect(onSent).toHaveBeenCalledTimes(1);
+    await settle();
     expect(update).toHaveBeenCalledTimes(2);
     expect(update.mock.calls[1][1]).toMatchObject({ subject: "Quote v3" });
-    expect(onSent).toHaveBeenCalledWith(savedDraft);
+    expect(useHeldSends.getState()).toEqual({ d1: true });
     await act(async () => void (await releaseSend("d1")));
   });
 
-  it("sends the saved draft with no body when there is no undo window", async () => {
-    const { update, sendDraft, onSent, clickSend } = await open(0);
+  it("closes at once while a slow save of the same content is under way, and holds the draft that save makes", async () => {
+    const { update, sendDraft, onSent, clickSend, settle, finishSave } = await open({ slowSave: true });
     await clickSend();
+    // Closed without waiting; the draft is hidden from its conversation meanwhile.
+    expect(onSent).toHaveBeenCalledTimes(1);
+    expect(useHeldSends.getState()).toEqual({ d1: true });
+    await finishSave();
+    await settle();
+    // That save already held what was sent: it is not saved again.
+    expect(update).toHaveBeenCalledTimes(1);
+    await act(async () => void (await releaseSend("d1")));
+    expect(sendDraft).toHaveBeenCalledWith("d1", undefined, expect.anything());
+  });
+
+  it("sends the saved draft with no body when there is no undo window, after closing", async () => {
+    const { update, sendDraft, onSent, clickSend, settle } = await open({ undoSeconds: 0 });
+    await clickSend();
+    expect(onSent).toHaveBeenCalledTimes(1);
+    await settle();
     expect(update).toHaveBeenCalledTimes(1);
     expect(sendDraft).toHaveBeenCalledWith("d1", undefined, undefined);
-    expect(onSent).toHaveBeenCalledWith(sentMail);
   });
 });
