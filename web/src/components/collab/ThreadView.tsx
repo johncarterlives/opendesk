@@ -141,10 +141,17 @@ function useWide() {
   );
 }
 
-function HeaderButton({ label, shortcut, onClick, children, pressed, active, disabled, text }: { label: string; shortcut?: string; onClick?: () => void; children: ReactNode; pressed?: boolean; active?: boolean; disabled?: boolean; /** The everyday actions say their name beside the icon, where the bar has room. */ text?: string }) {
+type HeaderButtonProps = { label: string; shortcut?: string; onClick?: () => void; children: ReactNode; pressed?: boolean; active?: boolean; disabled?: boolean; /** The everyday actions say their name beside the icon, where the bar has room. */ text?: string };
+
+// Forwards its ref and the rest of its props to the button (through Tooltip), so it can be a menu's
+// trigger itself: the button then carries the menu's open state (aria-expanded, data-state).
+const HeaderButton = forwardRef<HTMLElement, HeaderButtonProps & Omit<React.HTMLAttributes<HTMLElement>, keyof HeaderButtonProps>>(function HeaderButton(
+  { label, shortcut, onClick, children, pressed, active, disabled, text, ...rest },
+  ref,
+) {
   const named = !!text;
   return (
-    <Tooltip content={label} shortcut={shortcut}>
+    <Tooltip content={label} shortcut={shortcut} ref={ref} {...rest}>
       <button
         type="button"
         aria-label={label}
@@ -163,7 +170,7 @@ function HeaderButton({ label, shortcut, onClick, children, pressed, active, dis
       </button>
     </Tooltip>
   );
-}
+});
 
 function ThreadSkeleton() {
   return (
@@ -626,11 +633,9 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
               onOpenChange={setMoveOpen}
               onMove={move}
               trigger={
-                <span className="flex">
-                  <HeaderButton label={t("action.move")} text={t("action.moveShort")} shortcut="m">
-                    <Folder />
-                  </HeaderButton>
-                </span>
+                <HeaderButton label={t("action.move")} text={t("action.moveShort")} shortcut="m">
+                  <Folder />
+                </HeaderButton>
               }
             />
             {hasLabels && (
@@ -642,11 +647,9 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                 onOpenChange={setLabelOpen}
                 onToggle={(id, on, name) => onAction(on ? "label" : "unlabel", { folderId: id, label: name, silent: true })}
                 trigger={
-                  <span className="flex">
-                    <HeaderButton label={t("action.label")} text={t("action.label")} shortcut="l">
-                      <Tag />
-                    </HeaderButton>
-                  </span>
+                  <HeaderButton label={t("action.label")} text={t("action.label")} shortcut="l">
+                    <Tag />
+                  </HeaderButton>
                 }
               />
             )}
