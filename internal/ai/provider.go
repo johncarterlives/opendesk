@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -115,15 +116,39 @@ func sleepCtx(ctx context.Context, d time.Duration) error {
 	}
 }
 
-// statusError maps a final HTTP failure to our errors.
+// httpStatusError is a provider's final HTTP failure. It keeps the status, so a log line
+// tells a request the provider refused (4xx) from an outage (5xx), and it matches the
+// errors it carries with errors.Is. It never carries the response body, which can quote
+// the conversation.
+type httpStatusError struct {
+	status int
+	errs   []error
+}
+
+func (e *httpStatusError) Error() string {
+	msgs := make([]string, len(e.errs))
+	for i, err := range e.errs {
+		msgs[i] = err.Error()
+	}
+	return strings.Join(msgs, "; ") + " (status " + strconv.Itoa(e.status) + ")"
+}
+
+func (e *httpStatusError) Unwrap() []error { return e.errs }
+
+// withStatus returns errs, matched with errors.Is, tagged with the HTTP status.
+func withStatus(status int, errs ...error) error {
+	return &httpStatusError{status: status, errs: errs}
+}
+
+// statusError maps a final HTTP failure to our errors, keeping the status.
 func statusError(status int) error {
 	switch status {
 	case http.StatusTooManyRequests, 529:
-		return ErrBusy
+		return withStatus(status, ErrBusy)
 	case http.StatusUnauthorized, http.StatusForbidden:
-		return errors.Join(ErrUnavailable, ErrKeyRejected)
+		return withStatus(status, ErrUnavailable, ErrKeyRejected)
 	case http.StatusPaymentRequired:
-		return errors.Join(ErrUnavailable, ErrNoFunds)
+		return withStatus(status, ErrUnavailable, ErrNoFunds)
 	}
-	return ErrUnavailable
+	return withStatus(status, ErrUnavailable)
 }
