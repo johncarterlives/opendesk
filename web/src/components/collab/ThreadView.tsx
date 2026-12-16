@@ -153,7 +153,7 @@ function HeaderButton({ label, shortcut, onClick, children, pressed, active, dis
         onClick={onClick}
         className={cn(
           "flex h-7 items-center justify-center rounded-md outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)] disabled:pointer-events-none disabled:opacity-40 data-[state=open]:bg-hover data-[state=open]:text-fg [&_svg]:size-[15px] [&_svg]:shrink-0",
-          named ? "min-w-7 gap-1.5 px-1.5 text-[12.5px] font-medium text-fg-2 @[44rem]:px-2 [&_svg]:text-fg-3 hover:[&_svg]:text-fg" : "w-7 text-fg-3",
+          named ? "min-w-7 gap-1.5 px-1.5 text-[13px] font-medium text-fg-2 @[44rem]:px-2 [&_svg]:text-fg-3 hover:[&_svg]:text-fg" : "w-7 text-fg-3",
           pressed && "text-tone-amber hover:text-tone-amber",
           active && "bg-hover text-fg",
         )}
@@ -581,7 +581,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
   const commentsButton = detail.comments.length > 0 && (
     <Tooltip content={t("thread.showComments")}>
       <Button size="md" variant="ghost" icon={<MessageSquare />} aria-label={t("list.comments", { count: detail.comments.length })} onClick={showComments}>
-        <Count n={detail.comments.length} className="text-[11.5px]" />
+        <Count n={detail.comments.length} className="text-[12px]" />
       </Button>
     </Tooltip>
   );
@@ -670,7 +670,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                 />
                 {th.snoozed_until && (
                   // The date when it is a week or more away, so a snooze in February never reads as this week (GH#729).
-                  <span className="mono ml-1 hidden whitespace-nowrap text-[11px] text-fg-4 sm:inline" title={t("thread.snoozedUntil", { when: fullDate(th.snoozed_until) })}>
+                  <span className="mono ml-1 hidden whitespace-nowrap text-[12px] text-fg-4 sm:inline" title={t("thread.snoozedUntil", { when: fullDate(th.snoozed_until) })}>
                     {upcomingTime(th.snoozed_until)}
                   </span>
                 )}
@@ -679,7 +679,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
           </>
         )}
         <div className="ml-auto flex items-center gap-0.5">
-          {position && <span className="mono mr-1 hidden whitespace-nowrap text-[11px] text-fg-4 sm:inline">{position.index} / {position.total}</span>}
+          {position && <span className="mono mr-1 hidden whitespace-nowrap text-[12px] text-fg-4 sm:inline">{position.index} / {position.total}</span>}
           <HeaderButton label={t("action.prev")} shortcut="k" onClick={onPrev} disabled={!onPrev}>
             <ChevronUp />
           </HeaderButton>
@@ -689,7 +689,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
           {canAct && (
             <>
               <span aria-hidden className="mx-1.5 h-4 w-px bg-line" />
-              <Button size="sm" variant="ghost" icon={<Users />} onClick={() => setShare(true)}>
+              <Button size="sm" variant="ghost" className="text-[13px]" icon={<Users />} onClick={() => setShare(true)}>
                 {t("action.share")}
               </Button>
               <AssignPicker
@@ -698,7 +698,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                 open={assignOpen}
                 onOpenChange={setAssignOpen}
                 trigger={
-                  <Button size="sm" variant="ghost" icon={th.assignees.length ? undefined : <UserPlus />} aria-label={t("action.assign")}>
+                  <Button size="sm" variant="ghost" className="text-[13px]" icon={th.assignees.length ? undefined : <UserPlus />} aria-label={t("action.assign")}>
                     {th.assignees.length ? <AvatarStack size="xs" max={3} people={th.assignees.map((a) => ({ id: a.id, name: a.name, avatar: a.avatar_url }))} /> : t("action.assign")}
                   </Button>
                 }
@@ -790,8 +790,8 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
             <h1 className="text-[23px] font-semibold leading-[30px] tracking-[-0.025em]" data-ph-mask>
               {subject}
             </h1>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-fg-3">
-              <span className="inline-flex h-[18px] items-center gap-1.5 rounded-sm bg-hover px-1.5 font-medium text-fg-2">
+            <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-fg-3">
+              <span className="inline-flex h-5 items-center gap-1.5 rounded-sm bg-hover px-1.5 font-medium text-fg-2">
                 <AccountDot color={detail.account.color} />
                 {detail.account.name || detail.account.email}
               </span>
@@ -800,7 +800,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                   <button
                     type="button"
                     onClick={() => void navigate({ to: "/mail/$box/{-$threadId}", params: { box: "inbox", threadId: undefined }, search: { account: detail.account.id, to: th.to_address! } })}
-                    className="mono inline-flex h-[18px] items-center gap-1 rounded-sm bg-tone-blue-soft px-1.5 text-[11px] text-tone-blue outline-none hover:brightness-95 focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+                    className="mono inline-flex h-5 items-center gap-1 rounded-sm bg-tone-blue-soft px-1.5 text-[12px] text-tone-blue outline-none hover:brightness-95 focus-visible:shadow-[0_0_0_2px_var(--focus)]"
                   >
                     <AtSign className="size-3" />
                     {t("thread.toAlias", { email: th.to_address })}
@@ -812,7 +812,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                   <Link
                     to="/inbox/$folder/{-$ticketId}"
                     params={{ folder: "open", ticketId: detail.ticket.id }}
-                    className="inline-flex h-[18px] items-center gap-1 rounded-sm bg-hover px-1.5 text-[11px] font-medium text-fg-2 outline-none hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+                    className="inline-flex h-5 items-center gap-1 rounded-sm bg-hover px-1.5 text-[12px] font-medium text-fg-2 outline-none hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
                   >
                     <Ticket className="size-3 text-fg-4" />
                     {t("thread.onTicket", { number: detail.ticket.number })}
@@ -820,7 +820,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                 </Tooltip>
               )}
               {pills.map((p) => (
-                <LabelPill key={p.id} name={p.name} color={p.color} />
+                <LabelPill key={p.id} name={p.name} color={p.color} className="h-5 text-[12px]" />
               ))}
               {sharedWith && (
                 <span className="inline-flex items-center gap-1 pl-1">
@@ -861,7 +861,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                   key="older"
                   type="button"
                   onClick={() => setShowOlder(true)}
-                  className="relative my-1 flex h-7 items-center justify-center text-[11.5px] text-fg-3 outline-none hover:text-fg focus-visible:text-fg"
+                  className="relative my-1 flex h-7 items-center justify-center text-[12px] text-fg-3 outline-none hover:text-fg focus-visible:text-fg"
                 >
                   <span aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-line" />
                   <span className="relative rounded-full border border-line bg-surface px-2.5 py-0.5">{t("thread.older", { count: hiddenCount })}</span>
@@ -882,7 +882,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
             const line = s.reason ? t("comments.aiSkipped", { name: s.client, reason: s.reason }) : t("comments.aiSkippedNoReason", { name: s.client });
             // One line: a long reason is cut short and reads in full on hover.
             return (
-              <p key={`${s.client}-${s.at}`} className={cn("flex min-h-7 min-w-0 items-center gap-1.5 px-1 text-[11.5px]", tone[AI_TONE].text)}>
+              <p key={`${s.client}-${s.at}`} className={cn("flex min-h-7 min-w-0 items-center gap-1.5 px-1 text-[12px]", tone[AI_TONE].text)}>
                 <Sparkles className="size-3 shrink-0" aria-hidden />
                 <Tooltip content={line}>
                   <span data-text className="min-w-0 cursor-text select-text truncate">
@@ -986,7 +986,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                     {feedbackButton}
                   </span>
                 </div>
-                <p className="mb-1.5 flex items-center gap-1.5 rounded-md bg-note px-2.5 py-1.5 text-[11.5px] text-fg-3">
+                <p className="mb-1.5 flex items-center gap-1.5 rounded-md bg-note px-2.5 py-1.5 text-[12px] text-fg-3">
                   <Lock aria-hidden className="size-3 shrink-0 text-fg-4" />
                   {t("comments.internalHint")}
                 </p>

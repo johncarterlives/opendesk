@@ -57,7 +57,7 @@ function MailBody({ body, title }: { body: Body; title: string }) {
 function HeldImages({ onLoad }: { onLoad: () => void }) {
   const { t } = useTranslation("collab");
   return (
-    <div className="mb-2.5 flex items-center gap-2 rounded-md bg-sunken py-1 pl-2.5 pr-1 text-[11.5px] text-fg-3">
+    <div className="mb-2.5 flex items-center gap-2 rounded-md bg-sunken py-1 pl-2.5 pr-1 text-[12px] text-fg-3">
       <ImageOff className="size-3.5 shrink-0 text-fg-4" />
       <span className="min-w-0 flex-1">{t("thread.imagesHeld")}</span>
       <Button size="xs" variant="secondary" className="shrink-0" onClick={onLoad}>
@@ -132,12 +132,12 @@ export const MailMessageItem = memo(function MailMessageItem({
         <span className={cn("w-[160px] shrink-0 truncate text-[13.5px] leading-6", m.unread ? "font-semibold text-fg" : "font-medium text-fg-2")} data-ph-mask>
           {name}
         </span>
-        {m.draft && <span className="shrink-0 text-[11px] font-medium leading-6 text-tone-red">{t("thread.draft")}</span>}
+        {m.draft && <span className="shrink-0 text-[12px] font-medium leading-6 text-tone-red">{t("thread.draft")}</span>}
         <span className="min-w-0 flex-1 truncate text-[12.5px] leading-6 text-fg-4" data-ph-mask>
           {m.snippet}
         </span>
         {files > 0 && <Paperclip className="mt-1.5 size-3 shrink-0 text-fg-4" />}
-        <time dateTime={m.sent_at} title={fullDate(m.sent_at)} className="mono shrink-0 text-[11px] leading-6 text-fg-4">
+        <time dateTime={m.sent_at} title={fullDate(m.sent_at)} className="mono shrink-0 text-[12px] leading-6 text-fg-4">
           {relShort(m.sent_at)} · {clock(m.sent_at)}
         </time>
         {/* The open header's fold button sits here; the time stays put. */}
@@ -170,13 +170,13 @@ export const MailMessageItem = memo(function MailMessageItem({
             <span data-text className="max-w-[50%] shrink-0 cursor-text select-text truncate text-[14px] font-semibold" data-ph-mask>
               {name}
             </span>
-            <span data-text className="mono min-w-0 cursor-text select-text truncate text-[11.5px] text-fg-3" data-ph-mask>
+            <span data-text className="mono min-w-0 cursor-text select-text truncate text-[12px] text-fg-3" data-ph-mask>
               {m.from.email}
             </span>
             <Via details={details.data} />
-            {m.draft && <span className="shrink-0 text-[11px] font-medium text-tone-red">{t("thread.draft")}</span>}
+            {m.draft && <span className="shrink-0 text-[12px] font-medium text-tone-red">{t("thread.draft")}</span>}
           </div>
-          <div className="flex flex-col items-start text-[11.5px] leading-[17px] text-fg-3" data-ph-mask>
+          <div className="flex flex-col items-start text-[12px] leading-[18px] text-fg-3" data-ph-mask>
             <DetailsTrigger m={m} details={details.data} loading={details.isLoading} />
             {m.reply_to.length > 0 && normEmail(m.reply_to[0].email) !== normEmail(m.from.email) && <span data-text className="max-w-full cursor-text select-text truncate">{t("thread.replyTo", { list: list(m.reply_to) })}</span>}
             {m.sent_by && <span data-text className="max-w-full cursor-text select-text truncate text-fg-4">{t("thread.sentBy", { name: m.sent_by.name })}</span>}
@@ -184,7 +184,7 @@ export const MailMessageItem = memo(function MailMessageItem({
           </div>
         </div>
         <Tooltip content={fullDate(m.sent_at)}>
-          <time dateTime={m.sent_at} className="mono shrink-0 text-[11px] leading-6 text-fg-4">
+          <time dateTime={m.sent_at} className="mono shrink-0 text-[12px] leading-6 text-fg-4">
             {relShort(m.sent_at)} · {clock(m.sent_at)}
           </time>
         </Tooltip>
