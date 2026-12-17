@@ -6,7 +6,8 @@ import type { MailMessage } from "../api/types";
 
 export type ComposeDraft = { accountId?: string; to?: string[]; subject?: string; html?: string; fromDraft?: MailMessage };
 
-type ComposeState = { open: boolean; minimized: boolean; draft: ComposeDraft; key: number };
+/** scopeAccountId: the account of the mail page on screen (one account's inbox or folder), if any. */
+type ComposeState = { open: boolean; minimized: boolean; draft: ComposeDraft; key: number; scopeAccountId?: string };
 
 export const useCompose = create<ComposeState>(() => ({ open: false, minimized: false, draft: {}, key: 0 }));
 
@@ -16,8 +17,13 @@ export const compose = {
     // A composer already open comes back as it was, unless something new was asked for.
     if (s.open && !draft.accountId && !draft.to && !draft.subject && !draft.fromDraft) return useCompose.setState({ minimized: false });
     if (s.open && draft.fromDraft && s.draft.fromDraft?.id === draft.fromDraft.id) return useCompose.setState({ minimized: false });
-    useCompose.setState({ open: true, minimized: false, draft, key: s.key + 1 });
+    // New mail asked for from anywhere (the header's Compose, the palette, c) goes out from the
+    // account whose inbox is open, as Gmail does; the first account only when none is.
+    const accountId = draft.accountId ?? (draft.fromDraft ? undefined : s.scopeAccountId);
+    useCompose.setState({ open: true, minimized: false, draft: accountId ? { ...draft, accountId } : draft, key: s.key + 1 });
   },
+  /** The mail page says which account it shows (undefined: all of them, or no mail page). */
+  scope: (accountId: string | undefined) => useCompose.setState({ scopeAccountId: accountId }),
   close: () => useCompose.setState({ open: false, minimized: false, draft: {} }),
   minimize: (m: boolean) => useCompose.setState({ minimized: m }),
 };

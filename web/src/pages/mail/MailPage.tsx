@@ -259,6 +259,12 @@ export default function MailPage() {
   const scopeAccount = account ?? folderAccount;
   const addresses = scopeAccount ? identitiesOf(scopeAccount) : [];
   const setTo = (v: string) => go(undefined, { ...search, to: v || undefined }, true);
+  // New mail from anywhere in the app (the header's Compose, the palette, c) goes out from this account.
+  const scopeAccountId = scopeAccount?.id;
+  useEffect(() => {
+    compose.scope(scopeAccountId);
+    return () => compose.scope(undefined);
+  }, [scopeAccountId]);
 
   const toggle = useCallback(
     (x: MailThread, shift: boolean) => {
@@ -887,7 +893,8 @@ export default function MailPage() {
     "mail.reply": () => answer("reply"),
     "mail.replyAll": () => answer("reply_all"),
     "mail.forward": () => answer("forward"),
-    "global.new": () => compose.open({ accountId: account?.id ?? folderAccount?.id }),
+    // From this page's account (compose.scope above), as from the header's Compose.
+    "global.new": () => compose.open(),
     "mail.comment": () => openId && threadRef.current?.comment(),
     "mail.people": () => openId && threadRef.current?.people(),
     "mail.list": () => openId && toggleList(),
