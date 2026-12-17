@@ -2,9 +2,12 @@
 // server) kept as written, drawn as its author designed it, selectable and removable as a
 // whole but never edited inline. It is written out as <div class="od-signature">…</div>,
 // a class the stored email policy keeps, so a saved draft opens with it intact. A Gmail
-// draft's own signature (class gmail_signature) opens as one too.
+// draft's own signature (class gmail_signature) opens as one too. A click on it, or typing
+// while it is selected, writes above it: it is taken out only with its X, Backspace or Delete.
 
 import { Node } from "@tiptap/core";
+import type { Node as PMNode } from "@tiptap/pm/model";
+import { NodeSelection, Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import { Settings2, X } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
@@ -83,6 +86,28 @@ export type SignatureBlockOptions = {
   onSettings: (() => void) | null;
 };
 
+/**
+ * Where writing goes instead of a signature at `at`: the end of the last paragraph above it
+ * with something in it, else the first paragraph (a fresh message's top line). Null when no
+ * paragraph is above it.
+ */
+export function writingSpot(doc: PMNode, at: number): TextSelection | null {
+  let first: number | null = null;
+  let last: number | null = null;
+  doc.nodesBetween(0, at, (n, pos) => {
+    if (!n.isTextblock) return true;
+    if (pos + n.nodeSize > at) return false;
+    const end = pos + n.nodeSize - 1;
+    if (first == null) first = end;
+    if (n.content.size) last = end;
+    return false;
+  });
+  const spot = last ?? first;
+  return spot == null ? null : TextSelection.create(doc, spot);
+}
+
+const signatureGuard = new PluginKey("signatureGuard");
+
 export const SignatureBlock = Node.create<SignatureBlockOptions>({
   name: "signatureBlock",
   group: "block",
@@ -122,6 +147,36 @@ export const SignatureBlock = Node.create<SignatureBlockOptions>({
 
   addNodeView() {
     return ReactNodeViewRenderer(SignatureNodeView);
+  },
+
+  // The signature fills most of a fresh message's body, so a click there is someone starting to
+  // write: the cursor goes above it rather than selecting it, where the first key would replace
+  // it. Selected from the keyboard, typing still writes above it.
+  addProseMirrorPlugins() {
+    const name = this.name;
+    return [
+      new Plugin({
+        key: signatureGuard,
+        props: {
+          handleClickOn: (view, _pos, node, nodePos, _event, direct) => {
+            if (!direct || node.type.name !== name || !view.editable) return false;
+            const spot = writingSpot(view.state.doc, nodePos);
+            if (!spot) return false;
+            view.dispatch(view.state.tr.setSelection(spot).scrollIntoView());
+            view.focus();
+            return true;
+          },
+          handleTextInput: (view, _from, _to, text) => {
+            const { selection } = view.state;
+            if (!(selection instanceof NodeSelection) || selection.node.type.name !== name) return false;
+            const spot = writingSpot(view.state.doc, selection.from);
+            if (!spot) return false;
+            view.dispatch(view.state.tr.setSelection(spot).insertText(text).scrollIntoView());
+            return true;
+          },
+        },
+      }),
+    ];
   },
 });
 
