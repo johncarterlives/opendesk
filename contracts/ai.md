@@ -626,8 +626,15 @@ New automation action `{type: "ai_triage", value: ""}` (about $0.01) and conditi
 triage runs on `ticket_created` before other automations, so a sentiment condition on the
 same trigger sees its result. Auto-triage skips spam and already triaged tickets. When AI is
 off, the AI balance is used up or the provider fails, auto-triage and the `ai_triage` action are
-skipped (logged) and the rest of the automation runs. The action calls the fast model inside
-the trigger's transaction.
+skipped (logged) and the rest of the automation runs.
+
+A trigger run never calls a model, or takes another database connection for one, while its
+transaction is open: once the run publishes an event, the transaction holds the workspace row
+that every other run of the workspace waits on. When a run reaches `ai_decide` questions not yet
+asked, or an `ai_triage` action not yet triaged, it rolls back, the call is made outside any
+transaction about the ticket as committed, and the run starts again with the answer, which it keeps
+for the rest of the run. Each question is asked and each action triages at most once per run; only
+the last attempt commits. The same holds for time automations' `ai_triage` actions.
 
 ### Ollie runs a procedure
 

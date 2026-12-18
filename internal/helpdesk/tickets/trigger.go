@@ -70,6 +70,13 @@ func runTrigger(ctx context.Context, d *deps.Deps, a jobs.TicketTriggerArgs, key
 			d.Log.Warn("auto triage skipped", "ticket_id", a.TicketID, "err", err)
 		}
 	}
+	// Model calls for ai_decide conditions and ai_triage actions are made between attempts
+	// of the transaction, never inside it (aiNeeded).
+	return withAI(ctx, a.WorkspaceID, func(ai *aiResults) error { return triggerTx(ctx, d, a, key, ai) })
+}
+
+// triggerTx is one attempt of a trigger run, in one transaction.
+func triggerTx(ctx context.Context, d *deps.Deps, a jobs.TicketTriggerArgs, key string, ai *aiResults) error {
 	return d.DB.Tx(ctx, func(tx pgx.Tx) error {
 		if a.Trigger == jobs.TriggerCallEnded && a.CallID != nil {
 			var current *uuid.UUID
@@ -83,7 +90,7 @@ func runTrigger(ctx context.Context, d *deps.Deps, a jobs.TicketTriggerArgs, key
 			a.TicketID = *current
 		}
 		// Runs for one ticket share an advisory lock, so each sees the previous run's writes
-		// while agents can keep editing during a model call.
+		// while agents can keep editing the ticket.
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('ticket_trigger:' || $1::text, 0))`, a.TicketID); err != nil {
 			return err
 		}
@@ -94,7 +101,7 @@ func runTrigger(ctx context.Context, d *deps.Deps, a jobs.TicketTriggerArgs, key
 		if err != nil {
 			return err
 		}
-		run := &triggerRun{d: d, tx: tx, wid: a.WorkspaceID, tid: a.TicketID, fired: map[uuid.UUID]bool{}, messageID: a.MessageID, callID: a.CallID, key: key}
+		run := &triggerRun{d: d, tx: tx, wid: a.WorkspaceID, tid: a.TicketID, fired: map[uuid.UUID]bool{}, messageID: a.MessageID, callID: a.CallID, key: key, ai: ai.about(a.TicketID)}
 
 		updated := func(field string) bool {
 			return a.Trigger == jobs.TriggerTicketUpdated && slices.Contains(a.Changes, field)
@@ -209,9 +216,8 @@ type triggerRun struct {
 	tid   uuid.UUID
 	fired map[uuid.UUID]bool
 	defs  map[string]domain.FieldDefs
-	// decided caches ai_decide answers by question for the whole run (one call per run).
-	decided map[string]float64
-	asked   map[string]bool
+	// ai holds the run's model answers (aiNeeded), kept across its attempts.
+	ai *aiResults
 	// teamMoved is set when an automation changed the ticket's team.
 	teamMoved bool
 	// messageID is the message the run is about, if any.
@@ -265,7 +271,7 @@ func (a *automation) decode(conds, acts []byte) {
 // run evaluates list in order and applies the actions of each that matches, then runs the
 // ticket_updated automations for what they changed.
 func (r *triggerRun) run(ctx context.Context, list []automation, trigger string, messageID *uuid.UUID, depth int) error {
-	if err := r.decide(ctx, list); err != nil {
+	if err := r.decide(list); err != nil {
 		return err
 	}
 	if r.callID != nil {
@@ -289,7 +295,7 @@ func (r *triggerRun) run(ctx context.Context, list []automation, trigger string,
 		if err != nil {
 			return err
 		}
-		facts.decided = r.decided
+		facts.decided = r.ai.decided
 		if facts.spam || !matchConditions(a.Match, a.Conditions, facts) {
 			continue
 		}
@@ -716,14 +722,20 @@ func (r *triggerRun) apply(ctx context.Context, a automation, f facts, trigger s
 				return nil, fmt.Errorf("automation %s: send_webhook: %w", a.ID, err)
 			}
 		case "ai_triage":
-			// The hook skips (nil, nil) when AI is off, out of AI balance or unavailable; an
-			// error is a database failure of this transaction.
+			// The model is called outside the transaction (aiNeeded); here its result is
+			// written. There is none when AI is off, out of AI balance or unavailable.
 			if h := hd.GetAIHooks(); h != nil && h.Triage != nil {
-				c, err := h.Triage(ctx, r.tx, r.wid, r.tid)
-				if err != nil {
-					return nil, fmt.Errorf("automation %s: ai_triage: %w", a.ID, err)
+				write, done := r.ai.triaged[a.ID]
+				if !done {
+					return nil, &aiNeeded{tid: r.tid, triage: a.ID}
 				}
-				changed = append(changed, c...)
+				if write != nil {
+					c, err := write(ctx, r.tx)
+					if err != nil {
+						return nil, fmt.Errorf("automation %s: ai_triage: %w", a.ID, err)
+					}
+					changed = append(changed, c...)
+				}
 			}
 		}
 	}
@@ -1298,16 +1310,17 @@ func notifyThreadReplied(ctx context.Context, tx pgx.Tx, wid, tid uuid.UUID, mes
 	return hd.Notify(ctx, tx, wid, *assignee, hd.NotifyThreadReplied, &tid, data)
 }
 
-// decide asks the decision engine every ai_decide question of list not answered yet in
-// this run, in one call. Unanswered questions stay absent, so their conditions fail.
-func (r *triggerRun) decide(ctx context.Context, list []automation) error {
+// decide has the decision engine asked every ai_decide question of list not asked yet in
+// this run, in one call outside the transaction (aiNeeded). Unanswered questions stay
+// absent, so their conditions fail.
+func (r *triggerRun) decide(list []automation) error {
 	var questions []string
 	for _, a := range list {
 		if r.fired[a.ID] {
 			continue
 		}
 		for _, c := range a.Conditions {
-			if c.Field == "ai_decide" && c.Question != "" && !r.asked[c.Question] && !slices.Contains(questions, c.Question) {
+			if c.Field == "ai_decide" && c.Question != "" && !r.ai.asked[c.Question] && !slices.Contains(questions, c.Question) {
 				questions = append(questions, c.Question)
 			}
 		}
@@ -1315,22 +1328,87 @@ func (r *triggerRun) decide(ctx context.Context, list []automation) error {
 	if len(questions) == 0 {
 		return nil
 	}
-	if r.asked == nil {
-		r.asked, r.decided = map[string]bool{}, map[string]float64{}
-	}
-	for _, q := range questions {
-		r.asked[q] = true
-	}
-	h := hd.GetAIHooks()
-	if h == nil || h.Decide == nil {
+	if h := hd.GetAIHooks(); h == nil || h.Decide == nil {
+		for _, q := range questions {
+			r.ai.asked[q] = true
+		}
 		return nil
 	}
-	got, err := h.Decide(ctx, r.tx, r.wid, r.tid, questions)
-	if err != nil {
-		return err
+	return &aiNeeded{tid: r.tid, questions: questions}
+}
+
+// aiNeeded stops a run attempt that needs a model call. A trigger never makes one, or
+// takes another pooled connection for one, inside its transaction: the transaction
+// holds the workspace row once it publishes an event, and every other trigger waits on
+// that row while holding a connection of its own. The attempt rolls back, withAI makes
+// the call outside any transaction, and the run starts again with the answer.
+type aiNeeded struct {
+	tid       uuid.UUID
+	questions []string  // ai_decide questions to ask
+	triage    uuid.UUID // an automation whose ai_triage action needs its result
+}
+
+func (*aiNeeded) Error() string { return "trigger run needs a model call" }
+
+// aiResults are a run's model answers about one ticket, kept across its attempts.
+type aiResults struct {
+	tid     uuid.UUID
+	asked   map[string]bool
+	decided map[string]float64
+	// triaged holds, by automation, how to write its ai_triage result; nil when skipped.
+	triaged map[uuid.UUID]func(context.Context, pgx.Tx) ([]string, error)
+}
+
+// about returns the answers about tid, dropping those about another ticket (a call_ended
+// run follows the call to the ticket it moved to).
+func (a *aiResults) about(tid uuid.UUID) *aiResults {
+	if a.asked == nil || a.tid != tid {
+		*a = aiResults{tid: tid, asked: map[string]bool{}, decided: map[string]float64{}, triaged: map[uuid.UUID]func(context.Context, pgx.Tx) ([]string, error){}}
 	}
-	for q, p := range got {
-		r.decided[q] = p
+	return a
+}
+
+// withAI runs attempt until it needs no model call, making the calls it stops for
+// between attempts, outside any transaction. Every call answers what it was made for, so
+// each attempt gets further.
+func withAI(ctx context.Context, wid uuid.UUID, attempt func(*aiResults) error) error {
+	ai := &aiResults{}
+	for {
+		err := attempt(ai)
+		var need *aiNeeded
+		if !errors.As(err, &need) {
+			return err
+		}
+		if err := ai.about(need.tid).fetch(ctx, wid, need); err != nil {
+			return err
+		}
+	}
+}
+
+// fetch makes the model calls need asks for.
+func (a *aiResults) fetch(ctx context.Context, wid uuid.UUID, need *aiNeeded) error {
+	h := hd.GetAIHooks()
+	if len(need.questions) > 0 {
+		for _, q := range need.questions {
+			a.asked[q] = true
+		}
+		if h != nil && h.Decide != nil {
+			got, err := h.Decide(ctx, wid, need.tid, need.questions)
+			if err != nil {
+				return err
+			}
+			maps.Copy(a.decided, got)
+		}
+	}
+	if need.triage != uuid.Nil {
+		var write func(context.Context, pgx.Tx) ([]string, error)
+		if h != nil && h.Triage != nil {
+			var err error
+			if write, err = h.Triage(ctx, wid, need.tid); err != nil {
+				return err
+			}
+		}
+		a.triaged[need.triage] = write
 	}
 	return nil
 }
