@@ -93,6 +93,7 @@
     "remove": "{{name}} entfernen",
     "editAddress": "{{name}} bearbeiten",
     "addAddress": "{{address}} hinzufügen",
+    "contactSuggestions": "Vorgeschlagene Kontakte",
     "openFile": "{{name}} öffnen"
   }
 }

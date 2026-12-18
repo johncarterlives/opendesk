@@ -677,7 +677,7 @@ function ActionRow({
             invalid ? "border-danger" : "border-line",
           )}
         >
-          <EmailChips label={ts("edit.forwardTo")} values={a.to ?? []} onChange={(to) => onChange({ ...a, to })} />
+          <EmailChips label={ts("edit.forwardTo")} values={a.to ?? []} onChange={(to) => onChange({ ...a, to })} contacts={false} />
           <RichEditor value={a.value} onChange={set} placeholder={ts("edit.forwardNotePlaceholder")} contentClassName="min-h-[56px]" ariaLabel={ts("edit.forwardNote")} />
         </div>
       )}

@@ -95,6 +95,7 @@
     "remove": "Odebrat {{name}}",
     "editAddress": "Upravit {{name}}",
     "addAddress": "Přidat {{address}}",
+    "contactSuggestions": "Navrhované kontakty",
     "openFile": "Otevřít {{name}}"
   }
 }

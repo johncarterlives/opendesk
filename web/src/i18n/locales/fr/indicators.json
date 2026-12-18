@@ -94,6 +94,7 @@
     "remove": "Retirer {{name}}",
     "editAddress": "Modifier {{name}}",
     "addAddress": "Ajouter {{address}}",
+    "contactSuggestions": "Contacts suggérés",
     "openFile": "Ouvrir {{name}}"
   }
 }
