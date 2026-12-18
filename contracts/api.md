@@ -1741,8 +1741,13 @@ at (`mailbox_id`).
   and whose conversations it threads into. The message keeps `From` as its `from_email`, `from_name`
   and author contact, and is handled as mail from a workspace address; on an existing ticket it runs
   no `customer_replied` automations, and a ticket whose contact is a workspace address moves to its
-  customer (next). Mail that failed sender authentication, or names no such address, keeps `From` as
-  the customer.
+  customer (next). Mail from a workspace address (exactly; not merely at its domain) that names no such
+  address in `To` or `Cc`, such as a website form that sends from the mailbox's own address to itself,
+  is about the address its `Reply-To` names, when that `Reply-To` would stand for a form's visitor
+  ("Contact forms" below: valid, not a workspace address, not on the forwarding domain). It is the
+  customer as above, and the message is otherwise handled the same way (it keeps `From` and
+  `reply_to`, and nothing automatic answers it). Mail that failed sender authentication, or names
+  neither, keeps `From` as the customer.
 - **A workspace address answered.** When an email ticket's contact is a workspace address (its
   mailbox addresses, connected accounts and aliases, or the forwarding domain) and someone outside
   answers who is not new to the conversation (below: the contact or the team wrote to or copied

@@ -190,6 +190,8 @@ func (s *service) processInbound(ctx context.Context, wid, inboundID uuid.UUID) 
 	// teammate writing to a customer) is about that someone: they are the customer. It is
 	// the workspace's own mail when it is from one of its addresses, or passed DMARC from one
 	// of its own domains with none of its addresses in To and is written to someone outside.
+	// Mail from one of its addresses that names nobody outside, such as a website form sent
+	// From the mailbox's own address, is about the visitor its Reply-To names.
 	customer, customerName := sender, senderName
 	if formSender == "" && !unverified {
 		to := s.customerOf(pm, own)
@@ -197,6 +199,8 @@ func (s *service) processInbound(ctx context.Context, wid, inboundID uuid.UUID) 
 		if to.Address != "" && (internal || ownCopy) {
 			internal = true
 			customer, customerName = to.Address, to.Name
+		} else if visitor := pm.replyTo(); to.Address == "" && internal && s.formVisitorOK(visitor, own) {
+			customer, customerName = visitor, pm.ReplyName
 		}
 	}
 	receivedAt := receivedAddress(m, pm, rcpt)

@@ -186,6 +186,68 @@ func TestOwnDomainCopyIsAboutItsCustomer(t *testing.T) {
 	}
 }
 
+func TestWorkspaceFormMailIsAboutItsVisitor(t *testing.T) {
+	w := newWorld(t)
+	m := w.mailbox(InboundForwarding, OutboundSystem, func(m *mailboxRow, _ *credentials) {
+		m.Aliases = []string{"sales@acme.test"}
+		m.AutoReplyEnabled, m.AutoReplyHTML = true, "<p>Got it</p>"
+	})
+
+	// A website form sends From the mailbox's own address to itself, the visitor in Reply-To:
+	// the visitor is the customer, and replies go to them.
+	visitor := "vera-" + crypto.RandomString(5) + "@visitor.test"
+	msg := w.loadMsg(w.messageFor(w.receive(m, formMail("", m.Email, "Vera Visitor <"+visitor+">", m.Email))).ID)
+	tk := w.ticket(msg.TicketID)
+	if got := w.contactEmail(tk); got != visitor || tk.Contact.Name != "Vera Visitor" {
+		t.Fatalf("contact %s %q, want the visitor", got, tk.Contact.Name)
+	}
+	// The message stays the mailbox's, handled as the workspace's own mail.
+	if msg.FromEmail != m.Email || msg.FormSender != "" || msg.ReplyTo != visitor {
+		t.Fatalf("message from %q form %q reply_to %q", msg.FromEmail, msg.FormSender, msg.ReplyTo)
+	}
+	if to := w.replyTo(tk); len(to) != 1 || to[0] != visitor {
+		t.Fatalf("reply recipients %v", to)
+	}
+	if to := w.sentTo(tk.ID); !strings.Contains(to, visitor) {
+		t.Fatalf("agent reply To %q", to)
+	}
+	if n := w.jobCount("email.send_ticket_email", "", ""); n != 0 {
+		t.Fatalf("auto-reply to workspace mail: %d", n)
+	}
+
+	contactOf := func(raw string) string {
+		t.Helper()
+		id := w.receive(m, raw)
+		if st, reason := w.inbound(id); st != "processed" {
+			t.Fatalf("%s %s", st, reason)
+		}
+		return w.contactEmail(w.ticket(w.messageFor(id).TicketID))
+	}
+	// Someone outside in To or Cc still wins over Reply-To.
+	buyer := customer()
+	if got := contactOf(formMail("", "sales@acme.test", customer(), m.Email+", "+buyer)); got != buyer {
+		t.Fatalf("outside recipient: contact %s, want %s", got, buyer)
+	}
+	dom := emailDomain(m.Email)
+	for name, raw := range map[string]string{
+		// A Reply-To that is one of the workspace's own addresses, or on the forwarding domain.
+		"own reply-to":        formMail("", m.Email, "sales@acme.test", m.Email),
+		"forwarding reply-to": formMail("", m.Email, w.forwardAddr(m, ""), m.Email),
+		// Mail that failed sender authentication.
+		"dmarc fail": formMail("Authentication-Results: mx.in.test; dmarc=fail header.from="+dom+"\r\n", m.Email, customer(), m.Email),
+		// Another address at the workspace's domain is not one of its addresses.
+		"same domain": formMail("", "website@"+dom, customer(), m.Email),
+	} {
+		from := m.Email
+		if name == "same domain" {
+			from = "website@" + dom
+		}
+		if got := contactOf(raw); got != from {
+			t.Errorf("%s: contact %s, want the sender %s", name, got, from)
+		}
+	}
+}
+
 func TestOutsideAnswerTakesOverWorkspaceContact(t *testing.T) {
 	w := newWorld(t)
 	m := w.mailbox(InboundForwarding, OutboundSystem, func(m *mailboxRow, _ *credentials) {

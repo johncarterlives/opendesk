@@ -111,6 +111,8 @@ curl -X PATCH https://api.opendesk.sh/v1/mailboxes/0192f0c4-... \
 
 The list replaces the stored one. A domain of a public email provider (such as `@gmail.com`) is refused; list the form's exact address instead.
 
+A form that sends `From` the mailbox's own address (or another of your addresses) needs no entry, and cannot have one. When such a message names nobody outside your addresses in `To` or `Cc` and did not fail sender checks, the visitor in its `Reply-To` becomes the contact and replies go to them. The message stays your own mail: it keeps its `From`, and no auto-reply or automation email answers it.
+
 ## Automatic mail
 
 Mail marked automatic (`Auto-Submitted`, `Precedence: bulk`) is ignored by default, so that two automatic systems never answer each other. Some help desks mark every email they send that way, a person's answer too. Turn on `keep_automatic_mail` and the mailbox takes that mail in like any other, with no auto-reply, automation reply or Ollie answer to it. Out-of-office replies, bounces and mail loops stay ignored.
