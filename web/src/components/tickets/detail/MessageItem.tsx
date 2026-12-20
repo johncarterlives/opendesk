@@ -15,6 +15,7 @@ import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { QuotedToggle } from "@/components/ui/quoted-toggle";
 import { Tooltip } from "@/components/ui/tooltip";
 import { OllieAvatar, useAssistantName } from "../ollie";
 import { AiActionCard, AiRating } from "./AgentReply";
@@ -765,17 +766,7 @@ export const MessageItem = memo(function MessageItem({
         )}
         {!outbound && m.has_quoted && (
           <div>
-            <Tooltip content={showOriginal ? t("message.hideQuoted") : t("message.showOriginal")}>
-              <button
-                type="button"
-                aria-expanded={showOriginal}
-                onClick={() => setShowOriginal((v) => !v)}
-                className="mt-2 inline-flex h-4 items-center rounded-sm bg-hover px-1.5 text-fg-3 transition-colors hover:bg-active hover:text-fg"
-                aria-label={showOriginal ? t("message.hideQuoted") : t("message.showOriginal")}
-              >
-                <MoreHorizontal className="size-3.5" />
-              </button>
-            </Tooltip>
+            <QuotedToggle open={showOriginal} label={showOriginal ? t("message.hideQuoted") : t("message.showOriginal")} onToggle={() => setShowOriginal((v) => !v)} />
             {showOriginal && <Original id={m.id} inbound={inbound} remote={remote} onLoadImages={setRemote} />}
           </div>
         )}

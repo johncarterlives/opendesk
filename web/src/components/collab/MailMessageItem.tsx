@@ -3,7 +3,7 @@
 // renderer: sanitized again here, a designed email in its sandboxed frame without
 // scripts, and images from other sites (CSS url() too) held back until asked for.
 
-import { ChevronDown, ImageOff, MoreHorizontal, Paperclip } from "lucide-react";
+import { ChevronDown, ImageOff, Paperclip } from "lucide-react";
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { MailAddress, MailAttachment, MailMessage } from "@/lib/api/types";
@@ -16,6 +16,7 @@ import { escapeHtml } from "@/lib/collab/html";
 import { isForward, splitQuotedHtml, splitQuotedText } from "@/lib/collab/quote";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { QuotedToggle } from "@/components/ui/quoted-toggle";
 import { Tooltip } from "@/components/ui/tooltip";
 import { EmailFrame } from "@/components/tickets/detail/EmailFrame";
 import { AttachmentList } from "@/components/messages/Attachments";
@@ -200,17 +201,7 @@ export const MailMessageItem = memo(function MailMessageItem({
         <MailBody body={body} title={t("thread.emailContent")} />
         {quoted && (
           <div>
-            <Tooltip content={showQuoted ? t("thread.hideQuoted") : t("thread.showQuoted")}>
-              <button
-                type="button"
-                aria-expanded={showQuoted}
-                aria-label={showQuoted ? t("thread.hideQuoted") : t("thread.showQuoted")}
-                onClick={() => setShowQuoted((v) => !v)}
-                className="mt-2 inline-flex h-4 items-center rounded-sm bg-hover px-1.5 text-fg-3 outline-none transition-colors hover:bg-active hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
-              >
-                <MoreHorizontal className="size-3.5" />
-              </button>
-            </Tooltip>
+            <QuotedToggle open={showQuoted} label={showQuoted ? t("thread.hideQuoted") : t("thread.showQuoted")} onToggle={() => setShowQuoted((v) => !v)} />
             {showQuoted && (
               <div className="mt-2 border-l-2 border-line pl-3 text-fg-3">
                 <MailBody body={quoted} title={t("thread.quotedContent")} />
