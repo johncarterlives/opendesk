@@ -52,8 +52,9 @@ enum AccountKeyring {
 
     private static let item = "accounts.v1"
 
-    static func load() -> Saved {
-        guard let raw = KeychainStore.get(item), let saved = try? JSONDecoder().decode(Saved.self, from: Data(raw.utf8)) else {
+    /// The saved accounts. Throws `KeychainStore.Locked` before the first unlock after a restart.
+    static func load() throws -> Saved {
+        guard let raw = try KeychainStore.read(item), let saved = try? JSONDecoder().decode(Saved.self, from: Data(raw.utf8)) else {
             return Saved()
         }
         return saved

@@ -306,7 +306,7 @@ final class PushManager: NSObject {
         guard let env = environment, let ticketID = payload.ticketID else { return }
         let session = env.session
         // The account the push is for, open or not; before launch has loaded the list, the saved one.
-        let accounts = session.accounts.isEmpty ? AccountKeyring.load().accounts : session.accounts
+        let accounts = session.accounts.isEmpty ? ((try? AccountKeyring.load())?.accounts ?? []) : session.accounts
         guard let account = Self.account(for: payload, among: accounts, active: session.activeAccountID) else { return }
         let api = session.client(for: account)
         let isOpen = account.id == session.activeAccountID

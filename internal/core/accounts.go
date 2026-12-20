@@ -123,8 +123,9 @@ type heldSession struct {
 	presentedCookie
 	// Valid: the cookie names a live session of the account its name claims.
 	Valid bool
-	// Stale: the value is the session's previous token, rotated moments ago by another
-	// tab; the browser already has (or is receiving) the new one, so it is left alone.
+	// Stale: the value is the session's previous token, rotated moments ago by another tab
+	// (the browser already has or is receiving the new one) or by a refresh whose answer never
+	// arrived (the next refresh rotates again from it), so it is left alone.
 	Stale     bool
 	Account   uuid.UUID
 	SessionID uuid.UUID
@@ -142,12 +143,15 @@ func (s *svc) heldSessions(ctx context.Context, q db.Querier, ri reqInfo) ([]hel
 	for i, c := range ri.Cookies {
 		hashes[i] = crypto.HashToken(c.Value)
 	}
+	// A previous token still refreshes while its rotation is moments old or its answer was
+	// never received (rotateRefresh).
+	const prevHeld = `prev_refresh_hash = ANY($1) AND (rotated_at > now() - make_interval(secs => $2) OR rotation_access_id IS NOT NULL)`
 	rows, err := q.Query(ctx, `SELECT id, user_id, refresh_hash, COALESCE(prev_refresh_hash, ''::bytea),
-			COALESCE(prev_refresh_hash = ANY($1) AND rotated_at > now() - make_interval(secs => $2), false) AS stale,
+			COALESCE(`+prevHeld+`, false) AS stale,
 			created_at, last_used_at, expires_at
 		FROM sessions
 		WHERE revoked_at IS NULL AND expires_at > now() AND created_at > now() - make_interval(secs => $3)
-			AND (refresh_hash = ANY($1) OR (prev_refresh_hash = ANY($1) AND rotated_at > now() - make_interval(secs => $2)))`,
+			AND (refresh_hash = ANY($1) OR (`+prevHeld+`))`,
 		hashes, refreshReuseGrace.Seconds(), SessionMaxAge.Seconds())
 	if err != nil {
 		return nil, err

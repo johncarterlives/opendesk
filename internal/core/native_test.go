@@ -88,10 +88,30 @@ func TestNativeSessions(t *testing.T) {
 	if r.Status != 200 || r.str("refresh_token") == "" || r.str("refresh_token") == refresh || r.Header.Get("Set-Cookie") != "" {
 		t.Fatalf("native refresh: %d cookie=%q %s", r.Status, r.Header.Get("Set-Cookie"), r.Raw)
 	}
-	next := r.str("refresh_token")
-	// The rotated token presented again after the grace window ends the session.
-	_, _ = e.d.DB.Pool.Exec(context.Background(), `UPDATE sessions SET rotated_at = now() - interval '1 minute' WHERE prev_refresh_hash = $1`,
+	lost := r.str("refresh_token")
+	// The answer never reached the phone (suspended or quit mid-request): it presents the
+	// previous token again, at once or hours later, and the session rotates again from it.
+	r = e.client().do("POST", "/v1/auth/refresh", map[string]any{"refresh_token": refresh}, iosHeader...)
+	if r.Status != 200 || r.str("refresh_token") == "" || r.str("refresh_token") == lost {
+		t.Fatalf("refresh after a lost answer: %d %s", r.Status, r.Raw)
+	}
+	_, _ = e.d.DB.Pool.Exec(context.Background(), `UPDATE sessions SET rotated_at = now() - interval '8 hours' WHERE prev_refresh_hash = $1`,
 		crypto.HashToken(refresh))
+	r = e.client().do("POST", "/v1/auth/refresh", map[string]any{"refresh_token": refresh}, iosHeader...)
+	if r.Status != 200 || r.str("refresh_token") == "" {
+		t.Fatalf("refresh hours after a lost answer: %d %s", r.Status, r.Raw)
+	}
+	next := r.str("refresh_token")
+	if r := e.client().do("POST", "/v1/auth/refresh", map[string]any{"refresh_token": lost}, iosHeader...); r.Status != 401 {
+		t.Fatalf("token of a lost answer accepted: %d", r.Status)
+	}
+	// Once a request used the new access token the phone had the new refresh token, so the
+	// previous one presented again is a stolen copy and ends the session.
+	got := e.client()
+	got.token = r.str("access_token")
+	if r := got.do("GET", "/v1/me", nil); r.Status != 200 {
+		t.Fatalf("me with the new access token: %d %s", r.Status, r.Raw)
+	}
 	if r := e.client().do("POST", "/v1/auth/refresh", map[string]any{"refresh_token": refresh}, iosHeader...); r.Status != 401 ||
 		r.Header.Get("Set-Cookie") != "" {
 		t.Fatalf("reused native refresh: %d %q", r.Status, r.Header.Get("Set-Cookie"))
@@ -481,9 +501,10 @@ func TestDevicesEndWithSessions(t *testing.T) {
 	// Refresh token reuse.
 	phone, refresh, _ = e.nativeUser("reuse")
 	id = reg(phone)
-	_ = e.client().do("POST", "/v1/auth/refresh", map[string]any{"refresh_token": refresh}, iosHeader...)
-	_, _ = e.d.DB.Pool.Exec(context.Background(), `UPDATE sessions SET rotated_at = now() - interval '1 minute' WHERE prev_refresh_hash = $1`,
-		crypto.HashToken(refresh))
+	phone.token = e.client().do("POST", "/v1/auth/refresh", map[string]any{"refresh_token": refresh}, iosHeader...).str("access_token")
+	if r := phone.do("GET", "/v1/me", nil); r.Status != 200 {
+		t.Fatalf("me after refresh: %d", r.Status)
+	}
 	if r := e.client().do("POST", "/v1/auth/refresh", map[string]any{"refresh_token": refresh}, iosHeader...); r.Status != 401 ||
 		e.deviceCount("id = $1", id) != 0 {
 		t.Fatalf("reuse kept the device: %d", r.Status)

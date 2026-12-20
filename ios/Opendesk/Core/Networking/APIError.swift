@@ -32,6 +32,7 @@ struct APIError: LocalizedError, Sendable, Equatable {
     }
 
     static let decoding = APIError(status: 0, code: "decoding", title: nil, detail: "The server sent an answer this app doesn't understand. Update the app or try again.", fieldErrors: [])
+    static let keychainLocked = APIError(status: 0, code: "keychain_locked", title: nil, detail: "Unlock your iPhone to continue.", fieldErrors: [])
     static let signedOut = APIError(status: 401, code: "unauthenticated", title: nil, detail: "Your session ended. Sign in again.", fieldErrors: [])
 
     static func parse(status: Int, data: Data) -> APIError {

@@ -77,15 +77,23 @@ func (rv *Resolver) resolve(r *http.Request) *Principal {
 		// An access token works only while its session does: logout, revocation, a
 		// password change or a suspension ends it at once, not when the token expires.
 		wid, _ := uuid.Parse(r.Header.Get(WorkspaceHeader))
+		accessID, _ := uuid.Parse(c.ID)
 		var role *string
 		var suspended, needs2FA *bool
-		err = rv.Pool.QueryRow(ctx, `SELECT m.role, w.suspended_at IS NOT NULL, w.require_two_factor AND NOT `+HasTwoFactorSQL("u")+` FROM sessions s
+		var firstUse bool
+		err = rv.Pool.QueryRow(ctx, `SELECT m.role, w.suspended_at IS NOT NULL, w.require_two_factor AND NOT `+HasTwoFactorSQL("u")+`,
+			COALESCE(s.rotation_access_id = $4, false) FROM sessions s
 			JOIN users u ON u.id = s.user_id AND u.suspended_at IS NULL
 			LEFT JOIN members m ON m.user_id = s.user_id AND m.workspace_id = $3
 			LEFT JOIN workspaces w ON w.id = m.workspace_id
-			WHERE s.id = $1 AND s.user_id = $2 AND s.revoked_at IS NULL AND s.expires_at > now()`, sid, uid, wid).Scan(&role, &suspended, &needs2FA)
+			WHERE s.id = $1 AND s.user_id = $2 AND s.revoked_at IS NULL AND s.expires_at > now()`, sid, uid, wid, accessID).Scan(&role, &suspended, &needs2FA, &firstUse)
 		if err != nil {
 			return nil
+		}
+		if firstUse {
+			// The client has the tokens its last refresh issued: a replay of the refresh token
+			// before them is no longer a lost answer (rotateRefresh in internal/core).
+			_, _ = rv.Pool.Exec(ctx, `UPDATE sessions SET rotation_access_id = NULL WHERE id = $1 AND rotation_access_id = $2`, sid, accessID)
 		}
 		if role != nil && suspended != nil && needs2FA != nil {
 			p.WorkspaceID, p.Role, p.WorkspaceSuspended, p.TwoFactorRequired = wid, Role(*role), *suspended, *needs2FA

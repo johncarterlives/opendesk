@@ -32,10 +32,12 @@ struct SSEEvent: Sendable {
 }
 
 /// The API for one signed-in account on one instance. Holds the access token
-/// in memory and the refresh token in the Keychain under the account's own key
-/// (`DeviceAccount.tokenKey`); refreshes once for every caller at a time and
-/// retries a request once when the access token expired underneath it. A
-/// client made for a sign-in keeps its refresh token in memory until the
+/// in memory and the refresh token in memory and in the Keychain under the
+/// account's own key (`DeviceAccount.tokenKey`); the copy in memory is the one
+/// used, and a Keychain write that fails is tried again before the next request.
+/// Refreshes once for every caller at a time, with background time to store the
+/// answer, and retries a request once when the access token expired underneath
+/// it. A client made for a sign-in keeps its refresh token in memory until the
 /// account is known and `bind(to:)` files it.
 actor APIClient {
     nonisolated let instance: Instance
@@ -46,9 +48,13 @@ actor APIClient {
     private var workspaceID: String?
     private var refreshing: Task<Void, Error>?
     private var onSignedOut: (@Sendable (APIClient) async -> Void)?
-    /// Where the refresh token is kept: a Keychain item, or memory until `bind(to:)`.
+    /// The Keychain item that keeps the refresh token; none until `bind(to:)`.
     private var tokenKey: String?
-    private var pendingRefresh: String?
+    /// The refresh token, read from the Keychain once.
+    private var refreshToken: String?
+    private var loadedRefresh = false
+    /// The Keychain refused the last write: it is tried again before the next request.
+    private var unsaved = false
 
     init(instance: Instance, tokenKey: String? = nil, onSignedOut: (@Sendable (APIClient) async -> Void)? = nil) {
         self.instance = instance
@@ -66,27 +72,38 @@ actor APIClient {
 
     // MARK: Session state
 
-    private var storedRefresh: String? {
-        guard let tokenKey else { return pendingRefresh }
-        return KeychainStore.get(tokenKey)
+    /// The refresh token. Throws `KeychainStore.Locked` while the Keychain is closed, so a
+    /// locked phone never reads as signed out.
+    private func currentRefresh() throws -> String? {
+        if !loadedRefresh, let tokenKey {
+            refreshToken = try KeychainStore.read(tokenKey)
+            loadedRefresh = true
+        }
+        return refreshToken
     }
 
     private func storeRefresh(_ value: String?) {
-        guard let tokenKey else {
-            pendingRefresh = value
-            return
-        }
-        if let value { KeychainStore.set(value, for: tokenKey) } else { KeychainStore.remove(tokenKey) }
+        refreshToken = value
+        loadedRefresh = true
+        save()
     }
 
-    func hasRefreshToken() -> Bool { storedRefresh != nil }
+    /// Writes the refresh token to its Keychain item, so the next launch has the newest one.
+    private func save() {
+        guard let tokenKey else { return }
+        if let refreshToken {
+            unsaved = !KeychainStore.set(refreshToken, for: tokenKey)
+        } else {
+            KeychainStore.remove(tokenKey)
+            unsaved = false
+        }
+    }
 
     /// Files the refresh token under `key` (the account's own item), moving it from memory or an earlier item.
     func bind(to key: String) {
         guard key != tokenKey else { return }
-        let token = storedRefresh
+        let token = (try? currentRefresh()) ?? nil
         if let previous = tokenKey { KeychainStore.remove(previous) }
-        pendingRefresh = nil
         tokenKey = key
         storeRefresh(token)
     }
@@ -117,7 +134,7 @@ actor APIClient {
 
     /// Ends the session on the server (`refresh_token` in the body), then forgets it here.
     func signOut() async {
-        if let refresh = storedRefresh {
+        if let refresh = (try? currentRefresh()) ?? nil {
             struct Body: Encodable { let refresh_token: String }
             var request = APIRequest(method: "POST", path: "v1/auth/logout", body: try? APICoding.encoder.encode(Body(refresh_token: refresh)))
             request.authorized = false
@@ -139,8 +156,11 @@ actor APIClient {
     /// Single-flight refresh: every caller waiting on an expired token shares one call.
     func refresh() async throws {
         if let refreshing { return try await refreshing.value }
-        guard let token = storedRefresh else { throw APIError.signedOut }
-        let task = Task { try await self.performRefresh(token) }
+        let saved: String?
+        do { saved = try currentRefresh() } catch { throw APIError.keychainLocked }
+        guard let token = saved else { throw APIError.signedOut }
+        // The server rotates the token as it answers: the answer must be stored even when the app leaves now.
+        let task = Task { try await BackgroundTime.run("Refresh session") { try await self.performRefresh(token) } }
         refreshing = task
         defer { refreshing = nil }
         try await task.value
@@ -336,6 +356,7 @@ actor APIClient {
     }
 
     private func perform(_ request: APIRequest, allowRefresh: Bool) async throws -> (Data, HTTPURLResponse) {
+        if unsaved { save() }
         let urlRequest = try await build(request)
         let (data, http) = try await transport(urlRequest)
         if (200 ..< 300).contains(http.statusCode) { return (data, http) }
