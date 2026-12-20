@@ -75,7 +75,7 @@ import { holdSend, undoSendSeconds, useUndoneSends } from "@/components/collab/o
 import { SearchCoverage, SpamBesideWork, StorageFullBanner } from "@/components/collab/MailNotices";
 import { AssignPicker, LabelsPicker, MovePicker, type MoveTarget } from "@/components/collab/pickers";
 import { ListShareDialog, SnoozeItems } from "@/components/collab/ThreadMenu";
-import { SelectAllBar, SelectAllCheckbox } from "@/components/collab/SelectAllBar";
+import { SelectAllBar } from "@/components/collab/SelectAllBar";
 import { SnoozeUnavailable } from "@/components/collab/SnoozeUnavailable";
 import { ThreadRow, type AIDraftAction } from "@/components/collab/ThreadRow";
 import { SnoozeMenu } from "@/components/tickets/detail/SnoozeMenu";
@@ -987,14 +987,9 @@ export default function MailPage() {
   const heading = folder ? folder.name : boxLabel;
   // A folder's, the inbox's and Spam's number is its unread mail; the other boxes count something else (drafts, open work).
   const unread = folder || box === "inbox" || box === "spam" ? count : undefined;
-  // Spam is cleared all at once: its select-all checkbox is in view before anything is selected,
-  // at the left of the line under its name, and stays there to clear the selection (GH#720).
-  const spamView = !search.q && (folder ? folder.role === "spam" : box === "spam");
-  const earlySelectAll = spamView && threads.length > 0;
   // Under the page's name: whose mail it is, and what is waiting in it.
   const summary = !noAccounts && (
     <>
-      {earlySelectAll && <SelectAllCheckbox loaded={threads.length} selected={selected.size} loading={every.running} onToggle={toggleAll} className="mr-1" />}
       {account && <AccountDot color={account.color} className="size-2" />}
       {account && <span className="truncate">{accountName(account)}</span>}
       {account && unread !== undefined && <span aria-hidden>·</span>}
@@ -1177,7 +1172,8 @@ export default function MailPage() {
 
         {discardedAI && <AIDraftFeedbackDialog draft={discardedAI.draft} threadId={discardedAI.threadId} open={feedbackOpen} onOpenChange={setFeedbackOpen} defaultReason="should_not_answer" />}
         {/* With one account in view the row stays, empty or loading, so its Sync is always to hand. */}
-        {!noAccounts && selecting && (
+        {/* Above any list with conversations in it, before anything is selected (GH#720): reading or clearing a box takes two clicks. */}
+        {!noAccounts && threads.length > 0 && (
           <div className={cn("shrink-0", !compact && cn(column, "px-3"))}>
             <SelectAllBar
               loaded={threads.length}
@@ -1189,7 +1185,6 @@ export default function MailPage() {
               onToggle={toggleAll}
               onSelectEvery={() => void every.start()}
               compact={compact}
-              checkbox={!earlySelectAll}
               actions={
                 selecting ? (
                   <>
