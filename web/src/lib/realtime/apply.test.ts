@@ -149,6 +149,8 @@ describe("sidebar counts", () => {
     expect(refetches()).toBe(2);
     await vi.advanceTimersByTimeAsync(10_000);
     expect(refetches()).toBe(2);
+    const reports = inWorkspace("w-burst", () => qk.reportsAll);
+    expect(spy.mock.calls.filter(([filters]) => JSON.stringify(filters?.queryKey) === JSON.stringify(reports))).toHaveLength(1);
     vi.useRealTimers();
   });
 

@@ -983,6 +983,10 @@ func (w *writer) settle(ctx context.Context, tx pgx.Tx, id uuid.UUID, t *source.
 		snoozed_until = NULL, csat_score = COALESCE($6, csat_score),
 		updated_at = GREATEST(updated_at, $5)
 		WHERE workspace_id = $1 AND id = $2`, w.x.WorkspaceID, id, status, t.SolvedAt, updated, csat)
+	if err != nil {
+		return err
+	}
+	_, err = domain.SyncSLAPause(ctx, tx, w.x.WorkspaceID, id)
 	return err
 }
 

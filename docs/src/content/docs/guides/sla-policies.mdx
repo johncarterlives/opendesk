@@ -65,7 +65,7 @@ opendesk goes down the list and takes the first enabled policy whose priority is
 - **First response due** is met by the first agent reply.
 - **Resolution due** is met when the ticket is solved.
 
-The policy is picked again when the ticket's priority or team changes, and the due times are worked out again from the ticket's creation. Disabling or editing a policy does not change the due times of tickets it was already applied to until one of those changes.
+The policy is picked again when the ticket's priority or team changes, and the remaining targets are worked out again from the ticket's creation, allowing for pauses. A completed first response keeps its original deadline. Disabling or editing a policy does not change the due times of tickets it was already applied to until one of those changes.
 
 ## Business hours
 
@@ -92,6 +92,12 @@ A team's hours are used for its SLA timers, for whether the chat widget shows as
 Hours are 9:00 to 17:00, Monday to Friday. A ticket arrives at 16:00 on a Friday under a policy with a 4 hour first response target that counts business hours only. One hour runs on Friday, the clock stops for the weekend, and the reply is due at 12:00 on Monday.
 
 </Callout>
+
+## When a ticket reopens
+
+Every policy stops the clock while a ticket is solved or closed. If the customer replies to a solved ticket, the ticket reopens with the time it had left. A target already missed stays missed. An email reply to a closed ticket starts a new ticket with its own targets.
+
+For example, if you solve a ticket one hour into a 24-hour target and the customer replies three days later, you still have 23 hours left. [Reports](/guides/reports/) keep the original one-hour resolution.
 
 ## Pause while waiting
 

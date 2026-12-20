@@ -113,6 +113,8 @@ curl https://api.opendesk.sh/v1/sla-policies \
 
 `priority: null` applies the policy to any priority. `pause_while_waiting: true` stops a ticket's clock while it is pending or on hold; when it leaves them, the due dates still running move later by the paused time. A paused ticket's `sla.paused_at` is set (see [Tickets](/api/resources/tickets/)).
 
+Every policy excludes time spent solved or closed. When a ticket reopens, unfinished targets resume with their remaining time. [SLA policies](/guides/sla-policies/#when-a-ticket-reopens) explains how this affects a follow-up email.
+
 ## Events
 
 `automation.*` and `sla_policy.*`.

@@ -393,11 +393,11 @@ struct TicketDetailsSheet: View {
                 SectionLabel("Timers")
                 Panel {
                     if let due = sla?.firstResponseDueAt {
-                        timer("First response", due: due, met: ticket.firstRespondedAt, breached: sla?.breached == true && ticket.firstRespondedAt == nil)
+                        timer("First response", due: due, met: ticket.firstRespondedAt, stoppedAt: ticket.solvedAt ?? sla?.pausedAt)
                     }
                     if let due = sla?.resolutionDueAt {
                         if sla?.firstResponseDueAt != nil { Hairline(inset: 14) }
-                        timer("Resolution", due: due, met: ticket.solvedAt, breached: sla?.breached == true && ticket.firstRespondedAt != nil && ticket.solvedAt == nil)
+                        timer("Resolution", due: due, met: ticket.solvedAt, stoppedAt: sla?.pausedAt)
                     }
                     if let snoozed {
                         if sla?.firstResponseDueAt != nil || sla?.resolutionDueAt != nil { Hairline(inset: 14) }
@@ -435,17 +435,20 @@ struct TicketDetailsSheet: View {
         }
     }
 
-    private func timer(_ title: String, due: Date, met: Date?, breached: Bool) -> some View {
+    private func timer(_ title: String, due: Date, met: Date?, stoppedAt: Date?) -> some View {
         let tone: Tone
         let detail: String
         if let met {
             tone = met <= due ? .green : .red
             detail = met <= due ? "Met \(Format.relLong(met))" : "Met late, \(Format.relLong(met))"
         } else {
-            let left = due.timeIntervalSince(AppClock.now) / 60
-            if breached || left < 0 {
+            let left = due.timeIntervalSince(stoppedAt ?? AppClock.now) / 60
+            if left < 0 {
                 tone = .red
                 detail = "Overdue by \(Format.minutes(-left))"
+            } else if stoppedAt != nil {
+                tone = .gray
+                detail = "Paused"
             } else {
                 tone = left < 60 ? .amber : .gray
                 detail = "Due in \(Format.minutes(left))"

@@ -171,7 +171,11 @@ func TestReplyToSolvedTicketWithClosedLabelReopensSame(t *testing.T) {
 	from := customer()
 	tk, ours := firstTicket(t, w, m, from)
 	mustExec(t, w.d, `UPDATE workspaces SET settings = settings || '{"status_labels":{"solved":{"label":"Closed"},"closed":{"hidden":true}}}'::jsonb WHERE id = $1`, w.wid)
-	mustExec(t, w.d, `UPDATE tickets SET status = 'solved', solved_at = now() WHERE id = $1`, tk.ID)
+	mustExec(t, w.d, `WITH policy AS (
+		INSERT INTO sla_policies (workspace_id, name, first_response_minutes, resolution_minutes) VALUES ($2, 'Standard', 60, 1440) RETURNING id
+	) UPDATE tickets SET status = 'solved', created_at = now() - interval '72 hours', solved_at = now() - interval '71 hours',
+		first_responded_at = now() - interval '71 hours', sla_policy_id = policy.id, resolution_due_at = now() - interval '48 hours'
+		FROM policy WHERE tickets.id = $1`, tk.ID, w.wid)
 	id := w.receive(m, fixture(t, "gmail_reply.eml", "{{FROM}}", from, "{{TO}}", w.forwardAddr(m, ""), "{{ID}}", crypto.RandomString(8),
 		"{{IRT}}", ours, "{{N}}", itoa(tk.Number)))
 	if msg := w.messageFor(id); msg.TicketID != tk.ID {
@@ -179,6 +183,8 @@ func TestReplyToSolvedTicketWithClosedLabelReopensSame(t *testing.T) {
 	}
 	if got := w.ticket(tk.ID); got.Status != "open" || got.SolvedAt != nil {
 		t.Fatalf("reopened ticket %+v", got)
+	} else if got.SLA == nil || got.SLA.Breached || got.SLA.ResolutionDueAt == nil || time.Since(got.SLA.ResolutionDueAt.Add(-23*time.Hour)).Abs() > 5*time.Second {
+		t.Fatalf("want 23 hours left after the email, got %+v", got.SLA)
 	}
 }
 

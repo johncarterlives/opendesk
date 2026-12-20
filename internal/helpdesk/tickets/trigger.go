@@ -186,8 +186,11 @@ func applySLA(ctx context.Context, tx pgx.Tx, wid, tid uuid.UUID, created bool) 
 			fr = bh.AddBusiness(createdAt, time.Duration(frMin)*time.Minute+paused, loc)
 			res = bh.AddBusiness(createdAt, time.Duration(resMin)*time.Minute+paused, loc)
 		}
-		_, err = tx.Exec(ctx, `UPDATE tickets SET sla_policy_id = $3, first_response_due_at = $4, resolution_due_at = $5,
-			sla_first_response_breached_at = CASE WHEN $4 > now() THEN NULL ELSE sla_first_response_breached_at END,
+		// Pauses after the first reply only belong to the resolution clock.
+		_, err = tx.Exec(ctx, `UPDATE tickets SET sla_policy_id = $3,
+			first_response_due_at = CASE WHEN first_responded_at IS NULL THEN $4 ELSE COALESCE(first_response_due_at, $4) END,
+			resolution_due_at = $5,
+			sla_first_response_breached_at = CASE WHEN first_responded_at IS NULL AND $4 > now() THEN NULL ELSE sla_first_response_breached_at END,
 			sla_resolution_breached_at = CASE WHEN $5 > now() THEN NULL ELSE sla_resolution_breached_at END,
 			updated_at = now() WHERE workspace_id = $1 AND id = $2`, wid, tid, *policyID, fr, res)
 	}

@@ -213,11 +213,13 @@ func CreateTicket(ctx context.Context, tx pgx.Tx, nt NewTicket) (Ticket, error) 
 	id := ids.New()
 	_, err = tx.Exec(ctx, `INSERT INTO tickets (id, workspace_id, number, subject, status, priority, channel,
 		mailbox_id, contact_id, assignee_id, team_id, custom, fields, severity,
-		brand_id, widget_id, origin_mailbox_id, received_at, page_url, routed, created_at, updated_at, last_message_at)
+		brand_id, widget_id, origin_mailbox_id, received_at, page_url, routed, created_at, updated_at, last_message_at, solved_at, closed_at)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
-			COALESCE($21, now()), COALESCE($21, now()), COALESCE($21, now()))`,
+			COALESCE($21, now()), COALESCE($21, now()), COALESCE($21, now()),
+			CASE WHEN NOT $22 AND $5 IN ('solved', 'closed') THEN now() END,
+			CASE WHEN NOT $22 AND $5 = 'closed' THEN now() END)`,
 		id, nt.WorkspaceID, number, subject, nt.Status, nt.Priority, nt.Channel, nt.MailboxID, nt.ContactID, nt.AssigneeID, nt.TeamID, nt.Custom, nt.Fields, nt.Severity,
-		brandID, nt.WidgetID, nt.OriginMailboxID, strings.ToLower(strings.TrimSpace(nt.ReceivedAt)), truncateRunes(nt.PageURL, 500), nt.Routed, created)
+		brandID, nt.WidgetID, nt.OriginMailboxID, strings.ToLower(strings.TrimSpace(nt.ReceivedAt)), truncateRunes(nt.PageURL, 500), nt.Routed, created, nt.Imported)
 	if err != nil {
 		return Ticket{}, fmt.Errorf("insert ticket: %w", err)
 	}

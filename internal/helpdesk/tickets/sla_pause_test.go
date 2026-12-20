@@ -197,3 +197,113 @@ func TestSLAPauseSwitch(t *testing.T) {
 		t.Fatalf("resolution moved by %s, want 30m", d)
 	}
 }
+
+func TestSolvedTimeDoesNotUseSLA(t *testing.T) {
+	e, ws, _, id := slaTicket(t, false)
+	e.Exec(`UPDATE tickets SET created_at = now() - interval '73 hours', status = 'solved', solved_at = now() - interval '72 hours',
+		first_responded_at = now() - interval '72 hours 30 minutes', first_response_due_at = now() - interval '72 hours',
+		resolution_due_at = now() - interval '65 hours' WHERE id = $1`, id)
+	before := getTicket(t, e, ws, id)
+	inbound(t, e, ws, id, "One more question")
+	got := getTicket(t, e, ws, id)
+	if got.Status != domain.StatusOpen || got.SolvedAt != nil || got.SLA.PausedAt != nil || got.SLA.Breached ||
+		!near(*got.SLA.ResolutionDueAt, time.Now().Add(7*time.Hour)) || !got.SLA.FirstResponseDueAt.Equal(*before.SLA.FirstResponseDueAt) {
+		t.Fatalf("reopened %s, solved %v, SLA %+v", got.Status, got.SolvedAt, got.SLA)
+	}
+	inbound(t, e, ws, id, "Another detail")
+	scanSLA(t, e)
+	if again := getTicket(t, e, ws, id); !again.SLA.ResolutionDueAt.Equal(*got.SLA.ResolutionDueAt) {
+		t.Fatalf("second message moved deadline: %+v", again.SLA)
+	}
+	if n := countRows(t, e, `SELECT count(*) FROM activities WHERE ticket_id = $1 AND type = 'sla_breached'`, id); n != 0 {
+		t.Fatalf("unexpected breaches: %d", n)
+	}
+	e.Do("PATCH", "/v1/tickets/"+id.String(), ws.Agent.As(ws), map[string]any{"priority": "high"}).Want(t, 200)
+	runTriggers(t, e, ws.ID)
+	got = getTicket(t, e, ws, id)
+	if !near(*got.SLA.ResolutionDueAt, time.Now().Add(7*time.Hour)) || !got.SLA.FirstResponseDueAt.Equal(*before.SLA.FirstResponseDueAt) {
+		t.Fatalf("after policy reapplication: %+v", got.SLA)
+	}
+}
+
+func TestReopenIntoWaitingAfterClose(t *testing.T) {
+	e, ws, _, id := slaTicket(t, true)
+	e.Exec(`UPDATE tickets SET status = 'solved', solved_at = now() - interval '3 days', created_at = now() - interval '3 days',
+		first_response_due_at = now() - interval '71 hours', resolution_due_at = now() - interval '64 hours' WHERE id = $1`, id)
+	setStatus(t, e, ws, id, domain.StatusClosed)
+	setStatus(t, e, ws, id, domain.StatusPending)
+	got := getTicket(t, e, ws, id)
+	if got.SLA.PausedAt == nil || got.SLA.Breached {
+		t.Fatalf("pending after close: %+v", got.SLA)
+	}
+	setStatus(t, e, ws, id, domain.StatusOpen)
+	got = getTicket(t, e, ws, id)
+	if !near(*got.SLA.ResolutionDueAt, time.Now().Add(8*time.Hour)) || !near(*got.SLA.FirstResponseDueAt, time.Now().Add(time.Hour)) {
+		t.Fatalf("resumed deadlines: %+v", got.SLA)
+	}
+}
+
+func TestCreatedFinishedHasSolveTime(t *testing.T) {
+	e, ws := newEnv(t)
+	for _, status := range []string{"solved", "closed"} {
+		tk := createTicket(t, e, ws, map[string]any{"kind": "note", "status": status})
+		if tk.SolvedAt == nil || !tk.SolvedAt.Equal(tk.CreatedAt) {
+			t.Fatalf("created %s at %s, solved %v", status, tk.CreatedAt, tk.SolvedAt)
+		}
+	}
+}
+
+func TestReopenPreservesBusinessHours(t *testing.T) {
+	e, ws, policy, id := slaTicket(t, false)
+	e.Exec(`UPDATE sla_policies SET business_hours = true WHERE id = $1`, policy)
+	// Yesterday was the team's only working day this week. Solved at 10 with
+	// two working hours left, it should now be due at 11 next week.
+	day := time.Now().UTC().Truncate(24 * time.Hour).Add(-24 * time.Hour)
+	key := []string{"sun", "mon", "tue", "wed", "thu", "fri", "sat"}[day.Weekday()]
+	e.SetSettings(ws, map[string]any{"timezone": "UTC", "business_hours": map[string]any{"enabled": true,
+		"schedule": map[string]any{key: []map[string]string{{"start": "09:00", "end": "17:00"}}}}})
+	e.Exec(`UPDATE tickets SET created_at = $2, first_responded_at = $2, status = 'solved', solved_at = $3,
+		resolution_due_at = $4 WHERE id = $1`, id, day.Add(9*time.Hour), day.Add(10*time.Hour), day.Add(12*time.Hour))
+	inbound(t, e, ws, id, "Follow up")
+	got := getTicket(t, e, ws, id)
+	want := day.AddDate(0, 0, 7).Add(11 * time.Hour)
+	if got.SLA.PausedSeconds != 7*3600 || !got.SLA.ResolutionDueAt.Equal(want) || got.SLA.Breached {
+		t.Fatalf("want due %v with seven business hours paused, got %+v", want, got.SLA)
+	}
+}
+
+func TestReopenKeepsMissedResolution(t *testing.T) {
+	e, ws, _, id := slaTicket(t, false)
+	e.Exec(`UPDATE tickets SET created_at = now() - interval '12 hours', first_responded_at = now() - interval '11 hours',
+		resolution_due_at = now() - interval '4 hours', sla_resolution_breached_at = now() - interval '4 hours',
+		status = 'solved', solved_at = now() - interval '3 hours' WHERE id = $1`, id)
+	before := getTicket(t, e, ws, id)
+	inbound(t, e, ws, id, "Follow up")
+	got := getTicket(t, e, ws, id)
+	if !got.SLA.Breached || !got.SLA.ResolutionDueAt.Equal(*before.SLA.ResolutionDueAt) {
+		t.Fatalf("missed target changed: %+v", got.SLA)
+	}
+}
+
+func TestRepeatedSolvesRestartOnlyAutoClose(t *testing.T) {
+	e, ws, _, id := slaTicket(t, false)
+	e.Exec(`UPDATE tickets SET created_at = now() - interval '12 days 1 hour', first_responded_at = now() - interval '12 days',
+		status = 'solved', solved_at = now() - interval '12 days', resolution_due_at = now() - interval '12 days' + interval '7 hours'
+		WHERE id = $1`, id)
+	inbound(t, e, ws, id, "First follow-up")
+	// Simulate another hour of work and a second spell of two days solved.
+	e.Exec(`UPDATE tickets SET status = 'solved', solved_at = now() - interval '2 days',
+		resolution_due_at = now() - interval '2 days' + interval '6 hours' WHERE id = $1`, id)
+	inbound(t, e, ws, id, "Second follow-up")
+	got := getTicket(t, e, ws, id)
+	if !near(*got.SLA.ResolutionDueAt, time.Now().Add(6*time.Hour)) {
+		t.Fatalf("second reopen: %+v", got.SLA)
+	}
+	setStatus(t, e, ws, id, domain.StatusSolved)
+	if err := tickets.AutoClose(e.Ctx, e.D); err != nil {
+		t.Fatal(err)
+	}
+	if got = getTicket(t, e, ws, id); got.Status != domain.StatusSolved || got.SolvedAt == nil || !near(*got.SolvedAt, time.Now()) {
+		t.Fatalf("latest solve: %s %v", got.Status, got.SolvedAt)
+	}
+}

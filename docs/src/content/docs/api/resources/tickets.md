@@ -52,7 +52,7 @@ type Ticket = {
     paused_seconds: number; // time paused before the current pause; the due dates already moved by it
   } | null;
   first_responded_at: string | null;
-  solved_at: string | null;
+  solved_at: string | null; // current solve or direct close, cleared on reopen
   snoozed_until: string | null;
   last_message_at: string;
   last_customer_message_at: string | null;

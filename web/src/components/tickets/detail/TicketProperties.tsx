@@ -121,8 +121,9 @@ function SlaTimers({ t }: { t: Ticket }) {
   ];
   const active = slaState(t, now);
   // A paused clock stands at the moment its pause began.
-  const clock = t.sla.paused_at ? Date.parse(t.sla.paused_at) : now;
-  const paused = (r: (typeof rows)[number]) => !!t.sla?.paused_at && !r.done && Date.parse(r.due!) >= clock;
+  const stoppedAt = t.solved_at ?? t.sla.paused_at;
+  const clock = stoppedAt ? Date.parse(stoppedAt) : now;
+  const paused = (r: (typeof rows)[number]) => !!stoppedAt && !r.done && Date.parse(r.due!) >= clock;
   // Folded, the timer running now (else the first) stays in sight.
   const shown = rows.find((r) => r.kind === active?.kind && r.due) ?? rows.find((r) => r.due);
   const timeText = (r: (typeof rows)[number]) => {
@@ -160,7 +161,7 @@ function SlaTimers({ t }: { t: Ticket }) {
                 )}
               />
               <span className={cn("flex-1", isActive ? "text-fg" : "text-fg-3")}>{r.label}</span>
-              <Tooltip content={stopped ? tr("sla.pausedHint") : tr("sla.due", { when: fullDate(r.due) })}>
+              <Tooltip content={stopped && t.sla?.paused_at ? tr("sla.pausedHint") : tr("sla.due", { when: fullDate(r.due) })}>
                 <span
                   className={cn(
                     "mono inline-flex h-[18px] items-center rounded-sm px-1.5 text-[11px] tabular-nums",

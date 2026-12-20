@@ -38,7 +38,9 @@ export function applyPatch(qc: QueryClient, t: Ticket, p: TicketPatch): Ticket {
   if (p.alias !== undefined) next.alias = p.alias;
   if (p.status !== undefined) {
     next.status = p.status;
-    if (p.status === "solved" && !t.solved_at) next.solved_at = new Date().toISOString();
+    next.solved_at = p.status === "solved" || p.status === "closed" ? t.solved_at ?? next.updated_at : null;
+    // The server resumes the clock using the team's schedule. Hide the old deadlines until it answers.
+    if (t.solved_at && !next.solved_at) next.sla = null;
   }
   if (p.priority !== undefined) next.priority = p.priority;
   if (p.severity !== undefined) next.severity = p.severity;
