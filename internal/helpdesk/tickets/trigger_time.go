@@ -169,7 +169,10 @@ func runTimeAutomation(ctx context.Context, d *deps.Deps, a timeAutomation) erro
 	}
 	// One ticket that fails is left for the next scan; the others still run.
 	for _, tid := range tids {
-		if err := d.DB.Tx(ctx, func(tx pgx.Tx) error { return runTimeOnTicket(ctx, tx, d, a, tid) }); err != nil {
+		err := withAI(ctx, a.wid, func(ai *aiResults) error {
+			return d.DB.Tx(ctx, func(tx pgx.Tx) error { return runTimeOnTicket(ctx, tx, d, a, tid, ai) })
+		})
+		if err != nil {
 			if ctx.Err() != nil {
 				return err
 			}
@@ -182,7 +185,7 @@ func runTimeAutomation(ctx context.Context, d *deps.Deps, a timeAutomation) erro
 // runTimeOnTicket checks one ticket under the trigger's per-ticket lock, runs the
 // automation when it still matches, as a trigger runs it, and records the version of the
 // ticket it left.
-func runTimeOnTicket(ctx context.Context, tx pgx.Tx, d *deps.Deps, a timeAutomation, tid uuid.UUID) error {
+func runTimeOnTicket(ctx context.Context, tx pgx.Tx, d *deps.Deps, a timeAutomation, tid uuid.UUID, ai *aiResults) error {
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('ticket_trigger:' || $1::text, 0))`, tid); err != nil {
 		return err
 	}
@@ -198,7 +201,7 @@ func runTimeOnTicket(ctx context.Context, tx pgx.Tx, d *deps.Deps, a timeAutomat
 	if err != nil || checked || spam || status == domain.StatusClosed {
 		return err // another scan checked it, or it left the scan
 	}
-	run := &triggerRun{d: d, tx: tx, wid: a.wid, tid: tid, fired: map[uuid.UUID]bool{}, key: "time:" + ids.New().String(), timed: true}
+	run := &triggerRun{d: d, tx: tx, wid: a.wid, tid: tid, fired: map[uuid.UUID]bool{}, key: "time:" + ids.New().String(), timed: true, ai: ai.about(tid)}
 	if err := run.run(ctx, []automation{a.automation}, jobs.TriggerTime, nil, 0); err != nil {
 		return err
 	}

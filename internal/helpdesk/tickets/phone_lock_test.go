@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
 	"github.com/useopendesk/opendesk/internal/helpdesk/tickets"
 	"github.com/useopendesk/opendesk/internal/jobs"
@@ -24,7 +23,7 @@ func TestCallEndedConcurrentCreatedMerge(t *testing.T) {
 	entered, release := make(chan struct{}), make(chan struct{})
 	prev := hd.GetAIHooks()
 	defer hd.SetAIHooks(prev)
-	hd.SetAIHooks(&hd.AIHooks{Decide: func(ctx context.Context, tx pgx.Tx, wid, tid uuid.UUID, q []string) (map[string]float64, error) {
+	hd.SetAIHooks(&hd.AIHooks{Decide: func(ctx context.Context, wid, tid uuid.UUID, q []string) (map[string]float64, error) {
 		close(entered)
 		select {
 		case <-release:
@@ -44,27 +43,25 @@ func TestCallEndedConcurrentCreatedMerge(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatal(ctx.Err())
 	}
+	// The decision is made outside the created run's transaction: the call's run does
+	// not wait behind it, and the merge that follows still takes the call along.
 	go func() {
 		ended <- tickets.RunTrigger(ctx, e.D, jobs.TicketTriggerArgs{WorkspaceID: ws.ID, TicketID: src, CallID: &call, Trigger: jobs.TriggerCallEnded})
 	}()
-	for {
-		var waiting bool
-		e.Scalar(`SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype='advisory' AND NOT granted AND (classid::bigint << 32 | objid::bigint) = hashtextextended('ticket_trigger:' || $1::text, 0))`, &waiting, src)
-		if waiting {
-			break
+	select {
+	case err := <-ended:
+		if err != nil {
+			t.Errorf("call ended: %v", err)
 		}
-		if ctx.Err() != nil {
-			close(release)
-			t.Fatal("call-ended never waited for created trigger")
-		}
-		time.Sleep(10 * time.Millisecond)
+	case <-time.After(5 * time.Second):
+		close(release)
+		<-ended
+		<-created
+		t.Fatal("call-ended waited behind the created run's model decision")
 	}
 	close(release)
 	if err := <-created; err != nil {
 		t.Errorf("created merge: %v", err)
-	}
-	if err := <-ended; err != nil {
-		t.Errorf("call ended: %v", err)
 	}
 	var owner uuid.UUID
 	e.Scalar(`SELECT ticket_id FROM phone_calls WHERE id=$1`, &owner, call)
