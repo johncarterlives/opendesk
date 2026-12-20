@@ -128,6 +128,15 @@ type SaveState = "idle" | "saving" | "saved" | "error";
 /** Typing stops this long before the draft is saved. */
 const SAVE_AFTER_MS = 2000;
 
+/** A saved draft's content as Send compares it: what is written, where from, and the files it keeps. */
+function savedForm(
+  accountId: string,
+  c: { to: string[]; cc?: string[]; bcc?: string[]; subject: string; body_html: string; from_email?: string },
+  keep: string[],
+): string {
+  return JSON.stringify([accountId, c.to, c.cc ?? [], c.bcc ?? [], c.subject, c.body_html, c.from_email ?? "", keep]);
+}
+
 /** An account the composer sends from, with its addresses. */
 export type ComposerAccount = Pick<MailAccount, "id" | "email" | "name" | "color" | "signature_html" | "display_name"> &
   Partial<Pick<MailAccount, "visibility" | "handling_enabled">> & { identities?: MailIdentity[]; default_from?: string };
@@ -193,6 +202,8 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
   const again = useRef(false);
   // The draft as last saved: what a held send sends, and what Undo opens again.
   const lastSaved = useRef<MailMessage | null>(null);
+  // What that save holds (savedAs), so Send does not save the same draft, files and all, again.
+  const savedAs = useRef<string | null>(null);
   const latest = useRef({ draft, uploads, keptFiles, forwardFiles, accountId, message, fromEmail });
   latest.current = { draft, uploads, keptFiles, forwardFiles, accountId, message, fromEmail };
   const onDraftIdRef = useRef(onDraftId);
@@ -211,6 +222,19 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
       attachment_ids: s.uploads.filter((u) => u.attachment).map((u) => u.attachment!.id),
       from_email: s.fromEmail,
     };
+  };
+
+  /**
+   * The draft at the provider already holds what the composer shows: saved here, nothing saving,
+   * no file added since and nothing changed. Send then sends it as saved, so a large file is not
+   * uploaded to the provider a second time.
+   */
+  const savedAsShown = (): boolean => {
+    const s = latest.current;
+    const saved = lastSaved.current;
+    if (!saved || !savedAs.current || draftIdRef.current !== saved.id || inflight.current || timer.current) return false;
+    if (s.uploads.some((u) => u.attachment || u.status === "uploading")) return false;
+    return savedForm(s.accountId, contentOf(s), s.keptFiles.map((a) => a.id)) === savedAs.current;
   };
 
   const saveNow = useCallback((): Promise<void> => {
@@ -258,8 +282,10 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
         }
         draftIdRef.current = m.id;
         lastSaved.current = m;
+        const kept = m.attachments.filter((a) => !a.inline);
+        savedAs.current = savedForm(s.accountId, content, kept.map((a) => a.id));
         thread.current = threadId ?? m.thread_id;
-        setKeptFiles(m.attachments.filter((a) => !a.inline));
+        setKeptFiles(kept);
         setUploads((u) => u.filter((x) => !savedUploads.includes(x.key)));
         setDraftState((d) => {
           const next = { ...d, draftId: m.id };
@@ -407,8 +433,8 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
   const [saving, setSaving] = useState(false);
 
   const send = useMutation({
-    // With a draft, the draft is sent (saved with what the composer shows first).
-    mutationFn: (v: { draftId: string | null; body: CollabSendBody; draftBody: CollabDraftBody; snoozeUntil?: string; followUpHours?: number }) => {
+    // With a draft, the draft is sent (saved with what the composer shows first, unless it already holds that).
+    mutationFn: (v: { draftId: string | null; body: CollabSendBody; draftBody?: CollabDraftBody; snoozeUntil?: string; followUpHours?: number }) => {
       const query = sendQuery(v.snoozeUntil, v.followUpHours);
       if (!v.draftId) return api.collab.send(v.body, query);
       const unmark = markSending(v.draftId);
@@ -475,11 +501,14 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
     // outbox sends that draft when the window ends; Undo opens it again. A save that fails
     // sends straight away for plain Send, as before. Send and snooze leaves the draft open
     // on a save failure so a reminder never bypasses the undo window.
+    // A draft already saved as shown is held as it is, without saving it again.
     const seconds = undoSendSeconds(workspace?.settings);
     if (seconds > 0) {
-      setSaving(true);
-      lastSaved.current = null;
-      await saveNow();
+      if (!savedAsShown()) {
+        setSaving(true);
+        lastSaved.current = null;
+        await saveNow();
+      }
       const saved = lastSaved.current as MailMessage | null;
       if (saved && draftIdRef.current === saved.id) {
         gone.current = true;
@@ -503,6 +532,8 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
       }
     }
     holding.current = false;
+    // Saved as shown: sent with no body, so the provider sends it as saved.
+    const asSaved = savedAsShown();
     gone.current = true;
     const content = contentOf(latest.current);
     send.mutate({
@@ -516,7 +547,7 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
         ...content,
         forward_attachments: draft.mode === "forward" ? forwardFiles : undefined,
       },
-      draftBody: { ...content, keep_attachments: keptFiles.map((a) => a.id) },
+      draftBody: asSaved ? undefined : { ...content, keep_attachments: keptFiles.map((a) => a.id) },
     });
   };
 

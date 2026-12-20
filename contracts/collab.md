@@ -527,7 +527,9 @@ a reply in its conversation, a new message or a forward in a conversation of its
 - A draft saved, sent or discarded elsewhere meanwhile: saving again makes a new draft of what was
   written; sending or discarding it is `502` or done, and the next sync shows the provider's state.
 - The web composer saves a draft about two seconds after typing stops and when it closes, and
-  sends the draft when there is one.
+  sends the draft when there is one. A draft that composer saved already holding what it shows (no
+  change and no file added since) is not saved again on Send: it is held, or sent with no body, as
+  saved, so a large file is not uploaded to the provider twice.
 - A new reply in the web composer starts with an editable quote of the answered message's text
   and visible headers under the signature. The composer saves and sends the quote as edited.
   A new incoming message while writing leaves the draft's original reply target intact.
