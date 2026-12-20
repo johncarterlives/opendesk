@@ -151,14 +151,14 @@ func (b *smtpBackend) NewSession(c *smtp.Conn) (smtp.Session, error) {
 	}
 	via := viaDirect
 	if b.s.relayed(c.Conn().RemoteAddr()) {
-		via = viaForward
+		via = viaRelay
 	}
 	return &smtpSession{s: b.s, via: via}, nil
 }
 
 type smtpSession struct {
 	s       *service
-	via     string // viaForward from a listed relay (INBOUND_SMTP_RELAYS), else viaDirect
+	via     string // viaRelay from a listed relay (INBOUND_SMTP_RELAYS), else viaDirect
 	envFrom string
 	rcpts   []string
 	boxes   []*mailboxRow

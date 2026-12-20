@@ -82,7 +82,7 @@ func msgIDList(vals ...string) []string {
 // message is a duplicate only when its Message-ID and its content both match one seen
 // before at this mailbox, so a redelivery dedupes and a different message reusing the id
 // does not. envFrom is the SMTP envelope sender when the transport reports it, else nil.
-// via is the route it arrived by (viaMailbox, viaForward, viaDirect). It returns dup=true
+// via is the route it arrived by (viaMailbox, viaForward, viaRelay, viaDirect). It returns dup=true
 // for a message seen before.
 func (s *service) ingest(ctx context.Context, m *mailboxRow, raw []byte, rcpt string, envFrom *string, via string) (uuid.UUID, bool, error) {
 	return s.ingestRef(ctx, m, raw, rcpt, envFrom, nil, via)

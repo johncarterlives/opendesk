@@ -93,9 +93,11 @@ const (
 const (
 	// viaMailbox: read from the mailbox's own provider or IMAP server.
 	viaMailbox = ""
-	// viaForward: a forwarding address, through the signed inbound endpoint or a relay
-	// listed in INBOUND_SMTP_RELAYS.
+	// viaForward: a forwarding address, through the signed inbound endpoint.
 	viaForward = "forward"
+	// viaRelay: the built-in SMTP receiver, from a relay listed in INBOUND_SMTP_RELAYS.
+	// Trusted like viaForward; recorded apart so the route each copy took stays visible.
+	viaRelay = "relay"
 	// viaDirect: the built-in SMTP receiver, straight from the sending server, which
 	// writes every header the message carries.
 	viaDirect = "direct"

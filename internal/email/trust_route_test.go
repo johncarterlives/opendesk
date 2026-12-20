@@ -32,6 +32,7 @@ func TestAuthservFollowsRoute(t *testing.T) {
 	}{
 		{viaMailbox, google, []string{"mx.in.test", "mx.google.com"}},
 		{viaForward, google, []string{"mx.in.test"}},
+		{viaRelay, google, []string{"mx.in.test"}},
 		{viaDirect, google, nil},
 		{viaDirect, &mailboxRow{InboundKind: InboundForwarding}, nil},
 		{viaMember, google, nil},
