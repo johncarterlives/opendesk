@@ -398,6 +398,18 @@ func TestNotificationEmailRechecks(t *testing.T) {
 		t.Fatal("hidden notification still waiting")
 	}
 
+	// A ticket marked spam after the notification was made.
+	junk := f.ticket("Cold pitch", nil, nil)
+	spam := f.notify(hd.NotifyNewTicket, &junk, map[string]any{"channel": "email"})
+	f.exec(`UPDATE tickets SET spam = true WHERE id = $1`, junk)
+	f.send(later())
+	if len(f.mails()) != 0 {
+		t.Fatal("emailed a ticket marked spam")
+	}
+	if f.count(`SELECT count(*) FROM notifications WHERE id = $1 AND email_due_at IS NULL AND emailed_at IS NULL`, spam) != 1 {
+		t.Fatal("spam notification still waiting")
+	}
+
 	// Email turned off for the type after it was scheduled.
 	open := f.ticket("Open", nil, &f.uid)
 	f.notify(hd.NotifyCustomerReplied, &open, map[string]any{})
