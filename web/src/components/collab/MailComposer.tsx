@@ -102,6 +102,12 @@ export function startDraft(
   return { mode, to: r.to, cc: r.cc, bcc: [], subject, html, showCc: r.cc.length > 0, showBcc: false, from: opts.from, messageId: opts.message?.id };
 }
 
+/** The message the reply or forward left unsent in this conversation answers, when it is of this kind. */
+export function unsentAnswers(threadId: string, mode: ComposeMode): string | undefined {
+  const d = useDrafts.getState()[threadId];
+  return d?.mode === mode ? d.messageId : undefined;
+}
+
 /** A stored draft, as the composer opens it: a reply when it answers a message, else new mail. */
 export function draftFromMessage(m: MailMessage): ComposerDraft {
   const emails = (list: MailAddress[]) => list.map((a) => a.email).filter(Boolean);
@@ -167,7 +173,10 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
   const qc = useQueryClient();
   const confirm = useConfirm();
   const remembered = threadId && !initial.draftId ? useDrafts.getState()[threadId] : undefined;
-  const [draft, setDraftState] = useState<ComposerDraft>(() => (remembered && remembered.mode === initial.mode ? remembered : initial));
+  const [draft, setDraftState] = useState<ComposerDraft>(() =>
+    // What was left unsent comes back for the message it answers, never for another one.
+    remembered && remembered.mode === initial.mode && remembered.messageId === initial.messageId ? remembered : initial,
+  );
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [forwardFiles, setForwardFiles] = useState(true);
   const [keptFiles, setKeptFiles] = useState<MailAttachment[]>(() => draft.kept ?? []);

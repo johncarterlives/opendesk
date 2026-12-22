@@ -580,6 +580,16 @@ a reply in its conversation, a new message or a forward in a conversation of its
 | violet | `#a479e2` / `#ffffff` | `preset8` (`#8764b8`) |
 | pink | `#f691b3` / `#ffffff` | `preset9` (`#c30052`) |
 
+### Answering one message
+
+- Reply, Reply all and Forward at the foot of a conversation, in its menu and by key (`r`, `a`, `f`) answer
+  its newest message. An earlier message, received or sent, has the same three under it while it is
+  open: `message_id` of `POST /v1/collab/messages` and `/v1/collab/drafts` names it.
+- A reply stays in the conversation. A forward carries that one message, with its files when asked, and
+  starts a conversation of its own.
+- An unsent reply belongs to the message it answers. Answering another message starts afresh, and what
+  was written is kept as a draft.
+
 ## Categories
 
 An inbox can be split into tabs, like Gmail's: **Primary** for mail from people, and categories such

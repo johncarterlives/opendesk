@@ -3,7 +3,7 @@
 // renderer: sanitized again here, a designed email in its sandboxed frame without
 // scripts, and images from other sites (CSS url() too) held back until asked for.
 
-import { ChevronDown, ImageOff, Paperclip } from "lucide-react";
+import { ChevronDown, Forward, ImageOff, Paperclip, Reply, ReplyAll } from "lucide-react";
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { MailAddress, MailAttachment, MailMessage } from "@/lib/api/types";
@@ -83,12 +83,18 @@ export const MailMessageItem = memo(function MailMessageItem({
   open,
   onToggle,
   picture,
+  onAnswer,
+  replyAll,
 }: {
   /** The sender's picture, when they are a teammate (useMemberPictures). */
   picture?: string;
   m: MailMessage;
   open: boolean;
   onToggle: () => void;
+  /** Answers or forwards this message: an earlier one's, whose buttons sit under it (the newest has the conversation's). */
+  onAnswer?: (mode: "reply" | "reply_all" | "forward") => void;
+  /** Reply all would reach more people than Reply. */
+  replyAll?: boolean;
 }) {
   const { t } = useTranslation("collab");
   const [loaded, setRemote] = useState(false);
@@ -210,6 +216,21 @@ export const MailMessageItem = memo(function MailMessageItem({
           </div>
         )}
         <MailAttachments items={m.attachments} />
+        {onAnswer && (
+          <div className="-ml-2 mt-2 flex flex-wrap items-center gap-1">
+            <Button size="sm" variant="ghost" icon={<Reply />} onClick={() => onAnswer("reply")}>
+              {t("action.reply")}
+            </Button>
+            {replyAll && (
+              <Button size="sm" variant="ghost" icon={<ReplyAll />} onClick={() => onAnswer("reply_all")}>
+                {t("action.replyAll")}
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" icon={<Forward />} onClick={() => onAnswer("forward")}>
+              {t("action.forward")}
+            </Button>
+          </div>
+        )}
       </div>
     </article>
   );

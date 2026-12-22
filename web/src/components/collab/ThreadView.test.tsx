@@ -208,6 +208,70 @@ it("sends the edited quote and keeps its reply target when more mail arrives", a
   loadThread.mockRestore();
 });
 
+it("answers or forwards an earlier message from under it, never with what was written to another one", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("requestAnimationFrame", vi.fn());
+  const threadId = "earlier-message-thread";
+  const received = { ...detail.messages[0], thread_id: threadId, cc: [], attachments: [] };
+  const ours = { ...received, id: "our-answer", outgoing: true, from: { name: "Us", email: account.email }, to: [{ name: "Customer", email: "customer@example.com" }], body_text: "Our answer.", body_html: "<p>Our answer.</p>" };
+  const newest = { ...received, id: "newest", from: { name: "Newest", email: "newest@example.com" }, body_text: "Blocked.", body_html: "<p>Blocked.</p>" };
+  detail = { ...detail, thread: { ...detail.thread, id: threadId }, messages: [ours, newest] };
+  const loadThread = vi.spyOn(api.collab.threads, "get").mockImplementation(async () => detail);
+  const saveDraft = vi.spyOn(api.collab.drafts, "create").mockResolvedValue({ ...newest, id: "saved-draft", draft: true });
+  qc.setQueryData(qk.mailThread(threadId), detail);
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => {
+    root?.render(<QueryClientProvider client={qc}><TooltipProvider><ConfirmProvider>
+      <ThreadView threadId={threadId} onClose={() => undefined} onAction={() => undefined} markReadOnOpen={false} />
+    </ConfirmProvider></TooltipProvider></QueryClientProvider>);
+  });
+  const underMessage = (name: string) => [...host!.querySelectorAll<HTMLButtonElement>("article button")].filter((b) => b.textContent === name);
+  const editable = () => host!.querySelector<HTMLElement & { editor: Editor }>('.tiptap[contenteditable="true"]')!;
+  // The newest message is answered from the bar at the bottom.
+  expect(underMessage("Forward")).toHaveLength(0);
+  await act(async () => host?.querySelector<HTMLButtonElement>("button[aria-expanded='false'][aria-label*='Us']")?.click());
+  expect(underMessage("Forward")).toHaveLength(1);
+  expect(underMessage("Reply all")).toHaveLength(0);
+
+  // A reply to the newest message, half written, then a reply to ours instead.
+  await act(async () => host?.querySelector<HTMLButtonElement>("footer button[aria-label='Reply']")?.click());
+  expect(editable().textContent).toContain("Blocked.");
+  await act(async () => editable().focus());
+  await act(async () => void editable().editor.commands.insertContentAt(0, "<p>Half written.</p>"));
+  await act(async () => underMessage("Reply")[0].click());
+  expect(editable().textContent).toContain("Our answer.");
+  expect(editable().textContent).not.toContain("Half written.");
+  expect(host.textContent).toContain("customer@example.com");
+  // What was half written is kept as a draft of the message it answers.
+  expect(saveDraft).toHaveBeenCalledTimes(1);
+  expect(saveDraft.mock.calls[0][0]).toMatchObject({ message_id: "newest", mode: "reply" });
+  expect(saveDraft.mock.calls[0][0].body_html).toContain("Half written.");
+
+  await act(async () => underMessage("Forward")[0].click());
+  expect(editable().textContent).toContain("Forwarded message");
+  expect(editable().textContent).toContain("Our answer.");
+  expect(editable().textContent).not.toContain("Blocked.");
+
+  // Opened and left as it was, it is not remembered: the bar answers the newest message again.
+  await act(async () => underMessage("Reply")[0].click());
+  expect(editable().textContent).toContain("Our answer.");
+  await act(async () => root?.unmount());
+  root = createRoot(host);
+  await act(async () => {
+    root?.render(<QueryClientProvider client={qc}><TooltipProvider><ConfirmProvider>
+      <ThreadView threadId={threadId} onClose={() => undefined} onAction={() => undefined} markReadOnOpen={false} />
+    </ConfirmProvider></TooltipProvider></QueryClientProvider>);
+  });
+  await act(async () => host?.querySelector<HTMLButtonElement>("footer button[aria-label='Reply']")?.click());
+  expect(editable().textContent).toContain("Blocked.");
+  expect(editable().textContent).not.toContain("Our answer.");
+  saveDraft.mockRestore();
+  loadThread.mockRestore();
+});
+
 it("asks for feedback on the AI draft open in the composer from the bar under it, right of Comment", async () => {
   vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
