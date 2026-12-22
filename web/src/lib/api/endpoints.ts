@@ -1234,6 +1234,10 @@ export type CollabThreadQuery = {
   to?: string;
   /** Only conversations with this person on them; without account_id, every conversation you see. */
   with?: string;
+  /** me, none or a user id: only conversations assigned to them, or to nobody. */
+  assignee?: string;
+  /** Only open work: Needs action with Handling on, what is in an inbox without. */
+  open?: boolean;
   /** One tab of the inbox (box inbox): a category key. */
   category?: string;
   limit?: number;

@@ -1153,6 +1153,12 @@ function inHandlingQueue(s: State, t: MailThread) {
   return (inRole(s, t, "inbox") || inRole(s, t, "sent")) && !inRole(s, t, "trash") && !inRole(s, t, "spam") &&
     s.accounts.some((a) => a.id === t.account_id && a.visibility === "shared" && a.handling_enabled);
 }
+/** Open work (contracts/collab.md "Assigned work"): Needs action with Handling on, what is in an inbox without. */
+function isOpen(s: State, t: MailThread) {
+  const a = s.accounts.find((x) => x.id === t.account_id);
+  if (a?.visibility === "shared" && a.handling_enabled) return t.needs_action && inHandlingQueue(s, t);
+  return inRole(s, t, "inbox") && !inRole(s, t, "trash") && !inRole(s, t, "spam");
+}
 /** Snoozed on an account with Handling on: out of Inbox and Unread until it wakes (GH#728). */
 function snoozedAway(s: State, t: MailThread) {
   return !!t.snoozed_until && s.accounts.some((a) => a.id === t.account_id && a.visibility === "shared" && a.handling_enabled);
@@ -1232,6 +1238,10 @@ function listThreads(ws: WsData, ctx: Ctx) {
   if (to) rows = rows.filter((t) => msgsOf(s, t.id).some((m) => [m.from, ...m.to, ...m.cc].some((x) => x.email.toLowerCase() === to)));
   const withAddr = (ctx.query.get("with") ?? "").trim().toLowerCase();
   if (withAddr) rows = rows.filter((t) => hasAddress(s, t.id, withAddr));
+  const assignee = ctx.query.get("assignee");
+  if (assignee === "none") rows = rows.filter((t) => !t.assignees.length);
+  else if (assignee) rows = rows.filter((t) => t.assignees.some((x) => x.id === (assignee === "me" ? me : assignee)));
+  if (ctx.query.get("open") === "true") rows = rows.filter((t) => isOpen(s, t));
   if (q)
     rows = rows.filter(
       (t) =>
@@ -1318,7 +1328,7 @@ function counts(ws: WsData) {
     for (const t of inbox) if (t.account_id === a.id && t.unread) out[t.category ?? PRIMARY] = (out[t.category ?? PRIMARY] ?? 0) + 1;
     categories[a.id] = out;
   }
-  const assignedOpen = all.filter((t) => t.assignees.some((a) => a.id === me) && inRole(s, t, "inbox"));
+  const assignedOpen = all.filter((t) => t.assignees.some((a) => a.id === me) && isOpen(s, t));
   const assigned: Record<string, number> = {};
   for (const t of assignedOpen) assigned[t.account_id] = (assigned[t.account_id] ?? 0) + 1;
   // Unread in spam by account, only accounts with some (contracts/collab.md "Spam beside Needs action").

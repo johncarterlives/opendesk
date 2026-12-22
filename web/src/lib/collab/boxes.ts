@@ -39,11 +39,12 @@ export function boxForRole(role: MailFolderRole | null): AccountBox | null {
 
 /** `to`: only conversations with this one of the person's addresses on them (an alias). */
 /** `category`: one tab of the inbox (contracts/collab.md "Categories"). */
-export type MailSearch = { account?: string; folder?: string; q?: string; to?: string; with?: string; category?: string };
+/** `assignee`: me, none or a user id. `show`: "all" lists finished work in Assigned to me too (contracts/collab.md "Assigned work"). */
+export type MailSearch = { account?: string; folder?: string; q?: string; to?: string; with?: string; category?: string; assignee?: string; show?: "all" };
 
 export function parseMailSearch(raw: Record<string, unknown>): MailSearch {
   const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
-  return { account: str(raw.account), folder: str(raw.folder), q: str(raw.q), to: str(raw.to), with: str(raw.with), category: str(raw.category) };
+  return { account: str(raw.account), folder: str(raw.folder), q: str(raw.q), to: str(raw.to), with: str(raw.with), category: str(raw.category), assignee: str(raw.assignee), show: raw.show === "all" ? "all" : undefined };
 }
 
 /**
@@ -66,6 +67,9 @@ export function mailListQuery(box: string, s: MailSearch): CollabThreadQuery {
   if (s.q) q.q = s.q;
   if (s.to) q.to = s.to;
   if (s.with) q.with = s.with;
+  if (s.assignee) q.assignee = s.assignee;
+  // Assigned to me lists what its badge counts, open work; a search there finds finished work too.
+  if (q.box === "assigned" && s.show !== "all" && !s.q) q.open = true;
   // A tab splits the inbox alone; a search spans every tab.
   if (s.category && q.box === "inbox" && !s.q) q.category = s.category;
   return q;

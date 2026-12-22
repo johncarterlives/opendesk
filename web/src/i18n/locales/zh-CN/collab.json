@@ -140,6 +140,9 @@
       "sharedHint": "同事与你共享会话或账户后，会显示在这里。",
       "assigned": "没有分配给你的内容",
       "assignedHint": "同事分配给你的会话会显示在这里。",
+      "assignedOpen": "没有待办事项",
+      "assignedOpenHint": "分配给你的未完成会话会显示在这里。已完成的会话在“全部”中。",
+      "assigneeHint": "在“分配给”中选择“任何人”即可查看其他会话。",
       "mentions": "没有提及",
       "mentionsHint": "队友提及你或回复你评论的会话会显示在这里，直到你将其移除。",
       "aiReview": "没有待审核的 AI 草稿",
@@ -175,7 +178,16 @@
     "folderSelectedMatching_other": "与搜索匹配的全部 {{count}} 个会话已选中。",
     "firstSelectedMatching_other": "已选择与搜索匹配的前 {{count}} 个会话。",
     "unreadCount": "{{n}} 封未读",
-    "nothingUnread": "没有未读邮件"
+    "nothingUnread": "没有未读邮件",
+    "assignee": {
+      "label": "分配给：{{name}}",
+      "anyone": "任何人",
+      "me": "我",
+      "none": "未分配",
+      "show": "显示哪些已分配的会话",
+      "open": "未完成",
+      "all": "全部"
+    }
   },
   "action": {
     "archive": "归档",

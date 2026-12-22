@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MailFolder } from "../api/types";
-import { buildFolderTree, flattenTree, flattenWithout, mailListQuery } from "./boxes";
+import { buildFolderTree, flattenTree, flattenWithout, mailListQuery, parseMailSearch } from "./boxes";
 import { applyAction, inverseAction, leavesList } from "./actions";
 
 const f = (id: string, path: string, role: MailFolder["role"] = null): MailFolder => ({
@@ -53,6 +53,13 @@ describe("list query", () => {
       expect(mailListQuery(box, { account: "a1", q: "x", to: "sales@acme.test" })).toEqual({ box: "all", account_id: "a1", q: "x", to: "sales@acme.test" });
     }
     expect(mailListQuery("nope", { q: "x" })).toEqual({ box: "all", q: "x" });
+  });
+  it("Assigned to me lists open work unless all is asked for or searched, and a queue keeps its assignee (GH#890)", () => {
+    expect(mailListQuery("assigned", {})).toEqual({ box: "assigned", open: true });
+    expect(mailListQuery("assigned", { show: "all" })).toEqual({ box: "assigned" });
+    expect(mailListQuery("needs_action", { assignee: "me" })).toEqual({ box: "needs_action", assignee: "me" });
+    expect(parseMailSearch({ assignee: "none", show: "all" })).toMatchObject({ assignee: "none", show: "all" });
+    expect(parseMailSearch({ show: "other" }).show).toBeUndefined();
   });
   it("a search from a place someone chose keeps it", () => {
     for (const box of ["starred", "sent", "drafts", "archive", "trash", "spam", "all", "shared", "assigned", "mentions"]) {

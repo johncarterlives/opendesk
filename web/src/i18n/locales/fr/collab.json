@@ -143,6 +143,9 @@
       "sharedHint": "Lorsqu’un collègue partage une conversation ou un compte avec vous, cela apparaît ici.",
       "assigned": "Aucune conversation attribuée",
       "assignedHint": "Les conversations que vos collègues vous attribuent apparaissent ici.",
+      "assignedOpen": "Plus rien à traiter",
+      "assignedOpenHint": "Les conversations ouvertes qui vous sont attribuées apparaissent ici. Celles qui sont terminées se trouvent sous Toutes.",
+      "assigneeHint": "Choisissez Tout le monde sous Attribuée à pour voir les autres conversations.",
       "mentions": "Aucune mention",
       "mentionsHint": "Les conversations où un coéquipier vous mentionne ou répond à votre commentaire apparaissent ici, jusqu’à ce que vous les retiriez.",
       "aiReview": "Aucun brouillon IA à relire",
@@ -183,7 +186,16 @@
     "firstSelectedMatching_other": "Les {{count}} premières conversations correspondant à votre recherche sont sélectionnées.",
     "firstSelectedMatching_many": "Les {{count}} premières conversations correspondant à votre recherche sont sélectionnées.",
     "unreadCount": "{{n}} non lus",
-    "nothingUnread": "Rien de non lu"
+    "nothingUnread": "Rien de non lu",
+    "assignee": {
+      "label": "Attribuée à : {{name}}",
+      "anyone": "Tout le monde",
+      "me": "Moi",
+      "none": "Non attribuée",
+      "show": "Conversations attribuées à afficher",
+      "open": "Ouvertes",
+      "all": "Toutes"
+    }
   },
   "action": {
     "archive": "Archiver",

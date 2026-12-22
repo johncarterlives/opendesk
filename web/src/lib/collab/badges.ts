@@ -39,8 +39,8 @@ export function folderNumbers(f: MailFolder, counts: MailCounts | undefined): Ro
 }
 
 /**
- * Shared with me, Assigned to me, Needs action, Snoozed and Ready for review: one count for
- * conversations still in an inbox. Mentions: one count for every conversation it lists.
+ * Shared with me, Needs action, Snoozed and Ready for review: one count for conversations still in
+ * an inbox. Assigned to me: its open work. Mentions: one count for every conversation it lists.
  */
 export function listBoxNumbers(box: "shared" | "assigned" | "mentions" | "needs_action" | "snoozed" | "ai_review", counts: MailCounts | undefined): RowNumbers {
   const n = counts?.boxes[box];

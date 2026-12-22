@@ -145,6 +145,9 @@
       "sharedHint": "When a teammate shares a conversation or an account with you, it shows up here.",
       "assigned": "Nothing assigned to you",
       "assignedHint": "Conversations teammates assign to you show up here.",
+      "assignedOpen": "Nothing left to do",
+      "assignedOpenHint": "Open conversations assigned to you show up here. Finished ones are under All.",
+      "assigneeHint": "Set the assignee filter to Anyone to see the other conversations here.",
       "mentions": "No mentions",
       "mentionsHint": "Conversations where a teammate mentions you or answers your comment show up here, until you remove them.",
       "aiReview": "No AI drafts to review",
@@ -186,7 +189,16 @@
     "firstSelectedMatching_one": "The first {{count}} conversation matching your search is selected.",
     "firstSelectedMatching_other": "The first {{count}} conversations matching your search are selected.",
     "unreadCount": "{{n}} unread",
-    "nothingUnread": "Nothing unread"
+    "nothingUnread": "Nothing unread",
+    "assignee": {
+      "label": "Assigned to: {{name}}",
+      "anyone": "Anyone",
+      "me": "Me",
+      "none": "Unassigned",
+      "show": "Which assigned conversations to show",
+      "open": "Open",
+      "all": "All"
+    }
   },
   "action": {
     "archive": "Archive",

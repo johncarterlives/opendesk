@@ -146,6 +146,9 @@
       "sharedHint": "Cuando un compañero comparte una conversación o una cuenta contigo, aparece aquí.",
       "assigned": "Nada asignado a ti",
       "assignedHint": "Las conversaciones que los compañeros te asignan aparecen aquí.",
+      "assignedOpen": "No queda nada por hacer",
+      "assignedOpenHint": "Las conversaciones abiertas asignadas a ti aparecen aquí. Las terminadas están en Todas.",
+      "assigneeHint": "Elige Cualquiera en Asignada a para ver las demás conversaciones.",
       "mentions": "Sin menciones",
       "mentionsHint": "Las conversaciones en las que alguien del equipo te menciona o responde a tu comentario aparecen aquí hasta que las quites.",
       "aiReview": "No hay borradores de IA para revisar",
@@ -193,7 +196,16 @@
     "firstSelectedMatching_other": "Las primeras {{count}} conversaciones que coinciden con tu búsqueda están seleccionadas.",
     "firstSelectedMatching_many": "Las primeras {{count}} de conversaciones que coinciden con tu búsqueda están seleccionadas.",
     "unreadCount": "{{n}} sin leer",
-    "nothingUnread": "Nada sin leer"
+    "nothingUnread": "Nada sin leer",
+    "assignee": {
+      "label": "Asignada a: {{name}}",
+      "anyone": "Cualquiera",
+      "me": "Yo",
+      "none": "Sin asignar",
+      "show": "Qué conversaciones asignadas mostrar",
+      "open": "Abiertas",
+      "all": "Todas"
+    }
   },
   "action": {
     "archive": "Archivar",

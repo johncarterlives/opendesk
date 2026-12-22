@@ -63,6 +63,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty";
 import { SearchInput } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { Segmented } from "@/components/ui/tabs";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -73,7 +74,7 @@ import { canOfferCategories, CategoryOffer, CategoryTabs, useCategoryReorder, us
 import { FolderBar } from "@/components/collab/FolderBar";
 import { holdSend, undoSendSeconds, useUndoneSends } from "@/components/collab/outbox";
 import { SearchCoverage, SpamBesideWork, StorageFullBanner } from "@/components/collab/MailNotices";
-import { AssignPicker, LabelsPicker, MovePicker, type MoveTarget } from "@/components/collab/pickers";
+import { AssigneeFilter, AssignPicker, LabelsPicker, MovePicker, type MoveTarget } from "@/components/collab/pickers";
 import { ListShareDialog, SnoozeItems } from "@/components/collab/ThreadMenu";
 import { SelectAllBar } from "@/components/collab/SelectAllBar";
 import { SnoozeUnavailable } from "@/components/collab/SnoozeUnavailable";
@@ -168,7 +169,7 @@ export default function MailPage() {
   const settingsTarget = useCategorySettingsTarget(tabAccounts);
   const reorderTabs = useCategoryReorder(tabAccounts, settingsTarget);
   const offer = !tabs.length && canAct ? tabAccounts.find(canOfferCategories) : undefined;
-  const query = useMemo(() => mailListQuery(box, { ...search, category }), [box, search.account, search.folder, search.q, search.to, search.with, category]); // eslint-disable-line react-hooks/exhaustive-deps
+  const query = useMemo(() => mailListQuery(box, { ...search, category }), [box, search.account, search.folder, search.q, search.to, search.with, search.assignee, search.show, category]); // eslint-disable-line react-hooks/exhaustive-deps
   const listKey = JSON.stringify(query);
   // The inbox waits for the accounts, which say whether it opens on a tab.
   const list = useInfiniteQuery({ ...q.mailThreads(query), enabled: !tabbed || !!accounts });
@@ -970,8 +971,10 @@ export default function MailPage() {
           }
         />
       );
+    if (search.assignee) return <EmptyState art="search" title={t("list.empty.search")} description={t("list.empty.assigneeHint")} />;
     if (box === "inbox" && !folder) return <EmptyState art="solved" title={t("list.empty.inbox")} description={t("list.empty.inboxHint")} />;
     if (box === "shared") return <EmptyState art="inbox" title={t("list.empty.shared")} description={t("list.empty.sharedHint")} />;
+    if (box === "assigned" && query.open) return <EmptyState art="mine" title={t("list.empty.assignedOpen")} description={t("list.empty.assignedOpenHint")} />;
     if (box === "assigned") return <EmptyState art="mine" title={t("list.empty.assigned")} description={t("list.empty.assignedHint")} />;
     if (box === "mentions") return <EmptyState art="inbox" title={t("list.empty.mentions")} description={t("list.empty.mentionsHint")} />;
     if (box === "ai_review") return <EmptyState art="solved" title={t("list.empty.aiReview")} description={t("list.empty.aiReviewHint")} />;
@@ -1035,6 +1038,10 @@ export default function MailPage() {
       ]}
     />
   );
+  // Whose work it is, on the team's queues (contracts/collab.md "Assigned work"): in the folder bar where there is room, else on a row of its own.
+  const assigneeShown = !noAccounts && (box === "needs_action" || box === "snoozed" || !!search.assignee);
+  const assigneeInBar = assigneeShown && barShown && !compact;
+  const assigneeFilter = (align: "start" | "end") => <AssigneeFilter align={align} value={search.assignee} onChange={(v) => go(undefined, { ...search, assignee: v }, true)} />;
   const syncButton = account && (
     <Tooltip content={syncNow.syncing ? t("list.syncing") : t("list.refresh")}>
       {/* Spins until the sync it asked for ends (GH#522). */}
@@ -1094,8 +1101,39 @@ export default function MailPage() {
           </div>
         )}
         <div className={cn("shrink-0", compact ? "px-2" : cn(column, "px-3"))}>
-          {barShown && <FolderBar box={box} account={account} folder={folder} accounts={accounts} folderMap={folderMap} counts={counts} prefs={prefs} trailing={addressInBar ? addressSelect("ml-2 max-w-[240px] text-fg-3") : undefined} />}
+          {barShown && (
+            <FolderBar
+              box={box}
+              account={account}
+              folder={folder}
+              accounts={accounts}
+              folderMap={folderMap}
+              counts={counts}
+              prefs={prefs}
+              trailing={
+                <>
+                  {assigneeInBar && assigneeFilter("end")}
+                  {addressInBar && addressSelect("ml-2 max-w-[240px] text-fg-3")}
+                </>
+              }
+            />
+          )}
           {tabs.length > 0 && category && <CategoryTabs tabs={tabs} active={category} search={search} settings={settingsTarget} reorder={reorderTabs} fade={compact} />}
+          {/* Open work, as the badge counts it, or everything ever assigned; a search covers both. */}
+          {box === "assigned" && !noAccounts && !search.q && (
+            <div className="flex h-10 items-center px-2">
+              <Segmented
+                size="xs"
+                aria-label={t("list.assignee.show")}
+                value={search.show ?? "open"}
+                onChange={(v) => go(undefined, { ...search, show: v === "all" ? "all" : undefined }, true)}
+                options={[
+                  { value: "open", label: t("list.assignee.open") },
+                  { value: "all", label: t("list.assignee.all") },
+                ]}
+              />
+            </div>
+          )}
         </div>
         <div aria-hidden className="h-px shrink-0 bg-line-soft" />
         {offer && <CategoryOffer account={offer} />}
@@ -1114,6 +1152,7 @@ export default function MailPage() {
             )}
           </div>
         )}
+        {assigneeShown && !assigneeInBar && <div className="flex h-9 shrink-0 items-center border-b border-line-soft px-2">{assigneeFilter("start")}</div>}
         {search.with && (
           <div className="flex h-9 shrink-0 items-center gap-2 border-b border-line-soft px-4 text-[11.5px] text-fg-3">
             <UserRound className="size-3.5 shrink-0 text-fg-4" />

@@ -149,6 +149,9 @@
       "sharedHint": "Zde se zobrazí konverzace a účty, které s vámi kolegové sdílejí.",
       "assigned": "Nic vám není přiřazeno",
       "assignedHint": "Zde se zobrazí konverzace, které vám kolegové přiřadí.",
+      "assignedOpen": "Všechno je hotové",
+      "assignedOpenHint": "Zde se zobrazují otevřené konverzace, které máte přiřazené. Dokončené najdete pod volbou „Všechny“.",
+      "assigneeHint": "Ostatní konverzace zobrazíte, když v části Přiřazeno vyberete Kdokoli.",
       "mentions": "Žádné zmínky",
       "mentionsHint": "Konverzace, ve kterých vás kolega zmíní nebo odpoví na váš komentář, se zobrazí tady, dokud je neodeberete.",
       "aiReview": "Žádné koncepty AI ke kontrole",
@@ -202,7 +205,16 @@
     "firstSelectedMatching_many": "Vybráno první {{count}} konverzace odpovídající hledání.",
     "firstSelectedMatching_other": "Vybráno prvních {{count}} konverzací odpovídajících hledání.",
     "unreadCount": "{{n}} nepřečtených",
-    "nothingUnread": "Nic nepřečteného"
+    "nothingUnread": "Nic nepřečteného",
+    "assignee": {
+      "label": "Přiřazeno: {{name}}",
+      "anyone": "Kdokoli",
+      "me": "Já",
+      "none": "Nepřiřazené",
+      "show": "Které přiřazené konverzace zobrazit",
+      "open": "Otevřené",
+      "all": "Všechny"
+    }
   },
   "action": {
     "archive": "Archivovat",

@@ -30,6 +30,15 @@ describe("mock Collab", () => {
     expect(typeof counts.boxes.inbox).toBe("number");
   });
 
+  it("lists in Assigned to me, open, what its number counts, and filters Needs action by assignee", async () => {
+    const list = async (q: string) => (await call("GET", `/v1/collab/threads?limit=100&${q}`)).body.data as { id: string; assignees: { id: string }[] }[];
+    expect(await list("box=assigned&open=true")).toHaveLength((await call("GET", "/v1/collab/counts")).body.boxes.assigned);
+    const queue = await list("box=needs_action");
+    const nobodys = await list("box=needs_action&assignee=none");
+    expect(nobodys.map((t) => t.id)).toEqual(queue.filter((t) => !t.assignees.length).map((t) => t.id));
+    expect((await list("box=needs_action&assignee=me")).every((t) => t.assignees.some((a) => a.id === db.meId))).toBe(true);
+  });
+
   it("makes a ticket inbox of an account the caller connected, counted on its own", async () => {
     const accounts = (await call("GET", "/v1/collab/accounts")).body as { id: string; email: string; owner: { id: string } | null }[];
     const mine = accounts.find((a) => a.owner?.id === db.meId)!;

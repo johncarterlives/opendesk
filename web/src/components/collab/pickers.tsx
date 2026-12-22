@@ -2,7 +2,7 @@
 // audience editor that shares an account or a single conversation.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, Check, Globe, Inbox, Mail, Plus, ShieldAlert, Trash2, Users, X } from "lucide-react";
+import { Archive, Check, Globe, Inbox, Mail, Plus, ShieldAlert, Trash2, UserRound, UserRoundX, Users, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/lib/api/endpoints";
@@ -10,12 +10,12 @@ import type { MailAudience, MailCategory, MailFolder, MailThreadAction, Member }
 import { buildFolderTree, flattenTree } from "@/lib/collab/boxes";
 import { categoryTone } from "@/lib/collab/categories";
 import { isEmail } from "@/lib/collab/recipients";
-import { useRole } from "@/lib/session";
+import { useRole, useSession } from "@/lib/session";
 import { cn } from "@/lib/cn";
 import { tone } from "@/lib/tones";
 import { qk, q, upsertInList } from "@/lib/queries";
 import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Button, FilterButton } from "@/components/ui/button";
 import { Picker, type PickerItem } from "@/components/ui/picker";
 import { toast } from "@/components/ui/toast";
 import { TeamDot } from "@/components/tickets/teams";
@@ -200,6 +200,33 @@ export function AssignPicker({
         .map((m) => ({ value: m.user.id, label: m.user.name || m.user.email, icon: <Avatar name={m.user.name || m.user.email} src={m.user.avatar_url} size="xs" />, keywords: [m.user.email] }))}
       onChange={onChange}
       footer={<p className="px-2 py-1 text-[11px] text-fg-4">{t("assign.hint")}</p>}
+    />
+  );
+}
+
+/** A list's filter by assignee: anyone, the caller, nobody or one teammate (the list's `assignee`). */
+export function AssigneeFilter({ value, onChange, align = "end" }: { value: string | undefined; onChange: (v: string | undefined) => void; align?: "start" | "center" | "end" }) {
+  const { t } = useTranslation("collab");
+  const { data: members } = useQuery(q.members());
+  const me = useSession((s) => s.user?.id);
+  const items: PickerItem[] = [
+    { value: "*", label: t("list.assignee.anyone"), icon: <Users /> },
+    { value: "me", label: t("list.assignee.me"), icon: <UserRound /> },
+    { value: "none", label: t("list.assignee.none"), icon: <UserRoundX /> },
+    ...(members ?? [])
+      .filter((m) => m.role !== "viewer" && m.user.id !== me)
+      .map((m) => ({ value: m.user.id, label: m.user.name || m.user.email, icon: <Avatar name={m.user.name || m.user.email} src={m.user.avatar_url} size="xs" />, keywords: [m.user.email] })),
+  ];
+  const current = value === me ? "me" : (value ?? "*");
+  const name = items.find((i) => i.value === current)?.label ?? "…";
+  return (
+    <Picker
+      align={align}
+      width={240}
+      value={current}
+      items={items}
+      onSelect={(v) => onChange(v === "*" ? undefined : v)}
+      trigger={<FilterButton icon={<UserRound />} label={t("list.assignee.label", { name })} active={!!value} className="h-7 max-w-[240px] text-xs" />}
     />
   );
 }
