@@ -1885,7 +1885,7 @@ in-app and push like other notifications, emailed by the member's notification p
   (`migrations/000636_collab.up.sql`), `collab_identities` (`migrations/000654_collab_identities.up.sql`,
   with `collab_threads.addresses`: every address on its messages, lower case, newest first, at most 100,
   and `collab_messages.delivered_to`). Everything is the workspace's and is deleted with it.
-- `collab_hidden_recipients` (`migrations/000812_collab_hidden_recipients.up.sql`): the addresses each
+- `collab_hidden_recipients` (`migrations/000814_collab_hidden_recipients.up.sql`): the addresses each
   member removed from their own recipient suggestions, lower case; deleted with the workspace or the user.
 - `collab_history` (one row per account: the latest history import, its scope, place and counts;
   `migrations/000662_collab_history.up.sql`, with `collab_messages.size`, the generated
