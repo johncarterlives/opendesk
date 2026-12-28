@@ -1,13 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Hand, MessageCircle, Volume2, VolumeX } from "lucide-react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { Ticket } from "@/lib/api/types";
 import { playAlert, setAlertSound, useAlertSound } from "@/lib/alertSound";
+import { chatAlertsEnabled } from "@/lib/chatWaiting";
 import { cn } from "@/lib/cn";
 import { q } from "@/lib/queries";
 import { viewers, type PresenceState } from "@/lib/realtime/presence";
 import { useRealtime } from "@/lib/realtime/store";
-import { useSession } from "@/lib/session";
+import { useSession, useWorkspace } from "@/lib/session";
 import { useNow } from "@/lib/useNow";
 import { useAssistantName } from "@/components/assistant/name";
 import { WhatsAppMark } from "@/components/indicators";
@@ -43,10 +45,16 @@ export function handlerOf(t: Ticket, presence: PresenceState | undefined, me: st
   return null;
 }
 
-/** Whether the widget agent answers visitors in this workspace. */
-export function useAgentOn(): boolean {
-  const { data } = useQuery(q.aiConfig());
-  return !!data?.enabled && !!data.features?.widget_answers;
+/** The same chats get timers, rise to the top of Unassigned and alert the team. */
+export function useChatWaiting() {
+  const mode = useWorkspace()?.settings?.chat_waiting_alerts ?? "all";
+  const { data } = useQuery({ ...q.aiConfig(), enabled: mode !== "off" });
+  const agentOn = !!data?.enabled && !!data.features?.widget_answers;
+  return useMemo(() => ({
+    enabled: mode !== "off",
+    includes: (t: Ticket) => t.channel === "chat" && chatAlertsEnabled(mode, t.custom?.ai_handoff === true),
+    agentOn,
+  }), [mode, agentOn]);
 }
 
 /** The visitor's wait on an open chat, or null when nobody is waiting. */
@@ -217,14 +225,16 @@ export function UrgentEdge() {
   return <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 z-[2] w-[3px] bg-tone-red-solid animate-urgent-edge" />;
 }
 
-/** The visitor's wait on this ticket, re-checked every second for chats only. */
-export function useChatWait(t: Ticket): ChatWait | null {
-  const agentOn = useAgentOn();
-  const now = useNow(t.channel === "chat");
+/** Keep the handoff and unanswered messages visible even when the workspace turns off the timer. */
+export function useChatWait(t: Ticket) {
+  const { agentOn, includes } = useChatWaiting();
+  const live = includes(t);
+  const now = useNow(live);
   const presence = useRealtime((s) => s.presence[t.id]);
   const active = useRealtime((s) => s.active);
   const me = useSession((s) => s.user?.id);
-  return chatWait(t, agentOn, now || Date.now(), handlerOf(t, presence, me, active));
+  const wait = chatWait(t, agentOn, now || Date.now(), handlerOf(t, presence, me, active));
+  return { wait, alert: live ? wait : null };
 }
 
 /**
@@ -233,14 +243,14 @@ export function useChatWait(t: Ticket): ChatWait | null {
  */
 export function WaitingBanner({ tickets, onOpen }: { tickets: Ticket[]; onOpen: (t: Ticket) => void }) {
   const { t } = useTranslation("inbox");
-  const agentOn = useAgentOn();
-  const now = useNow();
+  const { agentOn, includes } = useChatWaiting();
+  const chats = useMemo(() => tickets.filter((x) => !x.assignee && includes(x)), [tickets, includes]);
+  const now = useNow(chats.length > 0);
   const sound = useAlertSound();
   const presence = useRealtime((s) => s.presence);
   const active = useRealtime((s) => s.active);
   const me = useSession((s) => s.user?.id);
-  const urgent = tickets
-    .filter((x) => !x.assignee)
+  const urgent = chats
     .map((x) => ({ ticket: x, wait: chatWait(x, agentOn, now, handlerOf(x, presence[x.id], me, active)) }))
     .filter((x): x is { ticket: Ticket; wait: ChatWait } => x.wait?.state === "urgent")
     .sort((a, b) => a.wait.since - b.wait.since);

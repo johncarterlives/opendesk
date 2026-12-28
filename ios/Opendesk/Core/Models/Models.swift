@@ -115,6 +115,14 @@ struct DisplayOverride: Codable, Hashable, Sendable {
     var hidden: Bool?
 }
 
+enum ChatWaitingAlerts: String, Codable, CaseIterable, Sendable {
+    case all, exceptHandoffs = "except_handoffs", off
+
+    func includes(_ ticket: Ticket) -> Bool {
+        self != .off && !(self == .exceptHandoffs && ticket.aiHandedOff)
+    }
+}
+
 struct WorkspaceSettings: Codable, Hashable, Sendable {
     var brandColor: String?
     var timezone: String?
@@ -130,6 +138,7 @@ struct WorkspaceSettings: Codable, Hashable, Sendable {
     var undoSendSeconds: Int?
     /// The same for chat replies (default 0).
     var undoSendChatSeconds: Int?
+    var chatWaitingAlerts: ChatWaitingAlerts?
     /// Ticketing is on for the workspace (default true); off, the app is Mail only.
     var ticketsEnabled: Bool?
     /// Pages, the workspace's own pages, databases and canvases, is on (default true; contracts/pages.md).
@@ -145,6 +154,7 @@ struct WorkspaceSettings: Codable, Hashable, Sendable {
         case collabTicketReplyTo = "collab_ticket_reply_to"
         case undoSendSeconds = "undo_send_seconds"
         case undoSendChatSeconds = "undo_send_chat_seconds"
+        case chatWaitingAlerts = "chat_waiting_alerts"
         case ticketsEnabled = "tickets_enabled"
         case pagesEnabled = "pages_enabled"
     }
@@ -162,6 +172,7 @@ extension WorkspaceSettings {
         collabTicketReplyTo = c.lenient(String.self, forKey: .collabTicketReplyTo)
         undoSendSeconds = c.lenient(Int.self, forKey: .undoSendSeconds)
         undoSendChatSeconds = c.lenient(Int.self, forKey: .undoSendChatSeconds)
+        chatWaitingAlerts = c.lenient(ChatWaitingAlerts.self, forKey: .chatWaitingAlerts)
         ticketsEnabled = c.lenient(Bool.self, forKey: .ticketsEnabled)
         pagesEnabled = c.lenient(Bool.self, forKey: .pagesEnabled)
     }

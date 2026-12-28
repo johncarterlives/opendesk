@@ -98,6 +98,9 @@
     }
   },
   "list": {
+    "teamMailTitle": "Correo compartido con {{team}}",
+    "noTeamMail": "No hay cuentas de correo compartidas",
+    "noTeamMailHint": "Cuando alguien comparta una cuenta de correo con este equipo, aparecerá aquí.",
     "label": "Conversaciones",
     "search": "Buscar correo",
     "searchIn": "Buscar en {{place}}",
@@ -299,6 +302,8 @@
     "aiFeedbackSaved": "Opinión guardada"
   },
   "thread": {
+    "draftBy": "Borrador de {{name}}",
+    "writing": "{{name}} está escribiendo una respuesta…",
     "label": "Conversación",
     "loading": "Cargando la conversación",
     "notFound": "Esta conversación ya no está",
@@ -346,6 +351,11 @@
     "replyToName": "Responder a {{name}}"
   },
   "composer": {
+    "draftChanged": "Este borrador ha cambiado o se ha eliminado. Copia tus cambios antes de cerrar y volver a abrir la conversación.",
+    "discardEdits": "Descartar mis cambios",
+    "discardEditsConfirm": "¿Descartar tus cambios sin guardar? El borrador guardado del equipo se conservará.",
+    "replyChanged": "Alguien ha respondido mientras escribías. Revisa su respuesta antes de enviar la tuya.",
+    "reviewed": "He revisado la respuesta",
     "to": "Para",
     "cc": "Cc",
     "bcc": "Cco",
@@ -403,6 +413,7 @@
     "discardDraftConfirm": "¿Descartar este borrador? También se elimina de la cuenta de correo."
   },
   "comments": {
+    "automation": "Automatización",
     "title": "Comentarios del equipo",
     "internalHint": "Solo tu equipo ve esto. No se enviará al remitente.",
     "hint": "Solo los compañeros que pueden ver esta conversación leen los comentarios. Nunca llegan al remitente.",

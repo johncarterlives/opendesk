@@ -113,3 +113,32 @@ func TestReportsLeaveOutMergedAndTeamStartedTickets(t *testing.T) {
 		t.Fatalf("anna %+v", a)
 	}
 }
+
+func TestReportsKeepFirstSolveAcrossReopens(t *testing.T) {
+	e, ws := newEnv(t)
+	e.SetSettings(ws, map[string]any{"timezone": "UTC"})
+	tk := createTicket(t, e, ws, map[string]any{"kind": "note", "assignee_id": ws.Agent.ID.String()})
+	e.Exec(`UPDATE tickets SET created_at = '2026-03-02T10:00:00Z', status = 'solved', solved_at = '2026-03-02T11:00:00Z' WHERE id = $1`, tk.ID)
+	check := func() {
+		t.Helper()
+		var o tickets.ReportOverview
+		e.Do("GET", "/v1/reports/overview?"+march, ws.Admin.As(ws), nil).Want(t, 200).JSON(t, &o)
+		if o.Solved != 1 || !eq(o.ResolutionP50Minutes, 60) || o.ByDay[1].Solved != 1 || o.ByBrand[0].Solved != 1 || o.ByTeam[0].Solved != 1 || o.ByAgent[0].Solved != 1 {
+			t.Fatalf("March's solve changed: %+v", o)
+		}
+		r := rowOf(t, agentsReport(t, e, ws.Admin.As(ws), march), ws.Agent.ID)
+		if r == nil || r.Solved != 1 || !eq(r.HandleP50Minutes, 60) {
+			t.Fatalf("agent's first solve: %+v", r)
+		}
+	}
+	check()
+	inbound(t, e, ws, tk.ID, "Please reopen")
+	check()
+	e.Exec(`UPDATE tickets SET status = 'solved', solved_at = '2026-04-04T11:00:00Z' WHERE id = $1`, tk.ID)
+	check()
+	var later tickets.ReportOverview
+	e.Do("GET", "/v1/reports/overview?from=2026-04-01&to=2026-04-30", ws.Admin.As(ws), nil).Want(t, 200).JSON(t, &later)
+	if later.Solved != 0 || later.ResolutionP50Minutes != nil {
+		t.Fatalf("counted twice: %+v", later)
+	}
+}

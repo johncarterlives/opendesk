@@ -24,12 +24,14 @@ describe("RichEditor links", () => {
     vi.unstubAllGlobals();
   });
 
-  async function render() {
+  async function render(onPaste?: () => void) {
     const ref = createRef<RichEditorHandle>();
     await act(async () =>
       root.render(
         <TooltipProvider>
-          <RichEditor ref={ref} value={`<p>Pay <a href="https://pay.example.test/i/42">here</a> today</p>`} />
+          <div onPaste={onPaste}>
+            <RichEditor ref={ref} value={`<p>Pay <a href="https://pay.example.test/i/42">here</a> today</p>`} />
+          </div>
         </TooltipProvider>,
       ),
     );
@@ -37,6 +39,58 @@ describe("RichEditor links", () => {
   }
 
   const button = (label: string) => document.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+
+  it("pastes a text link inline without the site icon or a paragraph break", async () => {
+    const editor = await render();
+    await act(async () => {
+      editor.commands.selectAll();
+      editor.view.pasteHTML(
+        '<p>Try our <a href="https://example.test/agency"><span><img src="https://example.test/icon.png" width="16"></span><strong>Agency</strong></a> plan.</p>',
+        new Event("paste") as ClipboardEvent,
+      );
+    });
+    expect(editor.getText()).toBe("Try our Agency plan.");
+    expect(editor.getHTML()).not.toContain("<img");
+    expect(host.querySelector(".tiptap a")?.getAttribute("href")).toBe("https://example.test/agency");
+    expect(host.querySelector(".tiptap strong")?.textContent).toBe("Agency");
+  });
+
+  it("keeps standalone images and image-only links when pasting formatted text", async () => {
+    const editor = await render();
+    await act(async () => {
+      editor.commands.selectAll();
+      editor.view.pasteHTML(
+        '<p><img src="/favicon.ico"><a href="https://example.test">Details</a></p><img src="/diagram.png"><a href="https://example.test/logo"><img src="/logo.png"></a><a href="/photo"><img src="/photo.png" width="600">Photo</a>',
+        new Event("paste") as ClipboardEvent,
+      );
+    });
+    expect([...host.querySelectorAll(".tiptap img")].map((img) => img.getAttribute("src"))).toEqual(["/diagram.png", "/logo.png", "/photo.png"]);
+  });
+
+  it("passes image pastes through to attachments but keeps a link's clipboard image out", async () => {
+    const attach = vi.fn();
+    const editor = await render(attach);
+    const paste = (target: HTMLElement, html: string, text: string) => {
+      const event = new Event("paste", { bubbles: true, cancelable: true });
+      const clipboardData = {
+        files: [new File(["image"], "image.png", { type: "image/png" })],
+        getData: (type: string) => type === "text/html" ? html : type === "text/plain" ? text : "",
+      };
+      Object.defineProperty(event, "clipboardData", { value: clipboardData });
+      target.dispatchEvent(event);
+    };
+    await act(async () => {
+      paste(editor.view.dom, '<a href="https://example.test"><img src="/favicon.ico">Agency</a>', "Agency");
+    });
+    expect(editor.getHTML()).toContain("Agency");
+    expect(editor.getHTML()).not.toContain("<img");
+    await act(async () => { paste(editor.view.dom, "", "https://example.test"); });
+    await act(async () => button("Link")!.click());
+    await act(async () => { paste(button("Link address")!, "", "https://example.test"); });
+    expect(attach).not.toHaveBeenCalled();
+    await act(async () => { paste(editor.view.dom, "", ""); });
+    expect(attach).toHaveBeenCalledOnce();
+  });
 
   it("opens a link on Ctrl or Cmd click, and leaves a plain click to the cursor", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);

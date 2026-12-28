@@ -73,7 +73,7 @@ Add **Topics** to let visitors say what they need: the widget then asks "What ca
 
 Once a conversation has a team, the widget's header shows the team's name.
 
-To give each new chat to one teammate at once, with a pop-up on their screen, use [Live chats](/guides/triage-and-assignment/#live-chats) on the Assignment page.
+To give each new chat to one teammate at once, use [Live chats](/guides/triage-and-assignment/#live-chats) on the Assignment page.
 
 ## When you're closed
 
@@ -224,11 +224,19 @@ Set them on `:root`, or on the widget's host element, `[data-opendesk-widget]`.
 5. Visitors can attach files of up to 25 MB, unless **Let visitors send files** is off for the widget. Any file but programs and scripts is taken, or pick **Only these types**: images, documents, spreadsheets, presentations, audio and video, or ZIP archives. Each file is checked by its contents as well as its name, so a script renamed to `.png` is refused, and programs never get through.
 6. With **Let visitors send voice messages** on, a microphone button sits next to the message field. A visitor records up to the **Longest voice message** you pick (5 seconds to 5 minutes), listens back, then sends the recording or deletes it. Recording stops on its own at that length. Voice messages work with files turned off, and agents play them right in the conversation.
 
-While visitors wait with nobody assigned, a red row on top of **Inbox** in the sidebar says how many wait and for how long, and opens the longest wait. Someone who does not take chats can hide it for themselves: open **Customize sidebar**, then **Inbox**, and hide **Waiting chats**.
-
 If the brand's [help center](/guides/knowledge-base/) is published, the widget links to it so visitors can find answers on their own. Deleting a widget ends its visitor sessions; past conversations stay in the inbox.
 
 </Fold>
+
+## Waiting in chat
+
+If your team answers chats like email, an admin can go to **Settings → General → Conversations**, set **Waiting in chat** to **Off** and save. Chats still arrive as tickets. Assignment, handoffs, regular ticket notifications and replies to visitors work as before.
+
+Choose **Except AI handoffs** to keep live alerts for other chats. Once a bot hands a chat to the team, the chat stays quiet even if the visitor writes again.
+
+**All chats** is the default. Chats with live alerts show a wait timer. When nobody has picked one up, it moves to the top of **Unassigned** and the team sees a red banner and hears reminders. A chat assigned to you gets a **New chat** pop-up. With live alerts off you get the usual assignment notification.
+
+For a personal shortcut to the longest wait, turn on **Waiting chats** under **Customize sidebar → Inbox**. Hiding this row only changes your sidebar.
 
 ## Start a chat yourself
 

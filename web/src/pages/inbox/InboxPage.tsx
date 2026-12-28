@@ -28,7 +28,7 @@ import { BulkBar } from "@/components/tickets/BulkBar";
 import { ListToolbar } from "@/components/tickets/ListToolbar";
 import { TicketPreview } from "@/components/tickets/TicketPreview";
 import { SummaryStrip, loadedCounts, stripCounts } from "@/components/tickets/SummaryStrip";
-import { WaitingBanner, chatWait, useAgentOn } from "@/components/tickets/waiting";
+import { WaitingBanner, chatWait, useChatWaiting } from "@/components/tickets/waiting";
 import { useUpdateTicket } from "@/components/tickets/useTicketActions";
 import { intent } from "@/components/tickets/motion";
 import { focusField, missingForSolve, useDisplay, useTicketFields } from "@/components/tickets/fields";
@@ -39,6 +39,7 @@ import { useDocumentTitle } from "@/app/RootLayout";
 import { conversationMaxWidth, useConversationWidth } from "@/lib/conversationWidth";
 import { TeamDot, useTeamsCtx } from "@/components/tickets/teams";
 import { ViewIcon, viewName } from "@/components/tickets/ViewIcon";
+import { TeamMailNav } from "./TeamMailNav";
 import { TeamTabs } from "./TeamTabs";
 import { InboxSwitcher } from "@/components/tickets/inboxes/InboxSwitcher";
 import { useHref } from "@/lib/links";
@@ -171,18 +172,17 @@ export default function InboxPage() {
   useDocumentTitle(params.ticketId ? null : title);
 
   const list = useInfiniteQuery(q.tickets(query));
-  const agentOn = useAgentOn();
-  // Unassigned in its default order puts visitors waiting in live chat first, longest
-  // wait first: they are on the page now, and email can wait a minute.
-  const pinChats = params.folder === "unassigned" && !search.sort;
+  const chat = useChatWaiting();
+  // Only chats with waiting alerts rise to the top of Unassigned, longest wait first.
+  const pinChats = chat.enabled && params.folder === "unassigned" && !search.sort;
   const tickets = useMemo(() => {
     const all = list.data?.pages.flatMap((p) => p.data) ?? [];
     if (!pinChats) return all;
     const now = Date.now();
-    const waits = new Map(all.map((t) => [t.id, chatWait(t, agentOn, now)]));
+    const waits = new Map(all.filter(chat.includes).map((t) => [t.id, chatWait(t, chat.agentOn, now)]));
     const waiting = all.filter((t) => waits.get(t.id)).sort((a, b) => waits.get(a.id)!.since - waits.get(b.id)!.since);
     return waiting.length ? [...waiting, ...all.filter((t) => !waits.get(t.id))] : all;
-  }, [list.data, pinChats, agentOn]);
+  }, [list.data, pinChats, chat]);
   const openId = params.ticketId;
   // Rows newer than this arrived live; they get a short tint.
   const shownAt = useMemo(() => Date.now(), [listKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -527,11 +527,14 @@ export default function InboxPage() {
           }
           below={
             teamId ? (
-              <TeamTabs
-                tab={tab}
-                counts={teamCounts}
-                onTab={(next) => go(params.ticketId, { ...search, tab: next === "unassigned" ? undefined : next }, true)}
-              />
+              <>
+                <TeamMailNav teamId={teamId} mine={teamsCtx.myTeams} />
+                <TeamTabs
+                  tab={tab}
+                  counts={teamCounts}
+                  onTab={(next) => go(params.ticketId, { ...search, tab: next === "unassigned" ? undefined : next }, true)}
+                />
+              </>
             ) : folder ? (
               <InboxSwitcher mailbox={search.mailbox} onPick={(mailbox) => setSearch({ ...search, mailbox })} />
             ) : undefined

@@ -155,6 +155,11 @@ func TestChatAssign(t *testing.T) {
 	if !handedOff {
 		t.Fatal("the hand-over was not recorded")
 	}
+	var assignedHandoff bool
+	e.Scalar(`SELECT data @> '{"ai_handoff":true}' FROM notifications WHERE ticket_id = $1 AND type = 'assigned'`, &assignedHandoff, botChat)
+	if !assignedHandoff {
+		t.Fatal("the assigned notification must identify a chat handed over by the bot")
+	}
 
 	// A hand-over with nobody free leaves the chat unassigned and tells the team, as before.
 	availability(ws.Agent.ID, "offline")

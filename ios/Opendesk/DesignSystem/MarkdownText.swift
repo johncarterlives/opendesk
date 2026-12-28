@@ -32,6 +32,7 @@ struct MarkdownText: View {
         VStack(alignment: .leading, spacing: size * 0.62) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
                 view(for: block, last: index == blocks.count - 1)
+                    .readingDirection(of: block.words)
             }
             if blocks.isEmpty, caret {
                 Text(caretRun)
@@ -134,6 +135,16 @@ enum MarkdownParser {
         case rule
         case code(String?, String)
         case table([String], [[String]])
+
+        /// What decides the way it reads; code always reads left to right.
+        var words: String {
+            switch self {
+            case let .heading(_, text), let .paragraph(text), let .quote(text): text
+            case let .list(items): items.map(\.text).joined(separator: "\n")
+            case let .table(header, rows): ([header] + rows).joined().joined(separator: "\n")
+            case .rule, .code: ""
+            }
+        }
     }
 
     static func blocks(_ markdown: String) -> [Block] {

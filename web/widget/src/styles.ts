@@ -168,6 +168,9 @@ img { display: block; }
 .conv-subject { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .conv-subject.unread { font-weight: 650; }
 .conv-prev { display: block; font-size: 12.5px; color: var(--fg-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+/* Cut at the end of their own text, on the side the widget starts from. */
+.conv-subject, .conv-prev { text-align: left; }
+[dir="rtl"] .conv-subject, [dir="rtl"] .conv-prev { text-align: right; }
 .time { font-family: var(--mono); font-size: 10.5px; color: var(--fg-4); flex: none; }
 .dot { width: 7px; height: 7px; border-radius: 99px; margin-top: 6px; flex: none; background: var(--line-2); }
 .dot.open { background: var(--accent); }
@@ -255,11 +258,18 @@ img { display: block; }
 .who-name { font-weight: 500; color: var(--fg-2); }
 .who-role { color: var(--fg-4); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .msg { padding: 8px 12px; border-radius: var(--r-bubble, 14px); font-size: 13.5px; line-height: 19.5px; overflow-wrap: anywhere; max-width: 100%; }
-.me .msg { background: var(--accent); color: var(--accent-fg); border-end-end-radius: 4px; white-space: pre-wrap; transition: opacity .15s; }
+.me .msg { background: var(--accent); color: var(--accent-fg); border-bottom-right-radius: 4px; white-space: pre-wrap; transition: opacity .15s; }
 .is-pending .msg { opacity: .72; }
-.them .msg { background: var(--bg-2); color: var(--fg); border-end-start-radius: 4px; }
-.row.me:not(.gap) .msg { border-start-end-radius: 4px; }
-.row.them:not(.gap) .msg { border-start-start-radius: 4px; }
+.them .msg { background: var(--bg-2); color: var(--fg); border-bottom-left-radius: 4px; }
+.row.me:not(.gap) .msg { border-top-right-radius: 4px; }
+.row.them:not(.gap) .msg { border-top-left-radius: 4px; }
+/* A bubble's corners follow the widget's side, not the direction of the text in it. */
+[dir="rtl"] .me .msg { border-bottom-right-radius: var(--r-bubble, 14px); border-bottom-left-radius: 4px; }
+[dir="rtl"] .them .msg { border-bottom-left-radius: var(--r-bubble, 14px); border-bottom-right-radius: 4px; }
+[dir="rtl"] .row.me:not(.gap) .msg { border-top-right-radius: var(--r-bubble, 14px); border-top-left-radius: 4px; }
+[dir="rtl"] .row.them:not(.gap) .msg { border-top-left-radius: var(--r-bubble, 14px); border-top-right-radius: 4px; }
+/* Each block of a message reads in the direction of its own text, a list as a whole. */
+.msg[dir="auto"] p:not(li *) { unicode-bidi: plaintext; }
 .msg p + p, .msg p + ul, .msg p + ol, .msg ul + p, .msg ol + p, .msg pre, .msg blockquote { margin-top: 6px; }
 .msg ul, .msg ol { padding-inline-start: 18px; }
 .msg li + li { margin-top: 2px; }
@@ -485,6 +495,8 @@ input.field:focus { border-color: var(--fg-4); box-shadow: 0 0 0 3px var(--ring)
 .verify-x { width: 24px; height: 24px; margin-top: -3px; }
 .foot { display: flex; align-items: center; justify-content: center; gap: 5px; height: 30px; font-size: 11px; color: var(--fg-4); border-top: 1px solid var(--line); text-decoration: none; flex: none; transition: color .12s; }
 .foot:hover { color: var(--fg-2); }
+/* Monospace fonts have no Hebrew or Arabic letters. */
+[dir="rtl"] :is(.time, .day, .meta) { font-family: inherit; }
 [dir="rtl"] .flip svg { transform: scaleX(-1); }
 [dir="rtl"] .link-row:hover .flip svg { transform: scaleX(-1) translate(1px, -1px); }
 .time, .day, .meta { unicode-bidi: plaintext; }

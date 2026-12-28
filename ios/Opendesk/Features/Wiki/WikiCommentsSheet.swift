@@ -157,10 +157,9 @@ struct WikiCommentsSheet: View {
                     Text(Format.relShort(comment.createdAt)).font(ODFont.sans(12)).foregroundStyle(Theme.fg3)
                     if comment.editedAt != nil { Text("edited").font(ODFont.sans(11.5)).foregroundStyle(Theme.fg4) }
                 }
-                Text(HTMLText.plain(from: comment.bodyHTML).trimmingCharacters(in: .whitespacesAndNewlines))
+                DirectionalText(HTMLText.plain(from: comment.bodyHTML), gap: 17)
                     .font(ODFont.sans(14))
                     .foregroundStyle(Theme.fg)
-                    .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
             }
         }

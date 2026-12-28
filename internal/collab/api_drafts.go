@@ -74,8 +74,10 @@ type draftCreateInput struct {
 	}
 }
 
-type draftIDInput struct {
-	ID string `path:"id"`
+// DraftIDInput identifies a draft and, optionally, the revision the caller saw.
+type DraftIDInput struct {
+	Version string `query:"draft_version" maxLength:"32" doc:"Only change the draft if this is still the saved revision"`
+	ID      string `path:"id"`
 }
 
 type messageBody struct {
@@ -83,6 +85,7 @@ type messageBody struct {
 }
 
 func (s *service) registerDraftRoutes(api huma.API) {
+	s.registerTyping(api)
 	collabOp(api, huma.Operation{OperationID: "upload-collab-draft-attachment", Method: http.MethodPost, Path: "/v1/collab/draft-attachments",
 		Summary: "Upload a file for an AI reply draft", DefaultStatus: http.StatusCreated, MaxBodyBytes: hd.MaxAttachmentUploadBody,
 		Middlewares: huma.Middlewares{hd.LimitAttachmentUploadBody(api)}},
@@ -128,7 +131,7 @@ func (s *service) registerDraftRoutes(api huma.API) {
 			if b.AINote != "" {
 				// The note counts against the key's AI note limit and is checked before the
 				// provider is called; it is stored in the draft's transaction ("AI notes").
-				if !s.allowAINote(p) {
+				if !s.allowKeyNote(p) {
 					return nil, httpx.RateLimited()
 				}
 				if note, err = cleanAINote(b.AINote); err != nil {
@@ -176,7 +179,7 @@ func (s *service) registerDraftRoutes(api huma.API) {
 	collabOp(api, huma.Operation{OperationID: "update-collab-draft", Method: http.MethodPut, Path: "/v1/collab/drafts/{id}",
 		Summary: "Save a draft again"},
 		func(ctx context.Context, in *struct {
-			ID   string `path:"id"`
+			DraftIDInput
 			Body draftContent
 		}) (*messageBody, error) {
 			p, err := s.requireDrafter(ctx, auth.RoleAgent)
@@ -186,7 +189,7 @@ func (s *service) registerDraftRoutes(api huma.API) {
 			if !s.d.Limiter.Allow("collab-draft:"+p.UserID.String(), draftsPerMinute, time.Minute) {
 				return nil, httpx.RateLimited()
 			}
-			m, a, t, unlock, err := s.lockDraft(ctx, p, in.ID)
+			m, a, t, unlock, err := s.lockDraft(ctx, p, in.ID, in.Version, "")
 			if err != nil {
 				return nil, err
 			}
@@ -219,12 +222,12 @@ func (s *service) registerDraftRoutes(api huma.API) {
 
 	collabOp(api, huma.Operation{OperationID: "delete-collab-draft", Method: http.MethodDelete, Path: "/v1/collab/drafts/{id}",
 		Summary: "Discard a draft", DefaultStatus: http.StatusNoContent},
-		func(ctx context.Context, in *draftIDInput) (*struct{}, error) {
+		func(ctx context.Context, in *DraftIDInput) (*struct{}, error) {
 			p, err := s.require(ctx, auth.RoleAgent)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			m, a, t, unlock, err := s.lockDraft(ctx, p, in.ID)
+			m, a, t, unlock, err := s.lockDraft(ctx, p, in.ID, in.Version, "")
 			if err != nil {
 				return nil, err
 			}
@@ -257,7 +260,8 @@ func (s *service) registerDraftRoutes(api huma.API) {
 	collabOp(api, huma.Operation{OperationID: "send-collab-draft", Method: http.MethodPost, Path: "/v1/collab/drafts/{id}/send",
 		Summary: "Send a draft"},
 		func(ctx context.Context, in *struct {
-			ID            string        `path:"id"`
+			DraftIDInput
+			ReplyAfter    string        `query:"reply_after" maxLength:"36" doc:"Last sent message id seen, or none. Stop if someone has already replied."`
 			SnoozeUntil   string        `query:"snooze_until" maxLength:"40" doc:"RFC3339 follow-up time for a shared account with Handling on"`
 			FollowUpHours int           `query:"follow_up_hours" minimum:"0" maximum:"720" doc:"Send my follow-up text this many hours later when nobody has written since (0: none)"`
 			TimeZone      string        `query:"time_zone" maxLength:"64" doc:"IANA time zone for skipping weekends"`
@@ -270,7 +274,7 @@ func (s *service) registerDraftRoutes(api huma.API) {
 			if !s.d.Limiter.Allow("collab-send:"+p.UserID.String(), sendPerMinute, time.Minute) {
 				return nil, httpx.RateLimited()
 			}
-			m, a, t, unlock, err := s.lockDraft(ctx, p, in.ID)
+			m, a, t, unlock, err := s.lockDraft(ctx, p, in.ID, in.Version, in.ReplyAfter)
 			if err != nil {
 				return nil, err
 			}
@@ -424,7 +428,7 @@ var errDraftBusy = httpx.E(409, "draft_busy", "This draft is being changed by so
 // is loaded under the lock, so a request checks the version it changes at the provider:
 // an AI client whose draft a person saved meanwhile is refused before the provider is
 // called ("AI drafts"). Call unlock when done, whatever happened.
-func (s *service) lockDraft(ctx context.Context, p *auth.Principal, rawID string) (*messageRow, *accountRow, *threadRow, func(), error) {
+func (s *service) lockDraft(ctx context.Context, p *auth.Principal, rawID, version, replyAfter string) (*messageRow, *accountRow, *threadRow, func(), error) {
 	id, err := parseID(rawID, "Draft")
 	if err != nil {
 		return nil, nil, nil, nil, err
@@ -454,6 +458,12 @@ func (s *service) lockDraft(ctx context.Context, p *auth.Principal, rawID string
 		return nil, nil, nil, nil, httpx.Wrap(err)
 	}
 	m, a, t, err := s.loadDraft(ctx, p, rawID)
+	if err == nil && version != "" && version != draftVersion(m.CreatedAt) {
+		err = httpx.E(409, "draft_changed", "This draft has changed. Review the saved draft before continuing.")
+	}
+	if err == nil && replyAfter != "" {
+		err = guardReply(ctx, tx, p.WorkspaceID, t.ID, replyAfter)
+	}
 	if err != nil {
 		unlock()
 		return nil, nil, nil, nil, err
@@ -606,7 +616,7 @@ func (s *service) storeDraft(ctx context.Context, a *accountRow, raw []byte, ref
 		}
 		if ai != nil && ai.Note != "" && id != uuid.Nil && in.ThreadID != nil {
 			// The note that came with the draft: both are stored or neither ("AI notes").
-			if err := insertComment(ctx, tx, ai.P, *in.ThreadID, ids.New(), ai.Note, []uuid.UUID{}, nil, ai); err != nil {
+			if err := insertComment(ctx, tx, ai.P, *in.ThreadID, ids.New(), ai.Note, []uuid.UUID{}, nil, &noteAuthor{name: ai.Client}); err != nil {
 				return err
 			}
 		}

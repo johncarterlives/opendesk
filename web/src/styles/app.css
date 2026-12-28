@@ -675,10 +675,10 @@
   .prose-od a { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line-strong); }
   .prose-od a:hover { text-decoration-color: var(--fg); }
   .prose-od strong { font-weight: 600; }
-  .prose-od ul { list-style: disc; padding-left: 1.3em; }
-  .prose-od ol { list-style: decimal; padding-left: 1.3em; }
+  .prose-od ul { list-style: disc; padding-inline-start: 1.3em; }
+  .prose-od ol { list-style: decimal; padding-inline-start: 1.3em; }
   .prose-od li + li { margin-top: 0.2em; }
-  .prose-od blockquote { border-left: 2px solid var(--line-strong); padding-left: 0.9em; color: var(--fg-2); }
+  .prose-od blockquote { border-inline-start: 2px solid var(--line-strong); padding-inline-start: 0.9em; color: var(--fg-2); }
   .prose-od code { font-family: var(--font-mono); font-size: 0.9em; background: var(--hover); padding: 0.1em 0.35em; border-radius: 4px; }
   .prose-od pre { font-family: var(--font-mono); font-size: 12px; background: var(--sunken); border: 1px solid var(--line); padding: 10px 12px; border-radius: 8px; overflow-x: auto; }
   .prose-od pre code { background: none; padding: 0; }
@@ -693,6 +693,16 @@
   .prose-od img[data-od-held] { display: none; }
   .prose-od hr { border: 0; border-top: 1px solid var(--line); margin: 1.4em 0; }
   .prose-od .mention { font-weight: 500; background: var(--hover); border-radius: 4px; padding: 0 3px; }
+  /* What people write (dir="auto" on the body): each block reads in the direction of its own
+     text, unless its writer chose one; a list reads one way, so its markers stay beside its
+     text. Code always reads left to right. */
+  .prose-od[dir="auto"] :is(p, div, h1, h2, h3, h4, h5, h6):not([dir], .prose-od [dir] *, .prose-od li *) { unicode-bidi: plaintext; }
+  .prose-od[dir="auto"] :is(pre, code) { direction: ltr; }
+  .prose-od[dir="auto"] code { unicode-bidi: isolate; }
+
+  /* A one-line subject, name or preview is cut at the end of its own text, whichever way it
+     reads, and stays beside its row's icons. */
+  .truncate[dir="auto"] { text-align: left; }
   .prose-od.prose-lg { font-size: 15.5px; line-height: 1.7; }
 
   /* Template tags in editors (contracts/templates.md): a soft pill, red when unknown. */
@@ -730,7 +740,7 @@
   .tiptap:focus-visible { box-shadow: none; }
   .tiptap p.is-editor-empty:first-child::before {
     content: attr(data-placeholder);
-    float: left;
+    float: inline-start;
     height: 0;
     pointer-events: none;
     color: var(--fg-4);

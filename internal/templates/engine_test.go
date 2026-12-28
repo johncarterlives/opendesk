@@ -152,6 +152,23 @@ func TestSanitizeDesignKeepsTags(t *testing.T) {
 	}
 }
 
+// A reply in Hebrew or Arabic says so, since a mail client does not work it out; any other
+// email is written as before.
+func TestRenderEmailRightToLeft(t *testing.T) {
+	c := &Context{Values: vals(map[string]string{"brand.name": "Acme"}), Location: time.UTC, BrandName: "Acme"}
+	at := time.Date(2026, 10, 17, 14, 3, 0, 0, time.UTC)
+	e := c.RenderEmail(DefaultDesign(), Parts{Content: `<p>שלום דנה</p><ul><li>אחד</li></ul><p>Order 12</p>`, ContentText: "שלום דנה", Signature: "<p>נועה</p>",
+		History: []HistoryItem{{Author: "Dana", At: at, HTML: `<p>איפה ההזמנה?</p>`}}})
+	for _, want := range []string{`<p dir="rtl">שלום דנה</p>`, `<ul dir="rtl">`, `<p>Order 12</p>`, `<p dir="rtl">נועה</p>`, `<p dir="rtl">איפה ההזמנה?</p>`, "ul[dir=rtl]"} {
+		if !strings.Contains(e.HTML, want) {
+			t.Errorf("missing %q in %s", want, e.HTML)
+		}
+	}
+	if e := c.RenderEmail(DefaultDesign(), Parts{Content: "<p>Hi</p>", ContentText: "Hi"}); strings.Contains(e.HTML, "rtl") {
+		t.Errorf("a left to right email changed: %s", e.HTML)
+	}
+}
+
 func TestRenderEmail(t *testing.T) {
 	c := &Context{Values: vals(map[string]string{"brand.name": "Acme"}), Location: time.UTC, BrandColor: "#2563EB", BrandName: "Acme"}
 	at := time.Date(2026, 10, 17, 14, 3, 0, 0, time.UTC)

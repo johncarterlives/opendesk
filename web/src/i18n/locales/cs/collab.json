@@ -98,6 +98,9 @@
     }
   },
   "list": {
+    "teamMailTitle": "Pošta sdílená s týmem {{team}}",
+    "noTeamMail": "Žádné sdílené poštovní účty",
+    "noTeamMailHint": "Až někdo s tímto týmem nasdílí poštovní účet, zobrazí se zde.",
     "label": "Konverzace",
     "search": "Hledat v poště",
     "searchIn": "Hledat: {{place}}",
@@ -317,6 +320,8 @@
     "aiFeedbackSaved": "Zpětná vazba uložena"
   },
   "thread": {
+    "draftBy": "Koncept od {{name}}",
+    "writing": "{{name}} píše odpověď…",
     "label": "Konverzace",
     "loading": "Načítání konverzace",
     "notFound": "Tato konverzace již není dostupná",
@@ -365,6 +370,11 @@
     "replyToName": "Odpovědět: {{name}}"
   },
   "composer": {
+    "draftChanged": "Tento koncept se změnil nebo byl odstraněn. Než konverzaci zavřete a znovu otevřete, zkopírujte si své změny.",
+    "discardEdits": "Zahodit mé změny",
+    "discardEditsConfirm": "Zahodit neuložené změny? Uložený koncept týmu zůstane beze změny.",
+    "replyChanged": "Během psaní už někdo odpověděl. Před odesláním vlastní odpovědi si přečtěte tu předchozí.",
+    "reviewed": "Odpověď jsem si přečetl(a)",
     "to": "Komu",
     "cc": "Kopie",
     "bcc": "Skrytá kopie",
@@ -422,6 +432,7 @@
     "discardDraftConfirm": "Zahodit tento koncept? Smaže se i z e-mailového účtu."
   },
   "comments": {
+    "automation": "Automatizace",
     "title": "Týmové komentáře",
     "internalHint": "Toto vidí pouze váš tým. Odesílateli se to neodešle.",
     "hint": "Komentáře čtou pouze kolegové, kteří mají přístup ke konverzaci. Odesílateli se nikdy neodesílají.",

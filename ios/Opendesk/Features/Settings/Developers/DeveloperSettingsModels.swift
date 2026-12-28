@@ -184,13 +184,16 @@ enum APIKeyScopes {
         Group(resource: "changelog", label: "Changelog", scopes: [Scope(id: "changelog:read", label: "Read"), Scope(id: "changelog:write", label: "Write")]),
         Group(resource: "wiki", label: "Wiki", scopes: [Scope(id: "wiki:read", label: "Read"), Scope(id: "wiki:write", label: "Write")]),
         Group(resource: "settings", label: "Settings", scopes: [Scope(id: "settings:read", label: "Read"), Scope(id: "settings:write", label: "Write")]),
+        // Adds, invites, changes the role of and removes agents and viewers, never owners or admins.
+        Group(resource: "members", label: "Members", scopes: [Scope(id: "members:write", label: "Manage")]),
         Group(resource: "realtime", label: "Realtime", scopes: [Scope(id: "realtime", label: "Subscribe")]),
         // Acts as the key's creator in Collab: reads the mail they see and saves reply drafts, never sends.
         Group(resource: "collab", label: "Collab (as you)", scopes: [Scope(id: "collab:draft", label: "Draft replies")]),
     ]
 
-    /// collab:draft reaches the creator's mail, so no preset includes it: it is chosen by hand.
-    static let optIn: Set<String> = ["collab:draft"]
+    /// collab:draft reaches the creator's mail and members:write removes people, so no preset
+    /// includes them: they are chosen by hand.
+    static let optIn: Set<String> = ["collab:draft", "members:write"]
     static let all: [String] = groups.flatMap { $0.scopes.map(\.id) }.filter { !optIn.contains($0) }
     static let read: [String] = all.filter { $0.hasSuffix(":read") }
 
@@ -229,6 +232,7 @@ enum APIKeyScopes {
             case "changelog": "Changelog"
             case "wiki": "Wiki"
             case "settings": "Settings"
+            case "members": "Members"
             case "realtime": "Realtime"
             case "collab": "Collab"
             default: resource

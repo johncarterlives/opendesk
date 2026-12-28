@@ -64,7 +64,10 @@ export function AppHeader() {
   const { t } = useTranslation("shell");
   const collab = useCollab();
   const { tickets: ticketsOn } = useProducts();
-  const onMailPage = useRouterState({ select: (s) => s.location.pathname.split("/")[1] === "mail" });
+  const onMailPage = useRouterState({ select: (s) => {
+    const [, area, , tab] = s.location.pathname.split("/");
+    return area === "mail" || (area === "teams" && tab === "mail");
+  } });
   // Mail pages, and a workspace that keeps mail but not tickets, write mail first (GH#430).
   const primary: "mail" | "tickets" | "page" = collab.enabled && (onMailPage || !ticketsOn) ? "mail" : ticketsOn ? "tickets" : "page";
   const primaryLabel = primary === "mail" ? t("compose") : primary === "tickets" ? t("newTicket") : t("newPage");

@@ -119,6 +119,11 @@ function refreshImported(qc: QueryClient) {
  * finish and the next one starts after it, so the numbers settle on a read after the last event.
  */
 function refreshCounts(qc: QueryClient) {
+  // Report queries can cover a year. Coalesce them separately so a slow report never holds up the inbox.
+  later("reports", 6000, function refetchReports() {
+    if (qc.isFetching({ queryKey: qk.reportsAll })) return later("reports", 6000, refetchReports);
+    void qc.invalidateQueries({ queryKey: qk.reportsAll }, { cancelRefetch: false });
+  });
   later("counts", 2000, function refetch() {
     const keys = [qk.counts, qk.of("tickets", "everywhere"), qk.overview];
     if (keys.some((queryKey) => qc.isFetching({ queryKey }) > 0)) return later("counts", 2000, refetch);

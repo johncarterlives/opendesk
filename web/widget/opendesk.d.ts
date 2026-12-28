@@ -56,7 +56,7 @@ export interface OpendeskIdentity {
 export type OpendeskTicketFields = Record<string, OpendeskFieldValue | string[]>;
 
 /** The languages the widget is translated into. `locale` also takes other BCP 47 tags, such as "fr-CA", and uses the closest. */
-export type OpendeskLocale = "en" | "es" | "fr" | "de" | "pt" | "it" | "nl" | "pl" | "cs" | "ja" | "zh-CN" | "ko" | "tr" | "az" | "ar";
+export type OpendeskLocale = "en" | "es" | "fr" | "de" | "pt" | "it" | "nl" | "pl" | "cs" | "ja" | "zh-CN" | "ko" | "tr" | "az" | "ar" | "he";
 
 /** What each event hands its callback (`on`). */
 export interface OpendeskEvents {

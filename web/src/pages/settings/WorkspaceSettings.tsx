@@ -25,6 +25,7 @@ import { DEFAULT_SNOOZE_PRESETS, sameSnoozePresets, snoozePresets } from "@/comp
 import { SnoozePresetsEditor } from "@/components/settings2/SnoozePresetsEditor";
 import { statusLabel } from "@/components/tickets/bits";
 import { finishWords } from "@/components/tickets/fields";
+import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { ReauthNotice } from "@/components/settings/ReauthNotice";
@@ -45,7 +46,7 @@ const NOTE_STATUSES = ["pending", "on_hold", "solved", "closed"] as const;
 type DisplaySettings = { status_labels?: Overrides<TicketStatus>; priority_labels?: Overrides<Priority>; send_and_finish_button?: boolean; severity_enabled?: boolean };
 type Draft = {
   name: string;
-  settings: Required<Pick<WS, "tickets_enabled" | "mail_enabled" | "pages_enabled" | "timezone" | "help_center_enabled" | "help_center_title" | "csat_enabled" | "gravatar" | "domain_logos" | "undo_send_seconds" | "undo_send_chat_seconds" | "message_delete" | "collab_ticket_replies" | "collab_ticket_reply_to" | "agent_online_time" | "reports_team_members" | "snooze_hides" | "snooze_presets" | "ticket_number_in_subject" | "note_required_statuses">> & {
+  settings: Required<Pick<WS, "tickets_enabled" | "mail_enabled" | "pages_enabled" | "timezone" | "help_center_enabled" | "help_center_title" | "csat_enabled" | "gravatar" | "domain_logos" | "undo_send_seconds" | "undo_send_chat_seconds" | "chat_waiting_alerts" | "message_delete" | "collab_ticket_replies" | "collab_ticket_reply_to" | "agent_online_time" | "reports_team_members" | "snooze_hides" | "snooze_presets" | "ticket_number_in_subject" | "note_required_statuses">> & {
     brand_color: string;
     locale: string;
     locale_fixed: boolean;
@@ -78,6 +79,7 @@ function toDraft(w: Workspace): Draft {
       locale_fixed: w.settings.locale_fixed ?? false,
       undo_send_seconds: w.settings.undo_send_seconds ?? UNDO_SEND_DEFAULT,
       undo_send_chat_seconds: w.settings.undo_send_chat_seconds ?? UNDO_SEND_CHAT_DEFAULT,
+      chat_waiting_alerts: w.settings.chat_waiting_alerts ?? "all",
       message_delete: w.settings.message_delete ?? "own",
       collab_ticket_replies: w.settings.collab_ticket_replies ?? true,
       collab_ticket_reply_to: w.settings.collab_ticket_reply_to ?? "address",
@@ -368,6 +370,21 @@ export default function WorkspaceSettings() {
               value={String(draft.settings.undo_send_chat_seconds)}
               onChange={(v) => set("undo_send_chat_seconds", Number(v))}
               options={UNDO_SEND_CHOICES.map((n) => ({ value: String(n), label: n ? t("workspace.undoSeconds", { n }) : t("workspace.undoOff") }))}
+            />
+          </Row>
+          <Row label={t("workspace.chatWaitingAlerts")} description={t("workspace.chatWaitingAlertsHint")}>
+            <Select
+              aria-label={t("workspace.chatWaitingAlerts")}
+              className="w-[220px]"
+              size="sm"
+              disabled={!canEdit}
+              value={draft.settings.chat_waiting_alerts}
+              onChange={(v) => set("chat_waiting_alerts", v)}
+              options={[
+                { value: "all", label: t("workspace.chatWaitingAll") },
+                { value: "except_handoffs", label: t("workspace.chatWaitingExceptHandoffs") },
+                { value: "off", label: t("workspace.chatWaitingOff") },
+              ]}
             />
           </Row>
           <Row label={t("workspace.snoozePresets")} description={t("workspace.snoozePresetsHint")} stack>

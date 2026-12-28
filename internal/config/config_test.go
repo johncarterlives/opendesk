@@ -168,6 +168,23 @@ func TestMailhostISPDBDefault(t *testing.T) {
 	}
 }
 
+func TestMemberDirectAdd(t *testing.T) {
+	productionEnv(t)
+	if c, err := Load(); err != nil || !c.MemberDirectAdd {
+		t.Fatalf("self-host default must be on: %v", err)
+	}
+	t.Setenv("STRIPE_SECRET_KEY", "sk_test_x")
+	t.Setenv("STRIPE_WEBHOOK_SECRET", "whsec_x")
+	t.Setenv("STRIPE_PRICE_PRO", "price_x")
+	if c, err := Load(); err != nil || c.MemberDirectAdd {
+		t.Fatalf("billing default must be off: %v", err)
+	}
+	t.Setenv("MEMBER_DIRECT_ADD", "true")
+	if c, _ := Load(); !c.MemberDirectAdd {
+		t.Fatal("MEMBER_DIRECT_ADD=true")
+	}
+}
+
 func TestHelpCenterURL(t *testing.T) {
 	cases := []struct {
 		c    Config

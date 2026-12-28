@@ -98,7 +98,9 @@ in the claims.
 
 A browser can be signed in to up to **5** accounts at once (different users), like Linear. Each account has its own
 refresh cookie, `od_rt_<user id hex>`, with the attributes above; nothing else about a session changes (stored hashed,
-rotates on use, reuse outside the 30 s grace window revokes it, 30-day cap whether used or idle).
+rotates on use, reuse outside the 30 s grace window revokes it once the rotation's access token was used, 30-day
+cap whether used or idle). While that access token is unused the answer never arrived, and the previous token
+rotates the session again (`contracts/native.md` "Native sessions").
 
 - **Issuing.** Every session-issuing answer to a browser (register, login, `mfa`, `oauth/exchange`, `oauth/link`,
   passkey login) sets that account's cookie and leaves the other accounts' cookies alone. If the browser already held a
@@ -130,7 +132,7 @@ rotates on use, reuse outside the 30 s grace window revokes it, 30-day cap wheth
 - **Native request**: `OD-Client: ios/<version>` and no `Origin` header. Browsers always send `Origin` on `POST`, so
   page script can never read a refresh token from a body. Every session-issuing answer to a native request carries
   `refresh_token` in the body and sets no cookie; the session is otherwise the same (stored hashed, rotates on use,
-  reuse outside the 30 s grace window revokes it, 30-day cap).
+  reuse revokes it once the rotation's access token was used, with no grace window, 30-day cap).
 - **App Attest key**: an ECDSA P-256 key attested by Apple (`internal/appattest`, the Apple App Attestation Root CA
   embedded), stored in `app_attest_keys` with its app id, environment and counter. Each proof is an assertion over
   `"opendesk-app-attest/v1\n" + action + "\n" + challenge`; the counter must grow. Keys unused for 180 days are deleted.

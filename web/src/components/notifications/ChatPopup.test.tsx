@@ -6,8 +6,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n";
-import type { Notification, Ticket } from "@/lib/api/types";
+import type { ChatWaitingAlerts, Membership, Notification, Ticket } from "@/lib/api/types";
+import { blinkTitle } from "@/lib/chatWaiting";
 import { useRealtime } from "@/lib/realtime/store";
+import { useSession } from "@/lib/session";
 
 const sonner = vi.hoisted(() => ({ custom: vi.fn(), dismiss: vi.fn() }));
 vi.mock("sonner", () => ({ toast: sonner }));
@@ -22,7 +24,7 @@ vi.mock("@/lib/desktop", () => ({
   },
 }));
 
-import { blinkTitle, firstWords, isChatAssignment, resetChatPopups, showChatPopup } from "./ChatPopup";
+import { firstWords, isChatAssignment, resetChatPopups, showChatPopup } from "./ChatPopup";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
@@ -37,11 +39,15 @@ const note = (over: Partial<Notification> = {}): Notification => ({
   ...over,
 });
 
+const membership = (id: string, mode: ChatWaitingAlerts) =>
+  ({ workspace: { id, settings: { chat_waiting_alerts: mode } }, role: "agent" }) as Membership;
+
 describe("chat pop-up", () => {
   let root: Root;
   let el: HTMLDivElement;
   beforeEach(() => {
     resetChatPopups();
+    useSession.setState({ workspaceId: "w1", memberships: [] });
     sonner.custom.mockClear();
     sonner.dismiss.mockClear();
     play.mockClear();
@@ -88,6 +94,24 @@ describe("chat pop-up", () => {
     expect(sonner.custom).toHaveBeenCalledTimes(1);
     expect(sonner.custom.mock.calls[0][1]).toMatchObject({ id: "chat:t1", duration: Infinity });
     expect(play).toHaveBeenCalledWith("waiting", "chat:t1");
+  });
+
+  it("uses the assigning workspace's rules before playing a sound, leaving quiet chats to the usual toast", () => {
+    useSession.setState({ memberships: [membership("w1", "off"), membership("w2", "except_handoffs")] });
+    const handoff = note({ data: { channel: "chat", ai_handoff: true } });
+    expect(showChatPopup(note(), "w1", vi.fn())).toBe(false);
+    expect(showChatPopup(handoff, "w2", vi.fn())).toBe(false);
+    expect(play).not.toHaveBeenCalled();
+    expect(getTicket).not.toHaveBeenCalled();
+    expect(showChatPopup(note(), "w2", vi.fn())).toBe(true);
+    expect(play).toHaveBeenCalledOnce();
+  });
+
+  it("closes a live pop-up when the workspace turns off waiting alerts", async () => {
+    await card();
+    act(() => useSession.setState({ memberships: [membership("w1", "off")] }));
+    expect(sonner.dismiss).toHaveBeenCalledWith("chat:t1");
+    expect(el.querySelector("[data-chat-popup]")).toBeNull();
   });
 
   it("shows who and their first words, opens the chat in a new tab and closes", async () => {
@@ -187,5 +211,18 @@ describe("blinking title", () => {
     expect(document.title).toBe("Order 1042 · opendesk");
     stop();
     expect(document.title).toBe("Order 1042 · opendesk");
+  });
+
+  it("goes back to a remaining alert when a different chat alert stops", () => {
+    const stopWaiting = blinkTitle("● 2 customers waiting");
+    const closePopup = blinkTitle("● New chat");
+    vi.advanceTimersByTime(1000);
+    expect(document.title).toBe("● New chat");
+    closePopup();
+    expect(document.title).toBe("Inbox · opendesk");
+    vi.advanceTimersByTime(1000);
+    expect(document.title).toBe("● 2 customers waiting");
+    stopWaiting();
+    expect(document.title).toBe("Inbox · opendesk");
   });
 });

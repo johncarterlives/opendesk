@@ -163,10 +163,11 @@
       "save": "Speichern",
       "error": "Der Bot des Schlüssels konnte nicht geändert werden"
     },
+    "notes": "Notizen hinzufügen",
     "organize": {
       "label": "E-Mails sortieren",
       "accounts": "Mailkonten",
-      "hint": "Wähle die Postfächer aus, in denen dieser Schlüssel Unterhaltungen archivieren und in vorhandene Ordner verschieben darf.",
+      "hint": "Wähle die Konten für Notizen oder zum Sortieren von E-Mails aus. Die Berechtigung für Notizen allein erlaubt weder das Lesen noch das Senden von E-Mails.",
       "required": "Wähle mindestens ein Mailkonto aus.",
       "noAccounts": "Es sind keine Mailkonten verfügbar.",
       "loadError": "Mailkonten konnten nicht geladen werden.",
@@ -188,6 +189,7 @@
         "changelog": "Changelog",
         "wiki": "Wiki",
         "settings": "Einstellungen",
+        "members": "Mitglieder",
         "realtime": "Echtzeit",
         "collab": "Collab"
       },
@@ -199,12 +201,14 @@
         "subscribe": "Live-Ereignisse (abonnieren)",
         "draft": "entwirft Antworten in Ihrem Namen",
         "organize": "sortiert E-Mails",
+        "notes": "fügt interne Notizen hinzu",
         "draftOrganize": "entwirft Antworten und sortiert E-Mails"
       },
       "word": {
         "subscribe": "abonnieren",
         "draft": "Entwürfe",
         "organize": "Sortieren",
+        "notes": "Notizen",
         "draftOrganize": "Entwürfe und Sortieren"
       },
       "full": "Vollzugriff",

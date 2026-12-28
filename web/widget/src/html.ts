@@ -27,6 +27,8 @@ function clean(node: Node, doc: Document): Node | null {
       out.setAttribute("rel", "noopener noreferrer nofollow");
     }
   }
+  // A list reads one way, as its first item does, so its markers stay on one side.
+  if (tag === "UL" || tag === "OL") out.setAttribute("dir", "auto");
   kids.forEach((k) => out.appendChild(k));
   return out;
 }

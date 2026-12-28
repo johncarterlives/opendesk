@@ -27,6 +27,7 @@ enum AssigneeDisplay: String, CaseIterable, Identifiable, Sendable {
 /// pills. Awaiting a reply reads bolder; a waiting chat washes red. Who is on it
 /// right now shows live in green; who it is assigned to sits still at the top's end.
 struct TicketRow: View {
+    @Environment(AppEnvironment.self) private var env
     let ticket: Ticket
     var viewers: [PresenceViewer] = []
     var agentOn = false
@@ -42,9 +43,10 @@ struct TicketRow: View {
     }
 
     private func content(now: Date) -> some View {
-        let wait = ChatWait.of(ticket, agentOn: agentOn, now: now)
+        let pending = ChatWait.of(ticket, agentOn: agentOn, now: now)
+        let wait = env.chatWaitingAlerts.includes(ticket) ? pending : nil
         let urgent = wait?.state == .urgent && ticket.assignee == nil
-        let unread = ticket.awaitingReply || wait != nil
+        let unread = ticket.awaitingReply || pending != nil
         let sla = SLAState.of(ticket, now: now)
         let aiSet = ticket.custom["ai_decisions"]?["fields"]?["priority"]?["applied"]?.bool ?? (ticket.custom["ai_triaged_at"] != nil)
 
@@ -96,6 +98,7 @@ struct TicketRow: View {
                         .font(ODFont.sans(13))
                         .foregroundStyle(Theme.fg3)
                         .lineLimit(2)
+                        .alignsByWritingDirection()
                 }
 
                 HStack(spacing: 5) {

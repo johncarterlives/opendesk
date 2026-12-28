@@ -13,6 +13,23 @@ async function call(method: string, path: string, body?: unknown) {
 describe("mock Collab", () => {
   installMock();
 
+  it("posts formatted Markdown notes on both Mail conversations and tickets", async () => {
+    const thread = (await call("GET", "/v1/collab/threads?box=inbox")).body.data[0];
+    const ticket = (await call("GET", "/v1/tickets")).body.data[0];
+    const body_markdown = "**Payment received** [42]\n\n[Invoice](https://example.com/42)\n\n*Checked by n8n*";
+    for (const [path, body] of [
+      [`/v1/collab/threads/${thread.id}/comments`, { body_markdown }],
+      [`/v1/tickets/${ticket.id}/messages`, { kind: "note", body_markdown }],
+    ] as const) {
+      const note = await call("POST", path, body);
+      expect(note.body.body_html).toContain("<strong>Payment received</strong> [42]");
+      expect(note.body.body_html).toContain('<a href="https://example.com/42">Invoice</a>');
+      expect(note.body.body_html).toContain("<em>Checked by n8n</em>");
+      expect((await call("POST", path, { ...body, body_html: "also" })).status).toBe(422);
+    }
+    expect((await call("POST", `/v1/tickets/${ticket.id}/messages`, { kind: "reply", body_markdown })).status).toBe(422);
+  });
+
   it("lists accounts, boxes and counts, and archives with an undo", async () => {
     expect((await call("GET", "/v1/collab")).body.enabled).toBe(true);
     const accounts = (await call("GET", "/v1/collab/accounts")).body as { id: string; provider: string }[];
@@ -214,8 +231,16 @@ describe("mock Collab", () => {
     expect(d.status).toBe(201);
     expect(d.body.draft_id).toBe(d.body.id);
     expect(d.body.in_reply_to_id).toBe(last.id);
-    const again = await call("PUT", `/v1/collab/drafts/${d.body.id}`, { to: [last.from.email], subject: "Re: x", body_html: "<p>Whole</p>" });
+    expect(d.body.draft_version).toBeTruthy();
+    const version = d.body.draft_version;
+    const refreshed = (await call("GET", `/v1/collab/threads/${inbox[0].id}`)).body;
+    expect(refreshed.thread.draft.draft_id).toBe(d.body.id);
+    expect((await call("POST", `/v1/collab/threads/${inbox[0].id}/typing`, { active: true })).status).toBe(204);
+    const again = await call("PUT", `/v1/collab/drafts/${d.body.id}?draft_version=${version}`, { to: [last.from.email], subject: "Re: x", body_html: "<p>Whole</p>" });
     expect(again.body.body_html).toBe("<p>Whole</p>");
+    expect(again.body.draft_version).not.toBe(version);
+    expect((await call("DELETE", `/v1/collab/drafts/${d.body.id}?draft_version=${version}`)).status).toBe(409);
+    expect((await call("POST", `/v1/collab/drafts/${d.body.id}/send?reply_after=old`)).status).toBe(409);
     const sent = await call("POST", `/v1/collab/drafts/${d.body.id}/send`);
     expect(sent.body.draft).toBe(false);
     const n = await call("POST", "/v1/collab/drafts", { account_id: detail.account.id, mode: "new", to: [], subject: "Later", body_html: "<p>x</p>" });

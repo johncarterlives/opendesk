@@ -10,7 +10,7 @@ import { realtime } from "@/lib/realtime/manager";
 import { useRealtime } from "@/lib/realtime/store";
 import { useSession } from "@/lib/session";
 import { useTeamsCtx } from "./teams";
-import { chatWait, handlerOf, OLLIE_GRACE_MS, useAgentOn, type ChatWait } from "./waiting";
+import { chatWait, handlerOf, OLLIE_GRACE_MS, useChatWaiting, type ChatWait } from "./waiting";
 
 // Live chat visitors waiting with nobody on it, for the whole app: the sidebar, the
 // alerts and the tab title read the same list, longest wait first. Presence on every
@@ -25,19 +25,23 @@ export type UrgentChat = { ticket: Ticket; wait: ChatWait };
 
 /** `watch`: follow presence on the waiting chats; only the app-wide alerts hook sets it. */
 export function useUrgentChats(on = true, watch = false) {
-  const agentOn = useAgentOn();
+  const { agentOn, includes, enabled: alertsOn } = useChatWaiting();
   // A workspace with Tickets off has no chats waiting.
   const ticketsOn = useProducts().tickets;
-  const enabled = on && ticketsOn;
+  const enabled = on && ticketsOn && alertsOn;
   const list = useInfiniteQuery({ ...q.tickets({ ...QUERY, status: [...QUERY.status] }), enabled });
-  const tickets = useMemo(() => list.data?.pages.flatMap((p) => p.data) ?? [], [list.data]);
+  // A disabled query can still have cached chats. Drop those before following presence or scheduling alerts.
+  const tickets = useMemo(() => {
+    if (!enabled) return [];
+    return list.data?.pages.flatMap((p) => p.data.filter((x) => !x.assignee && includes(x))) ?? [];
+  }, [enabled, list.data, includes]);
   // Bumped to re-read the time when a grace runs out; the time itself is always read fresh.
   const [wake, setWake] = useState(0);
   const presence = useRealtime((s) => s.presence);
   const active = useRealtime((s) => s.active);
   const me = useSession((s) => s.user?.id);
 
-  const waitingIds = useMemo(() => tickets.filter((x) => !x.assignee && x.channel === "chat").map((x) => x.id).join(","), [tickets]);
+  const waitingIds = useMemo(() => tickets.map((x) => x.id).join(","), [tickets]);
   useEffect(() => {
     if (!enabled || !watch) return;
     realtime()?.setWatched(waitingIds ? waitingIds.split(",") : [], "waiting");
@@ -58,13 +62,12 @@ export function useUrgentChats(on = true, watch = false) {
   const urgent = useMemo(() => {
     const now = Date.now();
     return tickets
-        .filter((x) => !x.assignee)
-        .map((x) => ({ ticket: x, wait: chatWait(x, agentOn, now, handlerOf(x, presence[x.id], me, active)) }))
-        .filter((x): x is UrgentChat => x.wait?.state === "urgent")
-        .sort((a, b) => a.wait.since - b.wait.since);
+      .map((x) => ({ ticket: x, wait: chatWait(x, agentOn, now, handlerOf(x, presence[x.id], me, active)) }))
+      .filter((x): x is UrgentChat => x.wait?.state === "urgent")
+      .sort((a, b) => a.wait.since - b.wait.since);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `wake` re-reads the time
   }, [tickets, agentOn, wake, presence, me, active]);
-  return { urgent, ready: list.isSuccess };
+  return { urgent, ready: enabled && list.isSuccess };
 }
 
 /** A sidebar row that lists tickets: an inbox folder, a team ("mine": the caller's teams) or a view. */
