@@ -268,6 +268,7 @@ struct SideThreadSheet: View {
                 .font(ODFont.sans(18, weight: .semibold))
                 .headingTracking(18)
                 .foregroundStyle(Theme.fg)
+                .alignsByWritingDirection()
             Text("With " + ([thread.to.joined(separator: ", ")] + (thread.cc.isEmpty ? [] : ["cc " + thread.cc.joined(separator: ", ")])).joined(separator: ", "))
                 .font(ODFont.sans(13))
                 .foregroundStyle(Theme.fg3)

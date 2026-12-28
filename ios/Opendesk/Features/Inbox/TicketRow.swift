@@ -98,6 +98,7 @@ struct TicketRow: View {
                         .font(ODFont.sans(13))
                         .foregroundStyle(Theme.fg3)
                         .lineLimit(2)
+                        .alignsByWritingDirection()
                 }
 
                 HStack(spacing: 5) {

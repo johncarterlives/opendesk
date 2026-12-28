@@ -50,8 +50,9 @@ describe("pickLocale", () => {
     expect(pickLocale({ browser: ["sv"], workspaceDefault: null })).toBe("en");
     expect(pickLocale({ browser: [] })).toBe("en");
   });
-  it("marks Arabic as right to left", () => {
+  it("marks Arabic and Hebrew as right to left", () => {
     expect(RTL.has(pickLocale({ browser: ["ar-EG"] }))).toBe(true);
+    expect(RTL.has(pickLocale({ browser: ["he-IL"] }))).toBe(true);
     expect(RTL.has("en")).toBe(false);
   });
 });

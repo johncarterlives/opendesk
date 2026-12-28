@@ -390,11 +390,9 @@ struct MailSignaturePreview: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Rectangle().fill(Theme.line).frame(width: 2)
-            Text(HTMLText.plain(from: html))
+            DirectionalText(HTMLText.plain(from: html), gap: 17)
                 .font(ODFont.sans(13.5))
                 .foregroundStyle(Theme.fg3)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 4)
             Button(action: remove) {
                 Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.fg4).frame(width: 24, height: 24)
             }
@@ -416,7 +414,7 @@ struct MailForwardPreview: View {
                 Text("Forwarded message").font(ODFont.sans(12.5, weight: .semibold)).foregroundStyle(Theme.fg2)
             }
             Text("From \(message.from.display), \(MailFormat.stamp(message.sentAt))").font(ODFont.sans(12.5)).foregroundStyle(Theme.fg3)
-            Text(message.snippet).font(ODFont.sans(13)).foregroundStyle(Theme.fg2).lineLimit(3)
+            Text(message.snippet).font(ODFont.sans(13)).foregroundStyle(Theme.fg2).lineLimit(3).alignsByWritingDirection()
             if !message.files.isEmpty {
                 Toggle(isOn: $include) {
                     Text("Include the original attachments (\(message.files.count))").font(ODFont.sans(13.5)).foregroundStyle(Theme.fg)

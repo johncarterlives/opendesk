@@ -41,6 +41,7 @@ func TestPlurals(t *testing.T) {
 		{"pl", 1, "one", "1 artykuł"}, {"pl", 3, "few", "3 artykuły"}, {"pl", 5, "many", "5 artykułów"}, {"pl", 12, "many", ""}, {"pl", 22, "few", ""},
 		{"cs", 1, "one", "1 článek"}, {"cs", 3, "few", "3 články"}, {"cs", 5, "other", "5 článků"}, {"cs", 0, "other", ""}, {"cs", 22, "other", ""},
 		{"ar", 0, "zero", ""}, {"ar", 2, "two", ""}, {"ar", 5, "few", ""}, {"ar", 11, "many", ""}, {"ar", 100, "other", ""},
+		{"he", 1, "one", "מאמר אחד"}, {"he", 2, "two", "שני מאמרים"}, {"he", 0, "other", "0 מאמרים"}, {"he", 20, "other", "20 מאמרים"},
 		{"ja", 1, "other", ""}, {"zh-CN", 5, "other", ""},
 	}
 	for _, c := range cases {

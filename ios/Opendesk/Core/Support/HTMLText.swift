@@ -98,6 +98,20 @@ enum HTMLText {
         html.range(of: #"(?i)<table[\s>]|\sbgcolor=|background(-color|-image)?\s*:"#, options: .regularExpression) != nil
     }
 
+    /// What people write, in a `<body dir="auto">` (as the web's `.prose-od`): each block reads in the
+    /// direction of its own text, unless its writer chose one, and a list as a whole (`directedLists`).
+    /// Code always reads left to right.
+    static let directionCSS = """
+    :is(p, div, h1, h2, h3, h4, h5, h6):not([dir], body [dir] *, li *) { unicode-bidi: plaintext; }
+    pre, code { direction: ltr; } code { unicode-bidi: isolate; }
+    """
+
+    /// Lists that read one way, as their first item does, so their markers stay on one side.
+    static func directedLists(_ html: String) -> String {
+        guard html.range(of: #"(?i)\sdir\s*="#, options: .regularExpression) == nil else { return html }
+        return html.replacingOccurrences(of: #"(?i)<(ul|ol)(?=[\s>])"#, with: "<$1 dir=\"auto\"", options: .regularExpression)
+    }
+
     /// A self-contained document for a message, for a web view with JavaScript off.
     /// Images load over https only (and data: URIs), with no referrer, as on the web.
     static func document(body: String, dark: Bool, textColor: String, linkColor: String, quoteColor: String, fontSize: Int = 15) -> String {
@@ -116,10 +130,11 @@ enum HTMLText {
         img { max-width: 100% !important; height: auto !important; }
         table { max-width: 100% !important; }
         pre, code { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 0.92em; }
-        blockquote { margin: 0.5em 0; padding-left: 0.8em; border-left: 2px solid \(quoteColor); color: \(quoteColor); }
+        blockquote { margin: 0.5em 0; padding-inline-start: 0.8em; border-inline-start: 2px solid \(quoteColor); color: \(quoteColor); }
         p { margin: 0 0 0.75em; } p:last-child { margin-bottom: 0; }
+        \(directionCSS)
         \(dark ? "body * { background-color: transparent !important; color: inherit !important; border-color: \(quoteColor) !important; } a { color: \(linkColor) !important; }" : "")
-        </style></head><body>\(body)</body></html>
+        </style></head><body dir="auto">\(directedLists(body))</body></html>
         """
     }
 

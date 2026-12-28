@@ -162,7 +162,6 @@ export function countsAfter(
   if (counts.categories) out.categories = Object.fromEntries(Object.entries(counts.categories).map(([id, m]) => [id, { ...m }]));
   if (counts.ai_review) out.ai_review = { ...counts.ai_review };
   if (counts.spam) out.spam = { ...counts.spam };
-  // A zero is kept: an account missing from the counts falls back to its own (older) number.
   const bump = (rec: Record<string, number>, key: string, d: number) => {
     rec[key] = Math.max(0, (rec[key] ?? 0) + d);
   };

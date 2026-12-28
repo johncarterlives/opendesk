@@ -18,9 +18,9 @@ import i18n, { type BackendModule, type ReadCallback } from "i18next";
 import { initReactI18next } from "react-i18next";
 import { en, NAMESPACES, type Namespace } from "./resources";
 
-export const SUPPORTED = ["en", "es", "fr", "de", "pt", "it", "nl", "pl", "cs", "ja", "zh-CN", "ko", "tr", "az", "ar"] as const;
+export const SUPPORTED = ["en", "es", "fr", "de", "pt", "it", "nl", "pl", "cs", "ja", "zh-CN", "ko", "tr", "az", "ar", "he"] as const;
 export type Locale = (typeof SUPPORTED)[number];
-export const RTL: ReadonlySet<string> = new Set(["ar"]);
+export const RTL: ReadonlySet<string> = new Set(["ar", "he"]);
 
 /** Native names, for language pickers. */
 export const LOCALE_NAMES: Record<Locale, string> = {
@@ -39,6 +39,7 @@ export const LOCALE_NAMES: Record<Locale, string> = {
   tr: "Türkçe",
   az: "Azərbaycan dili",
   ar: "العربية",
+  he: "עברית",
 };
 
 /** Map any BCP 47 tag onto a supported locale, or null. */

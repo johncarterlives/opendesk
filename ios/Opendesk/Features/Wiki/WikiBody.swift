@@ -159,8 +159,8 @@ enum WikiBody {
         span.mention, span[data-type="mention"] { color: \(blue); background: \(blue)1A; border-radius: 5px; padding: 0 0.25em; font-weight: 500; }
         time[data-type="date"] { color: \(fg); background: \(hover); border-radius: 5px; padding: 0 0.3em; }
         mark { background: \(yellow)33; color: inherit; border-radius: 3px; padding: 0 0.1em; }
-        ul[data-type="taskList"] { list-style: none; padding-left: 0.1em; }
-        li[data-type="taskItem"] { display: flex; gap: 0.5em; align-items: baseline; padding-left: 0; }
+        ul[data-type="taskList"] { list-style: none; padding-inline-start: 0.1em; }
+        li[data-type="taskItem"] { display: flex; gap: 0.5em; align-items: baseline; padding-inline-start: 0; }
         li[data-type="taskItem"]::before { content: "☐"; color: \(fg3); flex: none; }
         li[data-type="taskItem"][data-checked="true"]::before { content: "☑"; color: \(green); }
         li[data-type="taskItem"] > * { flex: 1; margin: 0; }
@@ -168,9 +168,9 @@ enum WikiBody {
         details { margin: 0.7em 0; }
         summary { color: \(fg); font-weight: 500; }
         summary > * { display: inline; margin: 0; }
-        div[data-type="detailsContent"] { padding: 0.35em 0 0 1.15em; }
-        div[data-type="callout"] { position: relative; margin: 1em 0; padding: 0.75em 1em 0.75em 2.6em; background: \(hover); border: 1px solid \(line); border-radius: 10px; color: \(fg); }
-        div[data-type="callout"]::before { content: attr(data-icon); position: absolute; left: 0.85em; top: 0.72em; }
+        div[data-type="detailsContent"] { padding: 0.35em 0 0; padding-inline-start: 1.15em; }
+        div[data-type="callout"] { position: relative; margin: 1em 0; padding: 0.75em 1em; padding-inline-start: 2.6em; background: \(hover); border: 1px solid \(line); border-radius: 10px; color: \(fg); }
+        div[data-type="callout"]::before { content: attr(data-icon); position: absolute; inset-inline-start: 0.85em; top: 0.72em; }
         div[data-type="callout"] > :last-child { margin-bottom: 0; }
         div[data-type="columns"] { margin: 0.6em 0; }
         div[data-type="column"] { margin: 0 0 0.6em; }

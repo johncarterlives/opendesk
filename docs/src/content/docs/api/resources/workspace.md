@@ -10,7 +10,7 @@ description: The workspace, its members, invitations, teams, audit logs and noti
 | `DELETE` | `/v1/workspace` | Owner with two-factor: delete it and all its data |
 | `POST` | `/v1/workspace/transfer` | Owner with two-factor: transfer ownership |
 | `POST` | `/v1/workspace/widget-secret/rotate` | Admin: new widget secret, shown once |
-| `GET` | `/v1/members` | List members |
+| `GET`, `POST` | `/v1/members` | List members, or add one [without an invitation](#add-a-member-without-an-invitation) |
 | `PATCH`, `DELETE` | `/v1/members/{user_id}` | Change a role, or remove a member |
 | `PATCH` | `/v1/members/{user_id}/profile` | Change a profile: title, phone, pronouns and personal signature ([details](/api/resources/templates/#member-profiles)) |
 | `GET`, `POST` | `/v1/invitations` | List or send invitations |
@@ -101,7 +101,70 @@ curl https://api.opendesk.sh/v1/invitations \
   -d '{ "email": "sam@example.com", "role": "agent" }'
 ```
 
-Invitations can grant `admin`, `agent` or `viewer`.
+Invitations can grant `admin`, `agent` or `viewer`. Only the owner can invite an admin.
+
+A signed-in admin can include `setup` to copy selected settings from an active teammate. Use the teammate's user ID and the non-private teams you reviewed. This example gives Sam one team membership and a copy of the sidebar layout and shared favorites.
+
+```json
+{
+  "email": "sam@example.com",
+  "role": "agent",
+  "setup": {
+    "from_user_id": "11111111-1111-4111-8111-111111111111",
+    "teams": [{ "id": "22222222-2222-4222-8222-222222222222", "role": "member" }],
+    "sidebar": true
+  }
+}
+```
+
+Use `observer` for viewers and for teams that the source teammate observes. To copy an assignment limit for an agent or admin, include the teammate's current `max_open_tickets` in `setup`. The workspace role is always chosen separately. [See what transfers](/guides/teams-and-roles/#set-up-like-a-teammate).
+
+## Manage members from another system
+
+An HR system or an identity tool can manage your team with an [API key](/api/authentication/#scopes) that has the `members:write` scope. The key can:
+
+- list members and invitations,
+- [add agents and viewers directly](#add-a-member-without-an-invitation), where the instance allows it,
+- invite agents and viewers, resend an invitation and revoke one,
+- change a member's role between `agent` and `viewer`,
+- remove an agent or a viewer.
+
+It can never add, invite, change or remove an owner or an admin: those requests return `403`. The **Read only** and **Full** presets leave this scope out, so check **Members: Manage** when you create the key. Team membership is part of a team, so changing it needs `settings:write`.
+
+Find the member by email in the list, then change or remove them by `user.id`:
+
+```sh
+curl https://api.opendesk.sh/v1/members \
+  -H "Authorization: Bearer $API_KEY"
+
+curl -X PATCH https://api.opendesk.sh/v1/members/$USER_ID \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "role": "viewer" }'
+
+curl -X DELETE https://api.opendesk.sh/v1/members/$USER_ID \
+  -H "Authorization: Bearer $API_KEY"
+```
+
+Removing a member ends their access to the workspace at once, closes their live connections and disconnects the AI clients they connected to it. Their opendesk account stays, because it can belong to other workspaces. Revoke their pending invitation too if they have not accepted it yet. Every change is in the audit log with the key that made it.
+
+### Add a member without an invitation
+
+```sh
+curl https://api.example.com/v1/members \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "email": "dana@example.com", "name": "Dana Levi", "role": "agent" }'
+```
+
+The answer is `201` with the member, who can be assigned tickets right away. No email is sent.
+
+- If the address has no opendesk account, one is created without a password. The person signs in with your [OIDC provider](/self-hosting/oauth-apps/#github-and-oidc-sign-in), or sets a password from **Forgot password** on the sign-in page. The provider must report the same email address as verified.
+- If the address already has an account on the instance, that account joins and keeps its own name. If the account never confirmed its address, the answer is `409` with code `email_unverified`: send an invitation instead.
+- If the person had a pending invitation, it is settled: they get the mail accounts shared with it and the teammate setup it carried.
+- If they are already a member, the answer is `409` with code `already_member`.
+
+This is for self-hosted instances, where it is on by default (`MEMBER_DIRECT_ADD`). On opendesk Cloud the answer is `403` with code `direct_add_disabled`: send an invitation instead.
 
 ## Delete the workspace
 

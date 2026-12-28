@@ -13,9 +13,14 @@ type FolderMap = Record<string, MailFolder[] | undefined>;
 
 const sum = (xs: (number | undefined)[]): number | undefined => (xs.some((x) => x === undefined) ? undefined : xs.reduce<number>((a, x) => a + (x ?? 0), 0));
 
+/** Live counts omit accounts with zero unread. Use the account snapshot only until they arrive. */
+export function accountUnread(a: MailAccount, counts: MailCounts | undefined): number {
+  return counts ? (counts.accounts[a.id] ?? 0) : a.unread;
+}
+
 /** One account's inbox: its unread conversations and every conversation in it. */
 export function accountNumbers(a: MailAccount, folders: MailFolder[] | undefined, counts: MailCounts | undefined): RowNumbers {
-  return { unread: counts?.accounts[a.id] ?? a.unread, total: folderWithRole(folders, "inbox")?.total };
+  return { unread: accountUnread(a, counts), total: folderWithRole(folders, "inbox")?.total };
 }
 
 /** One address of an account (its own or an alias): the unread conversations in the inbox with it on a message. */
@@ -40,9 +45,9 @@ export function folderNumbers(f: MailFolder, counts: MailCounts | undefined): Ro
 
 /**
  * Shared with me, Needs action, Snoozed and Ready for review: one count for conversations still in
- * an inbox. Assigned to me: its open work. Mentions: one count for every conversation it lists.
+ * an inbox. Assigned to me: its open work. Mentions and Drafts count every conversation each lists.
  */
-export function listBoxNumbers(box: "shared" | "assigned" | "mentions" | "needs_action" | "snoozed" | "ai_review", counts: MailCounts | undefined): RowNumbers {
+export function listBoxNumbers(box: "shared" | "assigned" | "mentions" | "drafts" | "needs_action" | "snoozed" | "ai_review", counts: MailCounts | undefined): RowNumbers {
   const n = counts?.boxes[box];
   return { unread: n, total: n };
 }
@@ -79,7 +84,7 @@ export function boxTabNumbers(box: TabBox, scope: MailAccount[], folders: Folder
   const roleFolders = role ? scope.map((a) => folderWithRole(folders[a.id], role)) : [];
   const total = role && scope.length ? sum(roleFolders.map((f) => f?.total)) : undefined;
   let unread: number | undefined;
-  if (box === "inbox") unread = spansAll ? counts?.boxes.inbox : sum(scope.map((a) => counts?.accounts[a.id] ?? a.unread));
+  if (box === "inbox") unread = spansAll ? counts?.boxes.inbox : sum(scope.map((a) => accountUnread(a, counts)));
   else if (box === "unread") return spansAll ? { unread: counts?.boxes.unread, total: counts?.boxes.unread } : {};
   else if (box === "drafts" && spansAll) unread = counts?.boxes.drafts;
   else if (role && scope.length) unread = sum(roleFolders.map((f) => (f ? folderUnread(f, counts) : undefined)));

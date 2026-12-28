@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { SettingsPage, Section, ListRow } from "@/components/layout";
 import { ListSkeleton, RolePill, roleTone, StatePill, SummaryStrip } from "@/components/settings2/bits";
 import { MemberProfileFields, profileChanges, profileDirty, profileOf, useSaveProfile } from "@/components/settings2/MemberProfileFields";
+import { InvitationSetupField, reviewedSetup, type SetupChoice } from "@/components/settings2/InvitationSetup";
 import { MemberTeams } from "@/components/settings2/memberTeams";
 import { MemberFilterBar, useMemberFilters } from "@/components/settings2/MemberFilterBar";
 import { useTeams } from "@/components/settings2/teams";
@@ -545,6 +546,9 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const role = useRole();
   const options = grantable(role);
+  const { data: members = [] } = useQuery(q.members());
+  const { data: teams } = useQuery(q.teams());
+  const [choice, setChoice] = useState<SetupChoice>();
   const [emails, setEmails] = useState<string[]>([]);
   const [text, setText] = useState("");
   const [inviteRole, setInviteRole] = useState<Exclude<Role, "owner">>("agent");
@@ -565,11 +569,12 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
     if (!pending.length) return setError("Add at least one email address.");
     setBusy(true);
     setError(null);
+    const setup = reviewedSetup(choice, members, teams ?? [], inviteRole);
     const failed: string[] = [];
     let lastError: unknown = null;
     for (const email of pending) {
       try {
-        await api.invitations.create({ email, role: inviteRole });
+        await api.invitations.create({ email, role: inviteRole, setup });
       } catch (e) {
         failed.push(email);
         lastError = e;
@@ -683,6 +688,9 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         </div>
+        {teams && members.length > 0 && (
+          <InvitationSetupField members={members} teams={teams} role={inviteRole} value={choice} onChange={setChoice} />
+        )}
       </div>
     </Dialog>
   );

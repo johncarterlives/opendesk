@@ -142,6 +142,29 @@ defmodule Realtime.Fanout do
   `brand_id`, for the channels to filter on and strip.
   """
   @spec live(String.t(), map()) :: {:ok, [{String.t(), String.t(), map()}]} | {:error, atom()}
+  def live(wid, %{
+        "type" => "collab.typing",
+        "workspace_id" => event_wid,
+        "users" => users,
+        "data" => %{"thread_id" => tid, "active" => active} = data
+      })
+      when is_list(users) and is_boolean(active) do
+    with :ok <- same_workspace(event_wid, wid),
+         true <- Ids.uuid?(tid) and Enum.all?(users, &Ids.uuid?/1),
+         {:ok, user} <- typing_user(data) do
+      payload = %{
+        "workspace_id" => wid,
+        "thread_id" => Ids.normalize(tid),
+        "user" => user,
+        "active" => active
+      }
+
+      {:ok, Enum.map(users, &{"user:" <> Ids.normalize(&1), "collab_typing", payload})}
+    else
+      _ -> {:error, :invalid_live}
+    end
+  end
+
   def live(
         wid,
         %{

@@ -39,6 +39,7 @@ import { useDocumentTitle } from "@/app/RootLayout";
 import { conversationMaxWidth, useConversationWidth } from "@/lib/conversationWidth";
 import { TeamDot, useTeamsCtx } from "@/components/tickets/teams";
 import { ViewIcon, viewName } from "@/components/tickets/ViewIcon";
+import { TeamMailNav } from "./TeamMailNav";
 import { TeamTabs } from "./TeamTabs";
 import { InboxSwitcher } from "@/components/tickets/inboxes/InboxSwitcher";
 import { useHref } from "@/lib/links";
@@ -526,11 +527,14 @@ export default function InboxPage() {
           }
           below={
             teamId ? (
-              <TeamTabs
-                tab={tab}
-                counts={teamCounts}
-                onTab={(next) => go(params.ticketId, { ...search, tab: next === "unassigned" ? undefined : next }, true)}
-              />
+              <>
+                <TeamMailNav teamId={teamId} mine={teamsCtx.myTeams} />
+                <TeamTabs
+                  tab={tab}
+                  counts={teamCounts}
+                  onTab={(next) => go(params.ticketId, { ...search, tab: next === "unassigned" ? undefined : next }, true)}
+                />
+              </>
             ) : folder ? (
               <InboxSwitcher mailbox={search.mailbox} onPick={(mailbox) => setSearch({ ...search, mailbox })} />
             ) : undefined

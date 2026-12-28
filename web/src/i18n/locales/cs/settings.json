@@ -201,6 +201,12 @@
       "actions": "Akce pro pozvánku na adresu {{email}}"
     },
     "inviteDialog": {
+      "setup": "Nastavit podle kolegy",
+      "defaultSetup": "Použít výchozí nastavení pracovního prostoru",
+      "findTeammate": "Najít kolegu",
+      "sidebar": "Postranní panel a sdílené oblíbené položky",
+      "limit": "Limit přidělených tiketů {{limit}}",
+      "setupHint": "Vybrané týmy zahrnují sdílenou poštu a zobrazení. Soukromé týmy, osobní pošta, podpisy a oprávnění zůstávají původnímu kolegovi.",
       "description": "Pozvaní dostanou e-mail s odkazem pro připojení. Odkaz můžete také zkopírovat z nevyřízených pozvánek. Platnost odkazů vyprší za 7 dní.",
       "send": "Odeslat pozvánky",
       "emails": "E-mailové adresy",
