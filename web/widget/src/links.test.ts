@@ -15,6 +15,12 @@ function links(html: string): { href: string; text: string; target: string | nul
 
 const run = (html: string) => shortLinks(safeHtml(html));
 
+describe("safeHtml", () => {
+  it("gives a list one direction, so its markers stay beside its text", () => {
+    expect(safeHtml("<p>שלום</p><ol><li>ראשון</li><li>SAML</li></ol>")).toBe('<p>שלום</p><ol dir="auto"><li>ראשון</li><li>SAML</li></ol>');
+  });
+});
+
 describe("trimUrl", () => {
   it("leaves the sentence's punctuation out", () => {
     expect(trimUrl("https://example.com/help.")).toBe("https://example.com/help");

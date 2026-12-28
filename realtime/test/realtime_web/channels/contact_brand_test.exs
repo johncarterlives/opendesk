@@ -17,7 +17,7 @@ defmodule RealtimeWeb.ContactBrandTest do
   defp envelope(wid, topics) do
     %{
       "id" => Tokens.uuid(),
-      "seq" => System.unique_integer([:positive]),
+      "seq" => System.unique_integer([:positive, :monotonic]),
       "workspace_id" => wid,
       "type" => "message.created",
       "visibility" => "public",

@@ -198,6 +198,12 @@
       "actions": "Acciones de la invitación a {{email}}"
     },
     "inviteDialog": {
+      "setup": "Usar la configuración de un compañero",
+      "defaultSetup": "Usar los valores predeterminados del espacio",
+      "findTeammate": "Buscar un compañero",
+      "sidebar": "Barra lateral y favoritos compartidos",
+      "limit": "Límite de {{limit}} tickets asignados",
+      "setupHint": "Los equipos seleccionados incluyen su correo y sus vistas compartidas. Los equipos privados, el correo personal, las firmas y los permisos se mantienen en la cuenta original.",
       "description": "Les llega un correo con un enlace para unirse. También puedes copiar el enlace desde las invitaciones pendientes. Los enlaces vencen a los 7 días.",
       "send": "Enviar invitaciones",
       "emails": "Direcciones de correo",

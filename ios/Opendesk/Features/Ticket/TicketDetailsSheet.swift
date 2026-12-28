@@ -62,6 +62,7 @@ struct TicketDetailsSheet: View {
                 .font(ODFont.sans(19, weight: .semibold))
                 .headingTracking(19)
                 .foregroundStyle(Theme.fg)
+                .alignsByWritingDirection()
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 2)

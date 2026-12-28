@@ -195,6 +195,12 @@
       "actions": "Aktionen für die Einladung an {{email}}"
     },
     "inviteDialog": {
+      "setup": "Einrichtung von einem Teammitglied übernehmen",
+      "defaultSetup": "Workspace-Standard verwenden",
+      "findTeammate": "Teammitglied suchen",
+      "sidebar": "Seitenleiste und geteilte Favoriten",
+      "limit": "Zuweisungslimit von {{limit}} Tickets",
+      "setupHint": "Ausgewählte Teams umfassen ihre geteilten E-Mails und Ansichten. Private Teams, persönliche E-Mails, Signaturen und Berechtigungen bleiben beim ursprünglichen Teammitglied.",
       "description": "Sie bekommen eine E-Mail mit einem Link zum Beitreten. Du kannst den Link auch aus den offenen Einladungen kopieren. Links laufen nach 7 Tagen ab.",
       "send": "Einladungen senden",
       "emails": "E-Mail-Adressen",

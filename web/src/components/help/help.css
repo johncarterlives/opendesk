@@ -15,25 +15,29 @@
   font-family: "Geist Variable", "SF Arabic", "Geeza Pro", "Segoe UI", "Noto Sans Arabic", Tahoma, system-ui, sans-serif;
 }
 
-/* Negative tracking breaks Arabic joining and crowds CJK. */
-:root:is(:lang(ar), :lang(ja), :lang(zh-CN), :lang(ko)) [data-public-page] * {
+:root:lang(he) body {
+  font-family: "Geist Variable", "SF Hebrew", "Arial Hebrew", "Segoe UI", "Noto Sans Hebrew", Arial, system-ui, sans-serif;
+}
+
+/* Negative tracking breaks Arabic joining and crowds Hebrew and CJK. */
+:root:is(:lang(ar), :lang(he), :lang(ja), :lang(zh-CN), :lang(ko)) [data-public-page] * {
   letter-spacing: 0 !important;
 }
-/* Arabic and CJK read better a touch looser. */
-:root:is(:lang(ar), :lang(ja), :lang(zh-CN), :lang(ko)) [data-public-page] {
+/* Arabic, Hebrew and CJK read better a touch looser. */
+:root:is(:lang(ar), :lang(he), :lang(ja), :lang(zh-CN), :lang(ko)) [data-public-page] {
   line-height: 1.6;
 }
 :root:lang(ar) [data-public-page] h1 {
   line-height: 1.35;
 }
 
-/* The monospace eyebrow style has no CJK or Arabic glyphs; fixed-width
+/* The monospace eyebrow style has no CJK, Arabic or Hebrew glyphs; fixed-width
    fallbacks space Arabic letters apart and look loose in CJK. */
-:root:is(:lang(ar), :lang(ja), :lang(zh-CN), :lang(ko)) [data-public-page] :is(.label-caps, .mono) {
+:root:is(:lang(ar), :lang(he), :lang(ja), :lang(zh-CN), :lang(ko)) [data-public-page] :is(.label-caps, .mono) {
   font-family: inherit;
   text-transform: none;
 }
-:root:is(:lang(ar), :lang(ja), :lang(zh-CN), :lang(ko)) [data-public-page] .label-caps {
+:root:is(:lang(ar), :lang(he), :lang(ja), :lang(zh-CN), :lang(ko)) [data-public-page] .label-caps {
   font-size: 12px;
   font-weight: 500;
 }

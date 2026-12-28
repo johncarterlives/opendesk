@@ -156,6 +156,13 @@ export type MemberProfile = {
   /** The personal signature; takes template variables. */
   signature_html: string;
 };
+export type InvitationSetup = {
+  from_user_id: string;
+  teams: { id: string; role: "member" | "observer" }[];
+  sidebar: boolean;
+  max_open_tickets?: number;
+};
+
 export type Invitation = {
   id: string;
   email: string;
@@ -3707,9 +3714,12 @@ export type MailThread = {
   category?: string | null;
   /** The AI draft waiting for a person (Ready for review); null otherwise. */
   ai_draft?: MailThreadAIDraft | null;
+  draft?: { draft_id: string; drafted_by: string; saved_at: string } | null;
+  last_sent_id?: string | null;
 };
 
 export type MailThreadAIDraft = {
+  draft_version?: string;
   /** The id the /v1/collab/drafts routes take. */
   draft_id: string;
   /** The AI client's name ("AI draft by <name>"). */
@@ -3760,6 +3770,8 @@ export type MailMessage = {
   sent_by: UserRef | null;
   /** Drafts: the id the /v1/collab/drafts routes take. */
   draft_id?: string | null;
+  draft_version?: string;
+  draft_saved_at?: string;
   /** Drafts an AI key saved and no person has saved since: the key's name, shown "AI draft by" (contracts/collab.md "AI drafts"). */
   drafted_by_ai?: string | null;
   /** The AI draft it is, or was sent from, even once a person took it over (contracts/collab.md "AI draft outcomes"). */
@@ -3830,9 +3842,10 @@ export type MailComment = {
   updated_at: string;
   /** An AI note: the key's name when it added it (contracts/collab.md "AI notes"). */
   ai_note_by?: string | null;
+  automation_by?: string | null;
 };
 
-export type MailCommentQuote = { author: UserRef | null; excerpt: string; ai_note_by?: string | null };
+export type MailCommentQuote = { author: UserRef | null; excerpt: string; ai_note_by?: string | null; automation_by?: string | null };
 
 /** An AI key that skipped a conversation since its last message (contracts/collab.md "AI notes"). */
 export type MailAISkip = { client: string; reason: string; at: string };

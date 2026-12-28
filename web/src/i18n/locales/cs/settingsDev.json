@@ -165,10 +165,11 @@
       "save": "Uložit",
       "error": "Bota klíče se nepodařilo změnit"
     },
+    "notes": "Přidat poznámky",
     "organize": {
       "label": "Třídit poštu",
       "accounts": "Poštovní účty",
-      "hint": "Vyberte účty, ve kterých může tento klíč archivovat konverzace a přesouvat je do stávajících složek.",
+      "hint": "Vyberte účty, kde může klíč přidávat poznámky nebo třídit poštu. Samotné přidávání poznámek neumožňuje číst ani odesílat poštu.",
       "required": "Vyberte alespoň jeden poštovní účet.",
       "noAccounts": "Nejsou k dispozici žádné poštovní účty.",
       "loadError": "Poštovní účty se nepodařilo načíst.",
@@ -190,6 +191,7 @@
         "changelog": "Přehled změn",
         "wiki": "Wiki",
         "settings": "Nastavení",
+        "members": "Členové",
         "realtime": "Události v reálném čase",
         "collab": "Collab"
       },
@@ -201,12 +203,14 @@
         "subscribe": "živé události (odběr)",
         "draft": "připravuje koncepty odpovědí vaším jménem",
         "organize": "třídí poštu",
+        "notes": "přidává interní poznámky",
         "draftOrganize": "připravuje koncepty a třídí poštu"
       },
       "word": {
         "subscribe": "odběr",
         "draft": "připravuje koncepty vaším jménem",
         "organize": "třídění",
+        "notes": "poznámky",
         "draftOrganize": "koncepty a třídění"
       },
       "full": "Plný přístup",

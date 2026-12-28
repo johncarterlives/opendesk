@@ -219,7 +219,7 @@ function PrintedMessage({ m, body, thread }: { m: Message; body: SanitizedBody; 
       {body.designed ? (
         <EmailFrame html={body.html} title={t("message.emailContent")} themed={body.note} print />
       ) : (
-        <div className="prose-od ph-no-capture text-[13px]" data-ph-mask dangerouslySetInnerHTML={{ __html: body.html }} />
+        <div dir="auto" className="prose-od ph-no-capture text-[13px]" data-ph-mask dangerouslySetInnerHTML={{ __html: body.html }} />
       )}
       {body.held > 0 && (
         <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-fg-3">

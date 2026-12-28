@@ -173,11 +173,9 @@ struct TicketLiveReplyCard: View {
                 Spacer()
             }
             if !live.displayText.isEmpty {
-                Text((try? AttributedString(markdown: live.displayText, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(live.displayText))
+                DirectionalText((try? AttributedString(markdown: live.displayText, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(live.displayText), lineSpacing: 3)
                     .font(ODFont.body)
                     .foregroundStyle(Theme.fg)
-                    .lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
             } else {
                 TypingDots(color: Tone.violet.solid)
@@ -232,6 +230,7 @@ struct TicketCSATCard: View {
                     Text("\u{201C}\(comment)\u{201D}")
                         .font(ODFont.sans(14))
                         .foregroundStyle(Theme.fg2)
+                        .alignsByWritingDirection()
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

@@ -10,6 +10,7 @@ describe("widget locale", () => {
     expect(matchLocale("zh-Hans-CN")).toBe("zh-CN");
     expect(matchLocale("zh-TW")).toBeNull();
     expect(matchLocale("ar-EG")).toBe("ar");
+    expect(matchLocale("he-IL")).toBe("he");
     expect(matchLocale("sv")).toBeNull();
     expect(matchLocale("")).toBeNull();
   });

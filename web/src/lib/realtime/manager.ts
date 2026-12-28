@@ -16,7 +16,7 @@ import { setLiveCheck } from "../session";
 import { applyEnvelope } from "./apply";
 import { syncDiff, syncState, type PresenceDiff, type PresenceState, type WikiPresenceStatus } from "./presence";
 import { SeqSync } from "./seq";
-import { applyLive, clearLive, clearPresence, noteCustomerTyping, noteTyping, setPresence, useRealtime, wikiPresenceKey } from "./store";
+import { applyLive, clearLive, clearPresence, mailTypingKey, noteCustomerTyping, noteTyping, setPresence, useRealtime, wikiPresenceKey } from "./store";
 import { createSocket, type RtChannel, type RtSocket } from "./transport";
 import { applyVisitorPresence } from "../visitorPresence";
 
@@ -206,6 +206,11 @@ export class RealtimeManager {
     this.tokenTimer = setInterval(() => void this.fetchToken().catch(() => {}), TOKEN_REFRESH_MS);
 
     const user = socket.channel(`user:${this.opts.userId}`);
+    user.on("collab_typing", (p) => {
+      const msg = p as { workspace_id: string; thread_id: string; user: { id: string; name: string }; active: boolean };
+      if (!this.followed.has(msg.workspace_id) || msg.user.id === this.opts.userId) return;
+      noteTyping(mailTypingKey(msg.thread_id), { user_id: msg.user.id, name: msg.user.name }, msg.active);
+    });
     user.on("event", (p) => {
       const env = p as Envelope;
       // Only the workspaces this socket follows: in Separate, the focus alone.

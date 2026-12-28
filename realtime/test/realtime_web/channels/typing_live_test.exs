@@ -29,6 +29,32 @@ defmodule RealtimeWeb.TypingLiveTest do
     }
   end
 
+  test "mail typing reaches only the specified people, without the audience or any mail", %{
+    wid: wid,
+    tid: tid,
+    agent: agent
+  } do
+    recipient = Tokens.uuid()
+    user = %{"id" => agent, "name" => "Harry"}
+
+    event = %{
+      "type" => "collab.typing",
+      "workspace_id" => wid,
+      "users" => [recipient],
+      "data" => %{"thread_id" => tid, "user" => user, "active" => true, "text" => "not sent"}
+    }
+
+    assert Fanout.live(wid, event) ==
+             {:ok,
+              [
+                {"user:#{recipient}", "collab_typing",
+                 %{"workspace_id" => wid, "thread_id" => tid, "user" => user, "active" => true}}
+              ]}
+
+    assert {:error, _} = Fanout.live(Tokens.uuid(), event)
+    assert {:error, _} = Fanout.live(wid, %{event | "users" => ["bad"]})
+  end
+
   # Joins in its own process (its own transport) and forwards what the socket is pushed.
   defp join_as(claims, channel, topic, params) do
     parent = self()

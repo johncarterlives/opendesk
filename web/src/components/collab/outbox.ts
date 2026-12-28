@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { errorMessage, getActiveAccount, getWorkspaceId, inWorkspace } from "@/lib/api/client";
+import { errorMessage, getActiveAccount, getWorkspaceId, inWorkspace, isApiError } from "@/lib/api/client";
 import { api } from "@/lib/api/endpoints";
 import { sendQuery } from "@/lib/collab/sendQuery";
 import type { MailMessage, MailThreadDetail, WorkspaceSettings } from "@/lib/api/types";
@@ -31,6 +31,8 @@ const currentOrigin = (): Origin => ({ account: getActiveAccount(), workspace: g
 export type HeldSend = {
   /** The saved draft it sends as saved (its id at /v1/collab/drafts). */
   draftId: string;
+  draftVersion?: string;
+  replyAfter?: string;
   /** The address it goes out from, for the "Sent" toast. */
   from: string;
   /** Applied only when the held send is released, never when the draft is saved. */
@@ -70,13 +72,18 @@ function shown(m: MailMessage, draftId: string | null, h: Pick<HeldSend, "snooze
     qc.setQueryData<MailThreadDetail>(qk.mailThread(m.thread_id), (old) => {
       if (!old) return old;
       const messages = old.messages.filter((x) => !draftId || (x.id !== draftId && x.draft_id !== draftId));
-      return messages.some((x) => x.id === m.id) ? { ...old, messages } : { ...old, messages: [...messages, m], thread: { ...old.thread, message_count: messages.length + 1, last_message_at: m.sent_at } };
+      return messages.some((x) => x.id === m.id) ? { ...old, messages } : { ...old, messages: [...messages, m], thread: { ...old.thread, last_sent_id: m.id, message_count: messages.length + 1, last_message_at: m.sent_at } };
     });
     void qc.invalidateQueries({ queryKey: qk.mailThreadLists });
     void qc.invalidateQueries({ queryKey: qk.mailCounts });
     if (h.snoozeUntil || h.followUpHours) void qc.invalidateQueries({ queryKey: qk.mailThread(m.thread_id) });
     if (h.followUpHours) void qc.invalidateQueries({ queryKey: qk.mailFollowUps });
   });
+}
+
+/** The draft was changed or removed elsewhere (contracts/collab.md `draft_version`): it is not sent. */
+function stale(e: unknown): boolean {
+  return isApiError(e, "draft_changed") || isApiError(e, "not_found");
 }
 
 /** A send that failed stays on screen until it is dealt with: Retry, or open it to fix it. */
@@ -91,7 +98,7 @@ async function deliver(h: HeldSend, origin: Origin, opts: { keepalive?: boolean 
   const unmark = markSending(h.draftId);
   try {
     // No body: the draft is sent as saved, so a send that outlives the page stays small.
-    const query = sendQuery(h.snoozeUntil, h.followUpHours);
+    const query = sendQuery(h.snoozeUntil, h.followUpHours, h.draftVersion, h.replyAfter);
     const m = await api.collab.drafts.send(h.draftId, undefined, {
       keepalive: !!opts.keepalive, as: origin.account ?? undefined, workspace: origin.workspace ?? undefined,
       ...(query && { query }),
@@ -132,6 +139,8 @@ export type QueuedSend = {
   from: string;
   snoozeUntil?: string;
   followUpHours?: number;
+  /** The conversation's `last_sent_id` when writing began, or `none` (contracts/collab.md `reply_after`). */
+  replyAfter?: string;
   /** The stored draft it already is, if any: its conversation hides it while it is saved. */
   draftId?: string | null;
   /** Saves what was written as the draft (unless it already is) and resolves to it. */
@@ -203,7 +212,7 @@ export function queueSend(q: QueuedSend, seconds: number): void {
           toast.info(t("composer.unsent"));
           return;
         }
-        holdSend({ draftId: saved.id, from: q.from, snoozeUntil: q.snoozeUntil, followUpHours: q.followUpHours, reopen: () => q.reopen(saved) }, seconds, { origin, toastId: id });
+        holdSend({ draftId: saved.id, draftVersion: saved.draft_version, replyAfter: q.replyAfter, from: q.from, snoozeUntil: q.snoozeUntil, followUpHours: q.followUpHours, reopen: () => q.reopen(saved) }, seconds, { origin, toastId: id });
       },
       (e) => {
         done();
@@ -212,8 +221,9 @@ export function queueSend(q: QueuedSend, seconds: number): void {
           q.reopen(null);
           return;
         }
-        // Not saved: plain Send goes straight away, as without a window; Send and snooze never skips the window.
-        if (!q.snoozeUntil) return sendStraight(q, origin, id);
+        // Not saved: plain Send goes straight away, as without a window; Send and snooze never skips
+        // the window, and a draft changed or removed elsewhere never goes at all.
+        if (!q.snoozeUntil && !stale(e)) return sendStraight(q, origin, id);
         failed(e, () => {
           toast.dismiss(id);
           queueSend(q, seconds);

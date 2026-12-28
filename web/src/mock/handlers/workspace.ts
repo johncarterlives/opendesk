@@ -251,9 +251,9 @@ export function registerWorkspace() {
   });
 
   function keyMailAccounts(ctx: Ctx, key: ApiKey, scopes: string[]): string[] | undefined {
-    if (!scopes.includes("collab:organize")) return undefined;
+    if (!scopes.includes("collab:organize") && !scopes.includes("collab:notes")) return undefined;
     const accounts = strArr(ctx.body.mail_account_ids) ?? key.mail_account_ids;
-    if (!accounts?.length) throw invalid("Choose at least one mail account to organize.");
+    if (!accounts?.length) throw invalid("Choose at least one mail account.");
     if (key.created_by?.id !== db.meId && accounts.some((id) => !key.mail_account_ids?.includes(id))) throw forbidden();
     return [...new Set(accounts)];
   }

@@ -194,14 +194,15 @@ func disconnectPayload(userID, sessionID string, at time.Time) []byte {
 // events that are never stored or replayed (contracts/realtime.md "Live events").
 const LiveSubjectPrefix = "od.live."
 
-// LiveEvent is a live preview about one chat ticket, pushed by the gateway to the
+// LiveEvent carries transient typing or a live preview. Chat events go to the
 // visitor's contact topic and to agents watching the ticket. TeamID is the ticket's
 // private team: the gateway pushes the preview only to agents whose token lists it.
 type LiveEvent struct {
-	WorkspaceID uuid.UUID  `json:"workspace_id"`
-	TicketID    uuid.UUID  `json:"ticket_id"`
-	ContactID   uuid.UUID  `json:"contact_id"`
-	TeamID      *uuid.UUID `json:"team_id,omitempty"`
+	Users       []uuid.UUID `json:"users,omitempty"` // Collab typing goes only to these members.
+	WorkspaceID uuid.UUID   `json:"workspace_id"`
+	TicketID    uuid.UUID   `json:"ticket_id"`
+	ContactID   uuid.UUID   `json:"contact_id"`
+	TeamID      *uuid.UUID  `json:"team_id,omitempty"`
 	// BrandID is the chat's brand: the visitor's widget sockets of another brand never get it.
 	BrandID *uuid.UUID `json:"brand_id,omitempty"`
 	Type    string     `json:"type"`

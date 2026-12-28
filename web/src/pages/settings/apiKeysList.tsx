@@ -5,12 +5,12 @@ import type { ApiKey } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 
 /** The resources a key's scopes reach, in the order the scope checklist lists them. */
-export const RESOURCES = ["tickets", "contacts", "kb", "changelog", "wiki", "settings", "realtime", "collab"] as const;
+export const RESOURCES = ["tickets", "contacts", "kb", "changelog", "wiki", "settings", "members", "realtime", "collab"] as const;
 export type Resource = (typeof RESOURCES)[number];
 /** What a key may do on a resource: read and write are independent; realtime subscribes to live events; collab drafts replies as the key's creator. */
-export type Level = "write" | "readWrite" | "read" | "subscribe" | "draft" | "organize" | "draftOrganize";
+export type Level = "write" | "readWrite" | "read" | "subscribe" | "draft" | "organize" | "draftOrganize" | "notes";
 
-/** A key's scopes as one entry per resource, with exactly the permissions it has there. */
+/** Show the separate note grant alongside any read or write permissions. */
 export function groupScopes(scopes: string[]): { resource: Resource; level: Level }[] {
   const set = new Set(scopes);
   const out: { resource: Resource; level: Level }[] = [];
@@ -24,6 +24,7 @@ export function groupScopes(scopes: string[]): { resource: Resource; level: Leve
       else if (draft) out.push({ resource: r, level: "draft" });
     } else if (set.has(`${r}:write`)) out.push({ resource: r, level: set.has(`${r}:read`) ? "readWrite" : "write" });
     else if (set.has(`${r}:read`)) out.push({ resource: r, level: "read" });
+    if (set.has(`${r}:notes`)) out.push({ resource: r, level: "notes" });
   }
   return out;
 }
@@ -46,7 +47,7 @@ function Chip({ resource, level }: { resource: Resource; level: Level }) {
     <Tooltip content={words}>
       <span aria-label={words} data-level={level} className={chipBase}>
         {name}
-        {level === "subscribe" || level === "draft" || level === "organize" || level === "draftOrganize" ? (
+        {level === "notes" || level === "subscribe" || level === "draft" || level === "organize" || level === "draftOrganize" ? (
           <span className="text-fg-4">· {t(`apiKeys.list.word.${level}`)}</span>
         ) : (
           <>
@@ -60,7 +61,7 @@ function Chip({ resource, level }: { resource: Resource; level: Level }) {
 }
 
 /**
- * A key's access, one chip per resource on one or two lines, three then "+N". Every scope reads
+ * A key's access, shown as chips on one or two lines, three then "+N". Every scope reads
  * "Accès complet", every read scope "Lecture seule". With onEdit (admins), the whole cell is a
  * button that opens the key's "Modifier les autorisations" dialog, where every scope is listed;
  * without it, "+N" lists the rest on hover.
@@ -90,7 +91,7 @@ export function ScopeSummary({
     ) : (
       <>
         {groups.slice(0, SHOWN).map((g) => (
-          <Chip key={g.resource} {...g} />
+          <Chip key={`${g.resource}:${g.level}`} {...g} />
         ))}
         {rest.length > 0 && (
           <Tooltip
@@ -100,7 +101,7 @@ export function ScopeSummary({
               ) : (
                 <span className="flex flex-col gap-0.5">
                   {rest.map((g) => (
-                    <span key={g.resource}>{words(g)}</span>
+                    <span key={`${g.resource}:${g.level}`}>{words(g)}</span>
                   ))}
                 </span>
               )

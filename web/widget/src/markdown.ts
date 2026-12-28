@@ -108,7 +108,7 @@ export function renderMarkdown(src: string, streaming = false): Node[] {
       const items: Node[] = [];
       for (; i < lines.length && list.test(lines[i]); i++) items.push(h("li", { key: items.length }, inline(list.exec(lines[i])![1])));
       i--;
-      blocks.push(h(list === UL ? "ul" : "ol", { key: k++ }, items));
+      blocks.push(h(list === UL ? "ul" : "ol", { key: k++, dir: "auto" }, items));
       continue;
     }
     const head = HEAD.exec(line);

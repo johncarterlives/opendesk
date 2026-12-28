@@ -1,4 +1,4 @@
-// Writing mail from an account: reply, reply all and forward inline under a
+// Writing mail from an account: reply, reply all and forward in the footer of a
 // conversation, and new mail in the floating composer. Recipients are chips, the
 // account's signature is put in, files go up through POST /v1/attachments, and
 // mod+enter sends. What is written is kept as a draft at the provider (POST/PUT
@@ -12,7 +12,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { AlarmClock, Loader2, Paperclip, Send, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 import { api, type CollabDraftBody, type CollabSendBody } from "@/lib/api/endpoints";
@@ -59,6 +59,8 @@ export type ComposerDraft = {
   messageId?: string;
   /** The draft it is saved as (the /v1/collab/drafts id), once saved. */
   draftId?: string | null;
+  draftVersion?: string;
+  replyAfter?: string;
   /** The conversation of the stored draft it opened, if any. */
   threadId?: string;
   /** The draft's own files (not inline images), kept on it while listed. */
@@ -116,6 +118,7 @@ export function draftFromMessage(m: MailMessage): ComposerDraft {
     showCc: m.cc.length > 0,
     showBcc: m.bcc.length > 0,
     draftId: m.draft_id ?? m.id,
+    draftVersion: m.draft_version,
     messageId: m.in_reply_to_id ?? undefined,
     threadId: m.thread_id,
     kept: m.attachments.filter((a) => !a.inline),
@@ -142,10 +145,14 @@ function savedForm(
 export type ComposerAccount = Pick<MailAccount, "id" | "email" | "name" | "color" | "signature_html" | "display_name"> &
   Partial<Pick<MailAccount, "visibility" | "handling_enabled">> & { identities?: MailIdentity[]; default_from?: string };
 
+export type MailComposerHandle = { focus: () => void };
+
 export type MailComposerProps = {
+  ref?: Ref<MailComposerHandle>;
   variant: "inline" | "floating";
   /** The conversation replied in (inline); its id keys the kept draft. */
   threadId?: string;
+  lastSentId?: string | null;
   accounts: ComposerAccount[];
   /** The account it sends from; floating lets you change it. */
   accountId: string;
@@ -163,12 +170,26 @@ export type MailComposerProps = {
   onDraftId?: (id: string | null) => void;
 };
 
-export function MailComposer({ variant, threadId, accounts, accountId, onAccountChange, message, initial, suggestions, autoFocus, onSent, onDiscard, onDraftId }: MailComposerProps) {
+export function MailComposer({ ref, variant, threadId, lastSentId, accounts, accountId, onAccountChange, message, initial, suggestions, autoFocus, onSent, onDiscard, onDraftId }: MailComposerProps) {
   const { t } = useTranslation("collab");
   const qc = useQueryClient();
   const confirm = useConfirm();
   const remembered = threadId && !initial.draftId ? useDrafts.getState()[threadId] : undefined;
-  const [draft, setDraftState] = useState<ComposerDraft>(() => (remembered && remembered.mode === initial.mode ? remembered : initial));
+  const [draft, setDraftState] = useState<ComposerDraft>(() => {
+    if (remembered && remembered.mode === initial.mode) return remembered;
+    if (threadId && (initial.mode === "reply" || initial.mode === "reply_all")) return { ...initial, replyAfter: lastSentId ?? "none" };
+    return initial;
+  });
+  const replyChanged = !!draft.replyAfter && draft.replyAfter !== (lastSentId ?? "none");
+  const [conflict, setConflict] = useState(false);
+  const conflicted = useRef(false);
+  const version = useRef(draft.draftVersion);
+  const lastTyped = useRef(0);
+  const replyThread = draft.replyAfter ? threadId : undefined;
+  useEffect(() => () => {
+    if (replyThread && lastTyped.current) void api.collab.threads.typing(replyThread, false).catch(() => undefined);
+    lastTyped.current = 0;
+  }, [replyThread]);
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [forwardFiles, setForwardFiles] = useState(true);
   const [keptFiles, setKeptFiles] = useState<MailAttachment[]>(() => draft.kept ?? []);
@@ -217,6 +238,40 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
   // Its conversation: the one replied in, or the stored draft's (a new message's, once saved).
   const thread = useRef<string | null>(threadId ?? initial.threadId ?? null);
 
+  const markConflict = useCallback(() => {
+    conflicted.current = true;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    setConflict(true);
+    setSaveState("error");
+  }, []);
+
+  // Inline replies share the conversation's live query. A floating draft keeps it
+  // active when the conversation is closed. No polling or content in typing events.
+  const watchedId = draft.draftVersion ? draft.draftId : undefined;
+  const watchedThread = threadId ?? draft.threadId;
+  const { data: liveVersion } = useQuery({
+    ...q.mailThread(watchedThread ?? ""),
+    enabled: variant === "floating" && !!watchedId && !!watchedThread,
+    select: (detail) => detail.messages.find((m) => m.draft && m.id === watchedId)?.draft_version ?? null,
+  });
+  const seen = useRef(initial.draftVersion ? initial.draftId : undefined);
+  useEffect(() => {
+    if (!watchedId || liveVersion === undefined || gone.current) return;
+    // A brand new draft can be missing from the list until its first refresh.
+    if (liveVersion === null && seen.current !== watchedId) return;
+    seen.current = watchedId;
+    if (liveVersion === version.current) return;
+    // Our own change can be delivered before the save response.
+    let cancelled = false;
+    const check = () => {
+      if (!cancelled && !gone.current && draftIdRef.current === watchedId && liveVersion !== version.current) markConflict();
+    };
+    if (inflight.current) void inflight.current.then(check);
+    else check();
+    return () => { cancelled = true; };
+  }, [liveVersion, watchedId, markConflict]);
+
   const contentOf = (s: typeof latest.current) => {
     const html = editor.current?.editor?.getHTML() ?? s.draft.html;
     return {
@@ -246,7 +301,7 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
   const saveNow = useCallback((): Promise<void> => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
-    if (gone.current) return Promise.resolve();
+    if (gone.current || conflicted.current) return Promise.resolve();
     if (inflight.current) {
       again.current = true;
       return inflight.current;
@@ -274,20 +329,12 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
         let m: MailMessage;
         if (before) {
           const body: CollabDraftBody = { ...content, keep_attachments: s.keptFiles.map((a) => a.id) };
-          try {
-            m = await api.collab.drafts.update(before, body);
-          } catch (e) {
-            // Sent or discarded elsewhere meanwhile: what is written becomes a new draft.
-            if (!isApiError(e, "not_found")) throw e;
-            m = await create();
-          }
+          m = await api.collab.drafts.update(before, body, version.current);
         } else m = await create();
-        if (gone.current && !handedOff.current) {
-          // Discarded while it saved: the draft just made goes too.
-          if (m.id !== before) void api.collab.drafts.remove(m.id).catch(() => undefined);
-          return;
-        }
+        // Discard waits for this save and uses exactly the revision it wrote.
         draftIdRef.current = m.id;
+        version.current = m.draft_version;
+        if (gone.current && !handedOff.current) return;
         lastSaved.current = m;
         const kept = m.attachments.filter((a) => !a.inline);
         savedAs.current = savedForm(s.accountId, content, kept.map((a) => a.id));
@@ -297,13 +344,17 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
         setKeptFiles(kept);
         setUploads((u) => u.filter((x) => !savedUploads.includes(x.key)));
         setDraftState((d) => {
-          const next = { ...d, draftId: m.id };
+          const next = { ...d, draftId: m.id, draftVersion: m.draft_version, threadId: m.thread_id, kept };
           if (threadId) useDrafts.setState({ [threadId]: next });
           return next;
         });
         setSaveState("saved");
         if (m.id !== before) onDraftIdRef.current?.(m.id);
-      } catch {
+      } catch (e) {
+        if (before && (isApiError(e, "draft_changed") || isApiError(e, "not_found"))) {
+          markConflict();
+          if (thread.current) void qc.invalidateQueries({ queryKey: qk.mailThread(thread.current) });
+        }
         if (!handedOff.current) setSaveState("error");
       }
     };
@@ -315,17 +366,21 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
       }
     });
     return inflight.current;
-  }, [threadId]);
+  }, [qc, threadId, markConflict]);
 
   /** A change by the member: the draft is saved once typing stops. */
   const changed = useCallback(() => {
     touched.current = true;
-    if (gone.current) return;
+    if (gone.current || conflicted.current) return;
+    if (replyThread && Date.now() - lastTyped.current >= 2500) {
+      lastTyped.current = Date.now();
+      void api.collab.threads.typing(replyThread, true).catch(() => undefined);
+    }
     // Unsaved edits: no stale "Saved" until the next save.
     setSaveState((v) => (v === "saved" || v === "error" ? "idle" : v));
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void saveNow(), SAVE_AFTER_MS);
-  }, [saveNow]);
+  }, [replyThread, saveNow]);
   const edit = (patch: Partial<ComposerDraft>) => {
     setDraft(patch);
     changed();
@@ -363,6 +418,9 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
     [saveNow],
   );
 
+  // ProseMirror restores the draft selection when returning from an internal comment.
+  useImperativeHandle(ref, () => ({ focus: () => editor.current?.editor?.view.focus() }), []);
+
   // Writing starts above the signature (and the forwarded message).
   useEffect(() => {
     if (autoFocus && draft.to.length) requestAnimationFrame(() => editor.current?.editor?.commands.focus("start"));
@@ -380,9 +438,12 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
     if (old) {
       draftIdRef.current = null;
       setKeptFiles([]);
-      setDraftState((d) => ({ ...d, draftId: null }));
+      setDraftState((d) => ({ ...d, draftId: null, draftVersion: undefined }));
       onDraftIdRef.current?.(null);
-      void api.collab.drafts.remove(old).catch(() => undefined);
+      if (!conflicted.current) void api.collab.drafts.remove(old, version.current).catch(() => undefined);
+      version.current = undefined;
+      conflicted.current = false;
+      setConflict(false);
       if (touched.current) changed();
     }
   }, [accountId, changed]);
@@ -440,7 +501,7 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
   const holding = useRef(false);
 
   const submit = (snoozeUntil?: string) => {
-    if (holding.current) return;
+    if (holding.current || conflicted.current || replyChanged) return;
     if (snoozeUntil && snoozeUnavailable) return;
     if (busy) return toast.error(t("composer.waitUploads"));
     if (!recipients) return toast.error(t("composer.needRecipient"));
@@ -463,13 +524,15 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
    * away for plain Send, as before; Send and snooze never skips the window.
    */
   const sendNow = (snoozeUntil?: string) => {
-    if (holding.current) return;
+    if (holding.current || conflicted.current || replyChanged) return;
     holding.current = true;
     // Asked for only when the member's follow-up text is set (the menu offers it then).
     const followUpHours = followUpsReady && draft.followUpHours ? draft.followUpHours : undefined;
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     const s = latest.current;
+    // The reply this one was written after (contracts/collab.md "reply_after"): checked on send.
+    const replyAfter = s.draft.replyAfter;
     const content = contentOf(s);
     const keep = s.keptFiles.map((a) => a.id);
     const pending = inflight.current;
@@ -500,21 +563,26 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
       const saved = await settled();
       if (saved) return saved;
       const id = draftIdRef.current;
-      if (id) {
-        try {
-          return await api.collab.drafts.update(id, draftBody);
-        } catch (e) {
-          // Sent or discarded elsewhere meanwhile: what is written becomes a new draft.
-          if (!isApiError(e, "not_found")) throw e;
+      if (!id) return api.collab.drafts.create(sendBody);
+      try {
+        const m = await api.collab.drafts.update(id, draftBody, version.current);
+        version.current = m.draft_version;
+        return m;
+      } catch (e) {
+        // Changed or removed elsewhere meanwhile: never a new draft or a send. The outbox keeps it
+        // on screen, and Open draft opens what was written with the change shown.
+        if (isApiError(e, "draft_changed") || isApiError(e, "not_found")) {
+          markConflict();
+          if (thread.current) void qc.invalidateQueries({ queryKey: qk.mailThread(thread.current) });
         }
+        throw e;
       }
-      return api.collab.drafts.create(sendBody);
     };
     // No window, or a failed save on plain Send: the draft (saved with what is written unless it
     // already holds it) or, with none, the message itself goes straight away.
     const sendStraight = async (): Promise<MailMessage> => {
-      const query = sendQuery(snoozeUntil, followUpHours);
       const saved = await settled();
+      const query = sendQuery(snoozeUntil, followUpHours, version.current, replyAfter);
       const id = draftIdRef.current;
       if (!id) return api.collab.send(sendBody, query);
       const unmark = markSending(id);
@@ -526,16 +594,18 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
         from: fromEmail || account?.email || "",
         snoozeUntil,
         followUpHours,
+        replyAfter,
         draftId: draftIdRef.current,
         save,
         sendNow: sendStraight,
-        // Nothing saved to open: what was written opens in the floating composer, on the draft saved before if any.
+        // Nothing saved to open: what was written opens in the floating composer, on the draft saved
+        // before if any, at the version last seen, so a draft changed meanwhile shows the change.
         reopen: (saved) =>
           saved
             ? reopenDraft(saved, inline)
             : compose.open({
                 accountId: s.accountId,
-                restore: { ...s.draft, html: content.body_html, from: s.fromEmail, draftId: draftIdRef.current, kept: lastSaved.current?.attachments.filter((a) => !a.inline) ?? s.keptFiles },
+                restore: { ...s.draft, html: content.body_html, from: s.fromEmail, draftId: draftIdRef.current, draftVersion: version.current, kept: lastSaved.current?.attachments.filter((a) => !a.inline) ?? s.keptFiles },
               }),
       },
       undoSendSeconds(workspace?.settings),
@@ -561,23 +631,30 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
           delete next[threadId];
           return next;
         }, true);
-      const id = draftIdRef.current;
-      let removed = Promise.resolve(true);
-      if (id) {
+      const remove = async () => {
+        if (inflight.current) await inflight.current;
+        if (conflicted.current) return false;
+        const id = draftIdRef.current;
+        if (!id) return true;
         qc.setQueriesData<MailThreadDetail>({ queryKey: qk.of("collab", "thread") }, (old) => (old ? { ...old, messages: old.messages.filter((x) => x.id !== id) } : old));
-        removed = api.collab.drafts.remove(id).then(
-          () => {
-            void qc.invalidateQueries({ queryKey: qk.mailThreadLists });
-            return true;
-          },
-          (e) => {
-            toast.error(e, t("composer.discardFailed"));
-            return false;
-          },
-        );
-      }
-      onDiscard?.(removed);
+        try {
+          await api.collab.drafts.remove(id, version.current);
+          void qc.invalidateQueries({ queryKey: qk.mailThreadLists });
+          return true;
+        } catch (e) {
+          if (thread.current) void qc.invalidateQueries({ queryKey: qk.mailThread(thread.current) });
+          toast.error(e, t("composer.discardFailed"));
+          return false;
+        }
+      };
+      onDiscard?.(remove());
     };
+    if (conflicted.current) {
+      confirm.show(t("composer.discardEditsConfirm"), clear, {
+        title: t("composer.discardEdits"), confirmLabel: t("composer.discardEdits"), danger: true,
+      });
+      return;
+    }
     const dirty = !!draftIdRef.current || !isBlankHtml(withoutSignature(splitReplyQuote(draft.html).body)) || uploads.length > 0;
     if (!dirty) return clear();
     confirm.show(draftIdRef.current ? t("composer.discardDraftConfirm") : t("composer.discardConfirm"), clear, {
@@ -699,6 +776,17 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
           />
         </div>
       )}
+      {conflict ? (
+        <div role="alert" className="flex flex-wrap items-center gap-2 bg-tone-red-soft px-3 py-2 text-xs text-tone-red">
+          <span className="min-w-40 flex-1">{t("composer.draftChanged")}</span>
+          <button type="button" className="font-medium underline" onClick={discard}>{t("composer.discardEdits")}</button>
+        </div>
+      ) : replyChanged ? (
+        <div role="alert" className="flex flex-wrap items-center gap-2 bg-sunken px-3 py-2 text-xs text-fg-2">
+          <span className="min-w-40 flex-1">{t("composer.replyChanged")}</span>
+          <button type="button" className="font-medium underline" onClick={() => setDraft({ replyAfter: lastSentId ?? "none" })}>{t("composer.reviewed")}</button>
+        </div>
+      ) : null}
       <RichEditor
         ref={editor}
         value={draft.html}
@@ -710,9 +798,10 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
         placeholder={draft.mode === "new" ? t("composer.newPlaceholder") : t("composer.placeholder")}
         ariaLabel={draft.mode === "new" ? t("composer.newPlaceholder") : t("composer.placeholder")}
         onSubmit={() => void submit()}
+        editable={!conflict}
         extensions={extensions}
-        className={variant === "floating" ? "min-h-[200px] flex-1" : undefined}
-        contentClassName={cn("text-[13px]", variant === "floating" ? "min-h-[180px]" : "min-h-[96px] max-h-[360px]")}
+        className={variant === "floating" ? "min-h-[200px] flex-1" : "min-h-[112px] max-h-[396px]"}
+        contentClassName={cn("text-[13px]", variant === "floating" ? "min-h-[180px]" : "min-h-[96px]")}
         toolbar="compact"
         toolbarFolded="responsive"
         // Send first and on the left, as Gmail and Outlook put it: where the eye lands when
@@ -724,7 +813,7 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
                 variant="primary"
                 size="sm"
                 onClick={() => void submit()}
-                disabled={busy || !recipients}
+                disabled={busy || !recipients || conflict || replyChanged}
                 icon={<Send className="size-3.5" />}
                 className="px-3"
               >
@@ -742,7 +831,7 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
                     type="button" variant="ghost" size="sm" square
                     aria-label={t("composer.sendAndSnooze")}
                     aria-disabled={!!snoozeUnavailable}
-                    disabled={!snoozeUnavailable && (busy || !recipients)}
+                    disabled={!snoozeUnavailable && (busy || !recipients || conflict || replyChanged)}
                     icon={<AlarmClock className={cn("size-3.5", snoozeUnavailable && "opacity-40")} />}
                   />
                 </Tooltip>

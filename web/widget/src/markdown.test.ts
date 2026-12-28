@@ -27,7 +27,7 @@ describe("markdown preview", () => {
   it("renders paragraphs, lists, bold and safe links", () => {
     const out = html("Hi **there** [1].\n\n- one\n- two\n\nRead [the guide](https://example.com/g).");
     expect(out).toContain("<p>Hi <strong>there</strong>.</p>");
-    expect(out).toContain("<ul><li>one</li><li>two</li></ul>");
+    expect(out).toContain('<ul dir="auto"><li>one</li><li>two</li></ul>');
     expect(out).toContain('<a href="https://example.com/g" target="_blank" rel="noopener noreferrer nofollow">the guide</a>');
   });
 
