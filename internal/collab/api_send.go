@@ -2,6 +2,7 @@ package collab
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"regexp"
@@ -34,6 +35,7 @@ const sendPerMinute = 60
 const maxSendHTML = 2 << 20
 
 type sendInput struct {
+	ReplyAfter    string `query:"reply_after" maxLength:"36" doc:"Last sent message id seen, or none. Stop if someone has already replied."`
 	SnoozeUntil   string `query:"snooze_until" maxLength:"40" doc:"RFC3339 follow-up time for a shared account with Handling on"`
 	FollowUpHours int    `query:"follow_up_hours" minimum:"0" maximum:"720" doc:"Send my follow-up text this many hours later when nobody has written since (0: none)"`
 	TimeZone      string `query:"time_zone" maxLength:"64" doc:"IANA time zone for skipping weekends"`
@@ -79,6 +81,21 @@ func (s *service) send(ctx context.Context, p *auth.Principal, in *sendInput) (M
 	if err != nil {
 		return MailMessage{}, err
 	}
+	if in.ReplyAfter != "" && t.thread != nil && b.Mode != ModeForward {
+		lockCtx, cancel := context.WithTimeout(ctx, draftLockWait)
+		defer cancel()
+		tx, err := s.d.DB.Locks.Begin(lockCtx)
+		if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
+			return MailMessage{}, errReplyBusy
+		}
+		if err != nil {
+			return MailMessage{}, httpx.Wrap(err)
+		}
+		defer tx.Rollback(context.WithoutCancel(ctx))
+		if err := guardReply(ctx, tx, p.WorkspaceID, t.thread.ID, in.ReplyAfter); err != nil {
+			return MailMessage{}, err
+		}
+	}
 	snoozeUntil, err := sendSnoozeTime(t.a, in.SnoozeUntil)
 	if err != nil {
 		return MailMessage{}, err
@@ -118,6 +135,30 @@ func (s *service) send(ctx context.Context, p *auth.Principal, in *sendInput) (M
 		return MailMessage{}, httpx.Wrap(err)
 	}
 	return s.messageByID(ctx, p, a, mid)
+}
+
+var errReplyBusy = httpx.E(409, "reply_busy", "Someone is sending a reply. Check the conversation before sending.")
+
+// Hold the conversation lock through provider delivery and storage, including when
+// two people send different drafts of a reply. A deliberate follow-up has a fresh last_sent_id.
+func guardReply(ctx context.Context, tx pgx.Tx, wid, tid uuid.UUID, after string) error {
+	var acquired bool
+	if err := tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock(hashtextextended('collab_reply:' || $1::text,0))`, tid).Scan(&acquired); err != nil {
+		return httpx.Wrap(err)
+	}
+	if !acquired {
+		return errReplyBusy
+	}
+	var latest string
+	if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT id::text FROM collab_messages
+		WHERE workspace_id = $1 AND thread_id = $2 AND NOT draft AND sent_by IS NOT NULL
+		ORDER BY created_at DESC, id DESC LIMIT 1), 'none')`, wid, tid).Scan(&latest); err != nil {
+		return httpx.Wrap(err)
+	}
+	if latest != after {
+		return httpx.E(409, "reply_changed", "Someone has already replied. Review the conversation before sending.")
+	}
+	return nil
 }
 
 // messageByID loads one stored message of the account as the API shows it.

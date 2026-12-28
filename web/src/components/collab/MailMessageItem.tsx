@@ -51,7 +51,7 @@ function MailBody({ body, title }: { body: Body; title: string }) {
   return body.designed ? (
     <EmailFrame html={body.html} title={title} />
   ) : (
-    <div className="prose-od ph-no-capture text-[14.5px] leading-[1.7]" data-ph-mask dangerouslySetInnerHTML={{ __html: body.html }} />
+    <div dir="auto" className="prose-od ph-no-capture text-[14.5px] leading-[1.7]" data-ph-mask dangerouslySetInnerHTML={{ __html: body.html }} />
   );
 }
 

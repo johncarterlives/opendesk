@@ -161,6 +161,7 @@ struct TicketSubjectBlock: View {
                 .font(ODFont.sans(20, weight: .semibold))
                 .headingTracking(20)
                 .foregroundStyle(Theme.fg)
+                .alignsByWritingDirection()
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
                 .onTapGesture {

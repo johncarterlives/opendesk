@@ -657,6 +657,7 @@ struct MailThreadHeader: View {
                 .font(ODFont.sans(22, weight: .semibold))
                 .tracking(-0.45)
                 .foregroundStyle(Theme.fg)
+                .alignsByWritingDirection()
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
             FlowLayout(spacing: 6) {

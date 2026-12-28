@@ -106,9 +106,9 @@ export const en = {
 export type Dict = typeof en;
 export type Key = keyof Dict;
 
-export const SUPPORTED = ["en", "es", "fr", "de", "pt", "it", "nl", "pl", "cs", "ja", "zh-CN", "ko", "tr", "az", "ar"] as const;
+export const SUPPORTED = ["en", "es", "fr", "de", "pt", "it", "nl", "pl", "cs", "ja", "zh-CN", "ko", "tr", "az", "ar", "he"] as const;
 export type Locale = (typeof SUPPORTED)[number];
-const RTL = new Set<string>(["ar"]);
+const RTL = new Set<string>(["ar", "he"]);
 
 /** Map any BCP 47 tag onto a supported locale, or null. Same rules as the app (src/i18n). */
 export function matchLocale(tag: string | null | undefined): Locale | null {

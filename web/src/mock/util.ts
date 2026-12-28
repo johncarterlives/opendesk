@@ -198,13 +198,14 @@ export function oneLine(s: string): string {
   return s.replace(/\s+/g, " ").trim();
 }
 
-/** A tiny markdown renderer for mock AI output: paragraphs, lists, bold and links. Drops [n] citation markers. */
-export function markdownToHtml(md: string): string {
+/** Simple formatting for mock output. An automation's [n] can be a record number. */
+export function markdownToHtml(md: string, keepCitations = false): string {
   const inline = (s: string) =>
     escapeHtml(s)
       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|\s)\*([^*]+)\*(?=\s|[.,!?]|$)/g, "$1<em>$2</em>")
       .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]*)\)/g, '<a href="$2">$1</a>');
-  return stripCitations(md)
+  return (keepCitations ? md : stripCitations(md))
     .split(/\n{2,}/)
     .map((block) => {
       const lines = block.split("\n").filter((l) => l.trim());

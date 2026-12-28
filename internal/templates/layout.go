@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/microcosm-cc/bluemonday"
+
+	"github.com/useopendesk/opendesk/internal/textdir"
 )
 
 // HistoryItem is an earlier public reply quoted under a new one.
@@ -74,6 +76,7 @@ var historyPolicy = func() *bluemonday.Policy {
 // RenderEmail puts parts into the brand's layout.
 func (c *Context) RenderEmail(d Design, p Parts) Email {
 	o := d.Layout.normalized()
+	p.Content, p.Signature = textdir.Mark(p.Content), textdir.Mark(p.Signature)
 	accent := o.Accent
 	if accent == "" {
 		accent = c.BrandColor
@@ -138,8 +141,12 @@ func (c *Context) RenderEmail(d Design, p Parts) Email {
 	if inset {
 		bodyPad = "8px"
 	}
+	css := baseCSS(accent, font, bodyPad, plain)
+	if strings.Contains(body, `dir="rtl"`) {
+		css += rtlCSS
+	}
 	doc := `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
-		scheme + `<style>` + baseCSS(accent, font, bodyPad, plain) + `</style></head>` +
+		scheme + `<style>` + css + `</style></head>` +
 		`<body style="margin:0;padding:` + bodyPad + `;-webkit-text-size-adjust:100%">` + preheader(p.Preheader) + body + `</body></html>`
 
 	var text strings.Builder
@@ -155,6 +162,10 @@ func (c *Context) RenderEmail(d Design, p Parts) Email {
 	}
 	return Email{HTML: doc, Text: strings.TrimSpace(text.String()) + "\n"}
 }
+
+// rtlCSS puts a right-to-left list's markers and a quote's bar on the right.
+const rtlCSS = `.od-body ul[dir=rtl],.od-body ol[dir=rtl]{padding-left:0;padding-right:22px}` +
+	`.od-body blockquote[dir=rtl]{padding-left:0;border-left:0;padding-right:12px;border-right:3px solid #E5E5E5}`
 
 // preheader hides the preview line at the top of the email, padded so the client shows no
 // body text after it.
@@ -290,7 +301,7 @@ func (c *Context) renderHistory(o LayoutOptions, items []HistoryItem) (string, s
 			quote = "#737373"
 		}
 		h.WriteString(`<blockquote style="margin:0 0 16px;padding:0 0 0 12px;border-left:2px solid #D4D4D4;color:` + quote + `">` +
-			strings.TrimSpace(historyPolicy.Sanitize(it.HTML)) + `</blockquote>`)
+			textdir.Mark(strings.TrimSpace(historyPolicy.Sanitize(it.HTML))) + `</blockquote>`)
 		body := it.Text
 		if strings.TrimSpace(body) == "" {
 			body = TextOf(it.HTML)

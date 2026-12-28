@@ -4,7 +4,7 @@
 // reply to another: it quotes the one it answers, and its author follows the conversation again.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CornerUpLeft, Lock, MoreHorizontal, Pencil, Reply, Sparkles, Trash2, X } from "lucide-react";
+import { CornerUpLeft, Lock, MoreHorizontal, Pencil, Reply, Sparkles, Trash2, Workflow, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -84,7 +84,7 @@ function ParentQuote({ c }: { c: MailComment }) {
   }
   if (!c.reply_to || !c.parent) return null;
   const parentId = c.reply_to;
-  const name = c.parent.ai_note_by ?? c.parent.author?.name ?? t("comments.someone");
+  const name = c.parent.automation_by ?? c.parent.ai_note_by ?? c.parent.author?.name ?? t("comments.someone");
   return (
     <button
       type="button"
@@ -107,16 +107,15 @@ function CommentItem({ c, threadId, canAct, fresh, onReply }: { c: MailComment; 
   const confirm = useConfirm();
   const me = useSession((s) => s.user?.id);
   const admin = atLeast(useRole(), "admin");
-  // An AI note is the key's words: it can be deleted, never edited as if a person wrote it.
-  const mine = !!c.author && c.author.id === me && !c.ai_note_by;
+  const keyName = c.automation_by ?? c.ai_note_by;
+  const mine = !!c.author && c.author.id === me && !keyName;
   const [editing, setEditing] = useState(false);
   const [html, setHtml] = useState(c.body_html);
   const extensions = useMentionExtension();
   const editor = useRef<RichEditorHandle>(null);
   const body = useMemo(() => sanitizeHtml(c.body_html), [c.body_html]);
-  // An AI note's author is the key that added it, not the member who made the key.
-  const name = c.ai_note_by ?? c.author?.name ?? t("comments.someone");
-  const ownAINote = !!c.ai_note_by && !!c.author && c.author.id === me;
+  const name = keyName ?? c.author?.name ?? t("comments.someone");
+  const ownKeyNote = !!keyName && c.author?.id === me;
   const reply = onReply
     ? () => {
         useReplyTargets.getState().set(threadId, { id: c.id, name, excerpt: firstLine(c.body_html) });
@@ -151,7 +150,11 @@ function CommentItem({ c, threadId, canAct, fresh, onReply }: { c: MailComment; 
         // A comment that arrived while the conversation is open (yours or a teammate's) glows once.
         <motion.span aria-hidden className="pointer-events-none absolute -inset-x-2 -inset-y-1.5 rounded-md bg-hover" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 1.4, delay: 0.5, ease: ease.out }} />
       )}
-      {c.ai_note_by ? (
+      {c.automation_by ? (
+        <span aria-hidden className="relative mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-sm bg-hover text-fg-2">
+          <Workflow className="size-3" />
+        </span>
+      ) : c.ai_note_by ? (
         <span aria-hidden data-ai-mark className={cn("relative mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-sm", tone[AI_TONE].soft, tone[AI_TONE].text)}>
           <Sparkles className="size-3" />
         </span>
@@ -160,12 +163,14 @@ function CommentItem({ c, threadId, canAct, fresh, onReply }: { c: MailComment; 
       )}
       <div className="relative min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
-          {c.ai_note_by ? (
+          {keyName ? (
             <>
               <Tooltip content={t("comments.aiNoteVia", { name: c.author?.name ?? t("comments.someone") })}>
-                <span className={cn("truncate text-[12.5px] font-medium", tone[AI_TONE].text)}>{name}</span>
+                <span className={cn("truncate text-[12.5px] font-medium", c.ai_note_by && tone[AI_TONE].text)}>{name}</span>
               </Tooltip>
-              <span className={cn("shrink-0 rounded-sm px-1 text-[10px] font-medium leading-4", tone[AI_TONE].soft, tone[AI_TONE].text)}>{t("comments.aiNote")}</span>
+              <span className={cn("shrink-0 rounded-sm px-1 text-[10px] font-medium leading-4", c.ai_note_by ? [tone[AI_TONE].soft, tone[AI_TONE].text] : "bg-hover text-fg-2")}>
+                {t(c.ai_note_by ? "comments.aiNote" : "comments.automation")}
+              </span>
             </>
           ) : (
             <span className="truncate text-[12.5px] font-medium">{name}</span>
@@ -176,7 +181,7 @@ function CommentItem({ c, threadId, canAct, fresh, onReply }: { c: MailComment; 
             </time>
           </Tooltip>
           {c.updated_at !== c.created_at && <span className="text-[10.5px] text-fg-4">{t("comments.edited")}</span>}
-          {canAct && !editing && (reply || mine || ownAINote || admin) && (
+          {canAct && !editing && (reply || mine || ownKeyNote || admin) && (
             <span className="ml-auto flex items-center gap-0.5">
               {reply && (
                 <Tooltip content={t("comments.reply")}>
@@ -190,7 +195,7 @@ function CommentItem({ c, threadId, canAct, fresh, onReply }: { c: MailComment; 
                   </button>
                 </Tooltip>
               )}
-              {(mine || ownAINote || admin) && (
+              {(mine || ownKeyNote || admin) && (
             <Menu>
               <MenuTrigger asChild>
                 <button
@@ -246,7 +251,7 @@ function CommentItem({ c, threadId, canAct, fresh, onReply }: { c: MailComment; 
         ) : (
           <>
             <ParentQuote c={c} />
-            <div className="prose-od mt-0.5 text-[12.5px] text-fg" data-ph-mask dangerouslySetInnerHTML={{ __html: body }} />
+            <div dir="auto" className="prose-od mt-0.5 text-[12.5px] text-fg" data-ph-mask dangerouslySetInnerHTML={{ __html: body }} />
           </>
         )}
       </div>

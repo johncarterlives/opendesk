@@ -164,10 +164,11 @@
       "save": "Guardar",
       "error": "No se pudo cambiar el bot de la clave"
     },
+    "notes": "Añadir notas",
     "organize": {
       "label": "Organizar correo",
       "accounts": "Cuentas de correo",
-      "hint": "Elige las cuentas donde esta clave puede archivar conversaciones y moverlas a carpetas existentes.",
+      "hint": "Elige las cuentas donde la clave puede añadir notas u organizar el correo. El permiso para añadir notas por sí solo no permite leer ni enviar correo.",
       "required": "Elige al menos una cuenta de correo.",
       "noAccounts": "No hay cuentas de correo disponibles.",
       "loadError": "No se pudieron cargar las cuentas de correo.",
@@ -189,6 +190,7 @@
         "changelog": "Registro de cambios",
         "wiki": "Wiki",
         "settings": "Ajustes",
+        "members": "Miembros",
         "realtime": "Tiempo real",
         "collab": "Collab"
       },
@@ -200,12 +202,14 @@
         "subscribe": "eventos en vivo (suscribir)",
         "draft": "borradores de respuestas como tú",
         "organize": "organiza el correo",
+        "notes": "añade notas internas",
         "draftOrganize": "redacta borradores y organiza el correo"
       },
       "word": {
         "subscribe": "suscribir",
         "draft": "borradores como tú",
         "organize": "organizar",
+        "notes": "añadir notas",
         "draftOrganize": "borradores y organización"
       },
       "full": "Acceso completo",

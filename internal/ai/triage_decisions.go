@@ -287,7 +287,7 @@ var decisionLanguages = []Option2{{"en", "English"}, {"es", "Spanish"}, {"de", "
 	{"pt-BR", "Portuguese (Brazil)"}, {"it", "Italian"}, {"nl", "Dutch"}, {"pl", "Polish"}, {"sv", "Swedish"}, {"da", "Danish"},
 	{"nb", "Norwegian"}, {"fi", "Finnish"}, {"cs", "Czech"}, {"hu", "Hungarian"}, {"ro", "Romanian"}, {"tr", "Turkish"},
 	{"ru", "Russian"}, {"uk", "Ukrainian"}, {"ja", "Japanese"}, {"ko", "Korean"}, {"zh-Hans", "Chinese (Simplified)"},
-	{"zh-Hant", "Chinese (Traditional)"}, {"ar", "Arabic"}, {"und", "Another language, or no customer text"}}
+	{"zh-Hant", "Chinese (Traditional)"}, {"ar", "Arabic"}, {"he", "Hebrew"}, {"und", "Another language, or no customer text"}}
 
 // Option2 is a key and a description.
 type Option2 struct{ Key, Desc string }

@@ -198,6 +198,12 @@
       "actions": "Actions pour l’invitation à {{email}}"
     },
     "inviteDialog": {
+      "setup": "Reprendre la configuration d’un collègue",
+      "defaultSetup": "Utiliser les réglages par défaut de l’espace",
+      "findTeammate": "Rechercher un collègue",
+      "sidebar": "Barre latérale et favoris partagés",
+      "limit": "Limite de {{limit}} tickets attribués",
+      "setupHint": "Les équipes sélectionnées donnent accès à leurs e-mails et vues partagés. Les équipes privées, les e-mails personnels, les signatures et les autorisations restent propres à chaque collègue.",
       "description": "Ces personnes reçoivent un e-mail avec un lien pour vous rejoindre. Vous pouvez aussi copier le lien depuis les invitations en attente. Les liens expirent après 7 jours.",
       "send": "Envoyer les invitations",
       "emails": "Adresses e-mail",

@@ -35,7 +35,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { AIDraftRef, MailFolder, MailThread, MailThreadAction, MailThreadDetail } from "@/lib/api/types";
+import type { AIDraftRef, MailAccount, MailFolder, MailThread, MailThreadAction, MailThreadDetail } from "@/lib/api/types";
 import { api } from "@/lib/api/endpoints";
 import { inverseAction, leavesList, listPlace, UNDOABLE } from "@/lib/collab/actions";
 import { rememberAccountView } from "@/lib/collab/accountView";
@@ -44,7 +44,7 @@ import { cachedFolders } from "@/lib/collab/cache";
 import { useMemberPictures } from "@/lib/collab/pictures";
 import { dayLabel } from "@/lib/format";
 import { compose } from "@/lib/collab/compose";
-import { addressNumbers } from "@/lib/collab/badges";
+import { accountUnread, addressNumbers, folderUnread } from "@/lib/collab/badges";
 import { accountCategories, categoryTabs, movableToCategory, PRIMARY, ruleSender } from "@/lib/collab/categories";
 import { assignChanges, useAllFolders, useAssignThreads, useCanAct, useMailAccounts, useSaveSidebarPrefs, useSelectEvery, useSidebarPrefs, useThreadAction } from "@/lib/collab/hooks";
 import { type ComposeMode } from "@/lib/collab/recipients";
@@ -63,7 +63,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty";
 import { SearchInput } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { SkeletonRows } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { AIDraftFeedbackDialog } from "@/components/collab/AIDraftFeedback";
@@ -77,7 +77,7 @@ import { AssignPicker, LabelsPicker, MovePicker, type MoveTarget } from "@/compo
 import { ListShareDialog, SnoozeItems } from "@/components/collab/ThreadMenu";
 import { SelectAllBar } from "@/components/collab/SelectAllBar";
 import { SnoozeUnavailable } from "@/components/collab/SnoozeUnavailable";
-import { ThreadRow, type AIDraftAction } from "@/components/collab/ThreadRow";
+import { ThreadRow, ThreadRowSkeletons, type AIDraftAction } from "@/components/collab/ThreadRow";
 import { SnoozeMenu } from "@/components/tickets/detail/SnoozeMenu";
 import { useConfirm } from "@/components/ui/confirm";
 import { ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuSub } from "@/components/ui/context-menu";
@@ -130,16 +130,21 @@ function usePhone() {
   );
 }
 
-export default function MailPage() {
+type TeamInbox = { id: string; name: string; accounts: MailAccount[]; unread: number };
+
+export default function MailPage({ team, children }: { team?: TeamInbox; children?: ReactNode } = {}) {
   const { t } = useTranslation("collab");
   const params = useParams({ strict: false }) as { box?: string; threadId?: string };
-  const search = useSearch({ strict: false }) as MailSearch;
+  const teamId = team?.id;
+  const routeSearch = useSearch({ strict: false }) as MailSearch;
+  const search = teamId ? { q: routeSearch.q } : routeSearch;
   const navigate = useNavigate();
   const qc = useQueryClient();
   const canAct = useCanAct();
   const box = params.box ?? "inbox";
   const openId = params.threadId;
-  const { data: accounts } = useMailAccounts();
+  const { data: visibleAccounts } = useMailAccounts();
+  const accounts = team?.accounts ?? visibleAccounts;
   const { data: counts } = useQuery(q.mailCounts());
   const { data: workspace } = useQuery(q.workspace());
   const prefs = useSidebarPrefs();
@@ -161,38 +166,38 @@ export default function MailPage() {
   }, [search.account, search.folder, box]);
 
   // An inbox (no folder, no search) whose accounts are split shows its tabs; Primary when none is chosen.
-  const tabbed = box === "inbox" && !search.folder && !search.q;
+  const tabbed = !team && box === "inbox" && !search.folder && !search.q;
   const tabAccounts = useMemo(() => (!tabbed || !accounts ? [] : account ? [account] : accounts), [tabbed, accounts, account]);
   const tabs = useMemo(() => categoryTabs(tabAccounts, counts), [tabAccounts, counts]);
   const category = tabs.length ? (tabs.some((c) => c.key === search.category) ? search.category : PRIMARY) : undefined;
   const settingsTarget = useCategorySettingsTarget(tabAccounts);
   const reorderTabs = useCategoryReorder(tabAccounts, settingsTarget);
   const offer = !tabs.length && canAct ? tabAccounts.find(canOfferCategories) : undefined;
-  const query = useMemo(() => mailListQuery(box, { ...search, category }), [box, search.account, search.folder, search.q, search.to, search.with, category]); // eslint-disable-line react-hooks/exhaustive-deps
+  const query = useMemo(() => mailListQuery(box, { ...search, category }, teamId), [box, teamId, search.account, search.folder, search.q, search.to, search.with, category]); // eslint-disable-line react-hooks/exhaustive-deps
   const listKey = JSON.stringify(query);
   // The inbox waits for the accounts, which say whether it opens on a tab.
   const list = useInfiniteQuery({ ...q.mailThreads(query), enabled: !tabbed || !!accounts });
   const threads = useMemo(() => list.data?.pages.flatMap((p) => p.data) ?? [], [list.data]);
 
   const boxLabel = isMailBox(box) ? (box === "inbox" && !account ? t("nav.allInboxes") : t(`box.${box}`)) : t("box.folder");
-  const title = folder ? folder.name : account ? `${boxLabel} · ${accountName(account)}` : boxLabel;
+  const title = team ? t("list.teamMailTitle", { team: team.name }) : folder ? folder.name : account ? `${boxLabel} · ${accountName(account)}` : boxLabel;
   // The search field names what a search here covers (mailListQuery), unless that is all mail:
   // the command menu searches everything else (GH#735).
   const searchBox = mailListQuery(box, { ...search, q: "*" }).box;
-  const searchPlace = folder
+  const searchPlace = team ? team.name : folder
     ? folder.name
     : searchBox === "all" || !searchBox
       ? account && accountName(account)
       : `${searchBox === "inbox" && !account ? t("nav.allInboxes") : t(`box.${searchBox}`)}${account ? ` · ${accountName(account)}` : ""}`;
   const searchLabel = searchPlace ? t("list.searchIn", { place: searchPlace }) : t("list.search");
   useDocumentTitle(openId ? null : title);
-  usePageCrumb(openId ? null : title);
-  const count = folder
-    ? (counts?.folders[folder.id] ?? folder.unread)
+  usePageCrumb(openId || team ? null : title);
+  const count = team ? team.unread : folder
+    ? folderUnread(folder, counts)
     : account && box === "inbox" && search.to
       ? addressNumbers(account.id, search.to, counts).unread
       : account && box === "inbox"
-        ? (counts?.accounts[account.id] ?? account.unread)
+        ? accountUnread(account, counts)
         : account && box === "spam"
           ? counts && (counts.spam?.[account.id] ?? 0)
           : !account && isMailBox(box) && box in (counts?.boxes ?? {})
@@ -240,9 +245,14 @@ export default function MailPage() {
   }, [focusIdx, threads]);
 
   const go = useCallback(
-    (threadId: string | undefined, s: MailSearch | true = true, replace?: boolean) =>
-      void navigate({ to: "/mail/$box/{-$threadId}", params: { box, threadId }, search: s === true ? (prev: MailSearch) => prev : s, replace }),
-    [navigate, box],
+    (threadId: string | undefined, s: MailSearch | true = true, replace?: boolean) => {
+      if (teamId) {
+        void navigate({ to: "/teams/$teamId/mail/{-$threadId}", params: { teamId, threadId }, search: s === true ? true : { q: s.q }, replace });
+      } else {
+        void navigate({ to: "/mail/$box/{-$threadId}", params: { box, threadId }, search: s === true ? (prev: MailSearch) => prev : s, replace });
+      }
+    },
+    [navigate, box, teamId],
   );
   const open = useCallback((x: MailThread | undefined) => x && go(x.id), [go]);
   const close = useCallback(() => go(undefined), [go]);
@@ -260,7 +270,7 @@ export default function MailPage() {
   const addresses = scopeAccount ? identitiesOf(scopeAccount) : [];
   const setTo = (v: string) => go(undefined, { ...search, to: v || undefined }, true);
   // New mail from anywhere in the app (the header's Compose, the palette, c) goes out from this account.
-  const scopeAccountId = scopeAccount?.id;
+  const scopeAccountId = scopeAccount?.id ?? (team?.accounts.length === 1 ? team.accounts[0].id : undefined);
   useEffect(() => {
     compose.scope(scopeAccountId);
     return () => compose.scope(undefined);
@@ -506,7 +516,7 @@ export default function MailPage() {
           else setEditAI(x.id);
           open(x);
         };
-        void holdSend({ draftId: d.draft_id, from: accountsById.get(x.account_id)?.email ?? "", reopen }, undoSendSeconds(workspace?.settings));
+        void holdSend({ draftId: d.draft_id, draftVersion: d.draft_version, replyAfter: x.last_sent_id ?? "none", from: accountsById.get(x.account_id)?.email ?? "", reopen }, undoSendSeconds(workspace?.settings));
         return;
       }
       // The feedback form opens at once, not behind a toast that expires (GH#592); closing it skips it.
@@ -517,7 +527,7 @@ export default function MailPage() {
         setDiscardedAI({ draft: { id: d.record_id, client: d.drafted_by, outcome: "discarded", has_feedback: false }, threadId: x.id });
         setFeedbackOpen(true);
       };
-      confirm.show(t("composer.discardDraftConfirm"), () => run(() => api.collab.drafts.remove(d.draft_id), discarded, t("composer.discardFailed")), {
+      confirm.show(t("composer.discardDraftConfirm"), () => run(() => api.collab.drafts.remove(d.draft_id, d.draft_version), discarded, t("composer.discardFailed")), {
         title: t("composer.discardDraftTitle"),
         confirmLabel: t("composer.discard"),
         danger: true,
@@ -757,7 +767,9 @@ export default function MailPage() {
         {one && (
           <>
             {canAct && <ContextMenuSeparator />}
-            <ContextMenuItem icon={<ExternalLink />} onSelect={() => openInNewTab(href({ to: "/mail/$box/{-$threadId}", params: { box, threadId: row.id }, search: (prev: MailSearch) => prev }))}>
+            <ContextMenuItem icon={<ExternalLink />} onSelect={() => openInNewTab(teamId
+              ? href({ to: "/teams/$teamId/mail/{-$threadId}", params: { teamId, threadId: row.id }, search: { q: search.q } })
+              : href({ to: "/mail/$box/{-$threadId}", params: { box, threadId: row.id }, search: (prev: MailSearch) => prev }))}>
               {t("action.newTab")}
             </ContextMenuItem>
           </>
@@ -980,11 +992,13 @@ export default function MailPage() {
   })();
 
   // Folders and tabs belong to an account's mail, not to the lists that span people.
-  const barShown = !noAccounts && !!accounts && box !== "shared" && box !== "assigned" && box !== "mentions";
+  const barShown = !team && !noAccounts && !!accounts && box !== "shared" && box !== "assigned" && box !== "mentions";
   const searching = searchOpen || !!q2 || !!search.q;
   /** The list's one centred column: the page's name, its tabs and the rows share its edges. */
   const column = "mx-auto w-full max-w-[1080px]";
-  const heading = folder ? folder.name : boxLabel;
+  const rowColumn = cn("relative shrink-0 pb-2", !compact && cn(column, "px-3 pt-1"));
+  const dayHeading = cn("flex h-9 items-end pb-1.5 text-[11.5px] font-medium text-fg-3", compact ? "px-5" : "px-3");
+  const heading = team?.name ?? (folder ? folder.name : boxLabel);
   // A folder's, the inbox's and Spam's number is its unread mail; the other boxes count something else (drafts, open work).
   const unread = folder || box === "inbox" || box === "spam" ? count : undefined;
   // Under the page's name: whose mail it is, and what is waiting in it.
@@ -1093,6 +1107,7 @@ export default function MailPage() {
             {!noAccounts && searchField({ size: "md", className: "w-[300px]" })}
           </div>
         )}
+        {children && <div className={cn("shrink-0", !compact && column)}>{children}</div>}
         <div className={cn("shrink-0", compact ? "px-2" : cn(column, "px-3"))}>
           {barShown && <FolderBar box={box} account={account} folder={folder} accounts={accounts} folderMap={folderMap} counts={counts} prefs={prefs} trailing={addressInBar ? addressSelect("ml-2 max-w-[240px] text-fg-3") : undefined} />}
           {tabs.length > 0 && category && <CategoryTabs tabs={tabs} active={category} search={search} settings={settingsTarget} reorder={reorderTabs} fade={compact} />}
@@ -1171,9 +1186,8 @@ export default function MailPage() {
         {shareId && <ListShareDialog threadId={shareId} onClose={() => setShareId(null)} />}
 
         {discardedAI && <AIDraftFeedbackDialog draft={discardedAI.draft} threadId={discardedAI.threadId} open={feedbackOpen} onOpenChange={setFeedbackOpen} defaultReason="should_not_answer" />}
-        {/* With one account in view the row stays, empty or loading, so its Sync is always to hand. */}
-        {/* Above any list with conversations in it, before anything is selected (GH#720): reading or clearing a box takes two clicks. */}
-        {!noAccounts && threads.length > 0 && (
+        {/* The selection bar reserves its place while the first page loads. */}
+        {!noAccounts && (list.isPending || threads.length > 0) && (
           <div className={cn("shrink-0", !compact && cn(column, "px-3"))}>
             <SelectAllBar
               loaded={threads.length}
@@ -1275,13 +1289,16 @@ export default function MailPage() {
               tips={[{ label: t("list.noAccounts.tipPrivate") }, { label: t("list.noAccounts.tipMirror") }]}
             />
           ) : list.isPending ? (
-            <SkeletonRows rows={compact ? 7 : 12} />
+            <div className={rowColumn}>
+              <div className={dayHeading}><Skeleton className="mb-1 h-2.5 w-10" /></div>
+              <ThreadRowSkeletons compact={compact} rows={compact ? 7 : 12} />
+            </div>
           ) : list.isError ? (
             <EmptyState lit={3} title={t("list.error.title")} description={t("list.error.description")} action={<Button onClick={() => void list.refetch()}>{t("list.error.retry")}</Button>} />
           ) : !threads.length ? (
             empty
           ) : (
-            <div className={cn("relative shrink-0 pb-2", !compact && cn(column, "px-3 pt-1"))}>
+            <div className={rowColumn}>
               <AnimatePresence initial={false} key={listKey}>
                 {threads.flatMap((x, i) => {
                   const acc = accountsById.get(x.account_id);
@@ -1289,7 +1306,7 @@ export default function MailPage() {
                   const day = dayLabel(x.last_message_at);
                   const head =
                     i === 0 || day !== dayLabel(threads[i - 1].last_message_at) ? (
-                      <div key={`day-${x.id}`} className={cn("flex h-9 items-end pb-1.5 text-[11.5px] font-medium text-fg-3", compact ? "px-5" : "px-3", i > 0 && "mt-3")}>
+                      <div key={`day-${x.id}`} className={cn(dayHeading, i > 0 && "mt-3")}>
                         {day}
                       </div>
                     ) : null;
@@ -1329,8 +1346,8 @@ export default function MailPage() {
             </div>
           )}
           {threads.length > 0 && (
-            <div ref={sentinel} className="shrink-0">
-              {list.isFetchingNextPage ? <SkeletonRows rows={2} /> : <div className="h-14" />}
+            <div ref={sentinel} className={cn("shrink-0", !compact && cn(column, "px-3"))}>
+              {list.isFetchingNextPage ? <ThreadRowSkeletons compact={compact} rows={2} /> : <div className="h-14" />}
             </div>
           )}
         </div>

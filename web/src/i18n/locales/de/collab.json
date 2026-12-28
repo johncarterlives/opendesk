@@ -95,6 +95,9 @@
     }
   },
   "list": {
+    "teamMailTitle": "Mit {{team}} geteilte Postfächer",
+    "noTeamMail": "Keine geteilten Postfächer",
+    "noTeamMailHint": "Sobald jemand ein Postfach mit diesem Team teilt, erscheint es hier.",
     "label": "Unterhaltungen",
     "search": "E-Mails durchsuchen",
     "searchIn": "{{place}} durchsuchen",
@@ -269,6 +272,8 @@
     "aiFeedbackSaved": "Feedback gespeichert"
   },
   "thread": {
+    "draftBy": "Entwurf von {{name}}",
+    "writing": "{{name}} schreibt eine Antwort…",
     "label": "Unterhaltung",
     "loading": "Unterhaltung wird geladen",
     "notFound": "Diese Unterhaltung gibt es nicht mehr",
@@ -313,6 +318,11 @@
     "replyToName": "{{name}} antworten"
   },
   "composer": {
+    "draftChanged": "Dieser Entwurf wurde geändert oder entfernt. Kopiere deine Änderungen, bevor du die Unterhaltung schließt und erneut öffnest.",
+    "discardEdits": "Meine Änderungen verwerfen",
+    "discardEditsConfirm": "Deine ungespeicherten Änderungen schließen? Der gespeicherte Entwurf des Teams bleibt erhalten.",
+    "replyChanged": "Jemand hat inzwischen geantwortet. Lies die Antwort, bevor du deine sendest.",
+    "reviewed": "Ich habe die Antwort gelesen",
     "to": "An",
     "cc": "Cc",
     "bcc": "Bcc",
@@ -383,6 +393,7 @@
     "deleteTitle": "Kommentar löschen",
     "edited": "bearbeitet",
     "someone": "Ein ehemaliges Teammitglied",
+    "automation": "Automatisierung",
     "aiNote": "KI-Notiz",
     "aiNoteVia": "Über einen API-Schlüssel von {{name}} hinzugefügt",
     "aiSkipped": "{{name}} hat sich das angesehen und keinen Entwurf geschrieben: {{reason}}",

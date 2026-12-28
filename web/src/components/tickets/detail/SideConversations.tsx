@@ -75,7 +75,7 @@ export function SideConversations({ ticketId, canEdit, onStart }: { ticketId: st
                   className="group -mx-1.5 flex w-[calc(100%+12px)] items-start gap-2 rounded-md px-1.5 py-1 text-left outline-none transition-colors hover:bg-sunken focus-visible:shadow-[0_0_0_2px_var(--focus)]"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className={cn("block truncate text-[12.5px] group-hover:text-fg", state === "closed" ? "text-fg-3" : "text-fg-2")}>{th.subject}</span>
+                    <span className={cn("block truncate text-[12.5px] group-hover:text-fg", state === "closed" ? "text-fg-3" : "text-fg-2")} dir="auto">{th.subject}</span>
                     <span className="mono block truncate text-[11px] text-fg-4" data-ph-mask>
                       {[...th.to, ...th.cc].join(", ")}
                     </span>

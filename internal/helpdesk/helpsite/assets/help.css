@@ -682,11 +682,12 @@ img.glyph { object-fit: contain; }
 :root:lang(zh-CN) body { font-family: "Geist Variable", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
 :root:lang(ko) body { font-family: "Geist Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; }
 :root:lang(ar) body { font-family: "Geist Variable", "SF Arabic", "Geeza Pro", "Segoe UI", "Noto Sans Arabic", Tahoma, system-ui, sans-serif; }
-/* Negative tracking breaks Arabic joining and crowds CJK; they read better a touch looser. */
-:root:is(:lang(ar), :lang(ja), :lang(zh-CN), :lang(ko)) body * { letter-spacing: 0 !important; }
-:root:is(:lang(ar), :lang(ja), :lang(zh-CN), :lang(ko)) body { line-height: 1.6; }
+:root:lang(he) body { font-family: "Geist Variable", "SF Hebrew", "Arial Hebrew", "Segoe UI", "Noto Sans Hebrew", Arial, system-ui, sans-serif; }
+/* Negative tracking breaks Arabic joining and crowds Hebrew and CJK; they read better a touch looser. */
+:root:is(:lang(ar), :lang(he), :lang(ja), :lang(zh-CN), :lang(ko)) body * { letter-spacing: 0 !important; }
+:root:is(:lang(ar), :lang(he), :lang(ja), :lang(zh-CN), :lang(ko)) body { line-height: 1.6; }
 :root:lang(ar) h1 { line-height: 1.35; }
-:root:is(:lang(ar), :lang(ja), :lang(zh-CN), :lang(ko)) .label-caps { font-size: 12px; text-transform: none; }
+:root:is(:lang(ar), :lang(he), :lang(ja), :lang(zh-CN), :lang(ko)) .label-caps { font-size: 12px; text-transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }

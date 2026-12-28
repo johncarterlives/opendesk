@@ -48,7 +48,7 @@ function useBody(html: string, inbound: boolean, designable: boolean, remote: bo
 function Body({ body, className }: { body: SanitizedBody; className?: string }) {
   const { t } = useTranslation("inbox");
   if (body.designed) return <EmailFrame html={body.html} title={t("message.emailContent")} className={className} themed={body.note} />;
-  return <div className={cn("prose-od ph-no-capture", className)} data-ph-mask dangerouslySetInnerHTML={{ __html: body.html }} />;
+  return <div dir="auto" className={cn("prose-od ph-no-capture", className)} data-ph-mask dangerouslySetInnerHTML={{ __html: body.html }} />;
 }
 
 /** Shown while an email's images from other sites are held back, so opening it tells the sender nothing. */

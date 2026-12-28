@@ -10,6 +10,7 @@ import { AlarmClock, Archive, CircleCheck, CircleDot, Mail, MailOpen, MessageSqu
 import { forwardRef, memo, type CSSProperties, type DragEvent, type HTMLAttributes, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { MailCategory, MailFolder, MailThread, MailThreadAction } from "@/lib/api/types";
+import { mailTypingKey, useRealtime } from "@/lib/realtime/store";
 import { cn } from "@/lib/cn";
 import { fullDate, relShort } from "@/lib/format";
 import { categoryTone } from "@/lib/collab/categories";
@@ -17,6 +18,7 @@ import { participantsLine } from "@/lib/collab/recipients";
 import { tone } from "@/lib/tones";
 import { normEmail } from "@/lib/collab/recipients";
 import { Avatar, AvatarStack } from "@/components/ui/avatar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip } from "@/components/ui/tooltip";
 import { rowMotion } from "@/components/tickets/motion";
@@ -24,6 +26,39 @@ import { SnoozeMenu } from "@/components/tickets/detail/SnoozeMenu";
 import { AccountDot, LabelPill } from "./bits";
 import { ThreadMenu } from "./ThreadMenu";
 import { useHeldSends } from "./outbox";
+
+// Keep the avatar, sender and time in place as the list loads.
+const compactRow = "mx-2 my-px flex pr-3";
+const wideRow = "flex h-[68px] items-center pr-4";
+const compactLead = "items-start gap-2.5 py-3 pl-2 pr-2.5";
+const wideLead = "items-center gap-3.5 pl-2 pr-3.5";
+
+export function ThreadRowSkeletons({ compact, rows }: { compact: boolean; rows: number }) {
+  const { t } = useTranslation("ui");
+  return (
+    <div className="flex flex-col" aria-busy="true" aria-label={t("loading")}>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className={compact ? compactRow : wideRow} style={{ opacity: 1 - i * (0.8 / rows) }}>
+          <div className={cn("flex shrink-0", compact ? compactLead : wideLead)}>
+            <span className="size-1.5" />
+            <Skeleton className={cn("rounded-full", compact ? "size-8" : "size-10")} />
+          </div>
+          <div className={cn("min-w-0 flex-1", compact && "py-3")}>
+            <div className={cn("flex items-center justify-between", compact ? "h-5" : "h-6")}>
+              <Skeleton className="h-2.5 max-w-[180px]" style={{ width: `${32 + ((i * 17) % 30)}%` }} />
+              <Skeleton className="h-2 w-6" />
+            </div>
+            <div className={cn("flex items-center gap-2", compact ? "mt-0.5 h-5" : "h-[22px] pr-10")}>
+              <Skeleton className="h-2.5" style={{ width: `${(compact ? 46 : 20) + ((i * 13) % 24)}%` }} />
+              {!compact && <Skeleton className="h-2 w-1/2 opacity-60" />}
+            </div>
+            {compact && <div className="mt-0.5 flex h-5 items-center"><Skeleton className="h-2 w-5/6 opacity-60" /></div>}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export type ThreadRowProps = {
   thread: MailThread;
@@ -106,8 +141,8 @@ function AIDraftStrip({ t, busy, onDraft }: { t: MailThread; busy?: boolean; onD
         <Sparkles className="size-3" />
         {tr("thread.aiDraftBy", { name: d.drafted_by })}
       </span>
-      <span className="min-w-0 flex-1 truncate text-xs text-fg-3" data-ph-mask>
-        {to && <span className="text-fg-2">{tr("thread.draftTo", { who: to })} · </span>}
+      <span className="min-w-0 flex-1 truncate text-xs text-fg-3" dir="auto" data-ph-mask>
+        {to && <bdi className="text-fg-2">{tr("thread.draftTo", { who: to })} · </bdi>}
         {d.snippet}
       </span>
       {button("send", tr("composer.send"), tr("list.aiDraftSendHint"), <Send />, true)}
@@ -159,6 +194,16 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
   const motionProps = rowMotion(reduced);
   const who = participantsLine(t.participants, ownEmails, tr("list.me")) || tr("list.me");
   const subject = t.subject || tr("list.noSubject");
+  const writer = useRealtime((s) => s.typing[mailTypingKey(t.id)]?.[0]?.name);
+  const draftHeld = useHeldSends((s) => !!t.draft && !!s[t.draft.draft_id]);
+  const activity = writer
+    ? tr("thread.writing", { name: writer })
+    : t.draft && !draftHeld
+      ? t.draft.drafted_by ? tr("thread.draftBy", { name: t.draft.drafted_by }) : tr("thread.draft")
+      : null;
+  const draftMark = activity && (
+    <span className={cn("max-w-[45%] truncate text-[11.5px] font-medium", writer ? "text-fg-2" : "text-tone-red")} data-ph-mask>{activity}</span>
+  );
   const showCheck = selecting || selected;
   // On the inner row: the motion wrapper's own drag props are its gestures, not the browser's.
   const drag = onDragOut ? { draggable: true, onDragStart: (e: DragEvent<HTMLDivElement>) => onDragOut(t, e) } : undefined;
@@ -356,13 +401,14 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
         <div
           {...drag}
           className={cn(
-            "group relative mx-2 my-px flex cursor-pointer rounded-lg pr-3 transition-colors duration-100",
+            compactRow,
+            "group relative cursor-pointer rounded-lg transition-colors duration-100",
             active ? "bg-active" : selected ? "bg-hover" : focused ? "bg-sunken" : "hover:bg-sunken",
           )}
         >
           {/* Its target reaches back over the row's margin to the list's edge. */}
           {lead(
-            "items-start gap-2.5 py-3 pl-2 pr-2.5 before:absolute before:inset-y-0 before:-left-2 before:w-2 before:content-['']",
+            cn(compactLead, "before:absolute before:inset-y-0 before:-left-2 before:w-2 before:content-['']"),
             <>
               <span className="flex h-8 items-center">{unreadDot}</span>
               {face("lg")}
@@ -370,19 +416,20 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
           )}
           <div className="min-w-0 flex-1 py-3">
             <div className="flex items-center gap-1.5">
-              <span className={cn("min-w-0 truncate text-[13px]", t.unread ? "font-semibold text-fg" : "font-medium text-fg-2")} data-ph-mask>
+              <span className={cn("min-w-0 truncate text-[13px]", t.unread ? "font-semibold text-fg" : "font-medium text-fg-2")} dir="auto" data-ph-mask>
                 {who}
               </span>
+              {draftMark}
               {t.message_count > 1 && <span className="mono shrink-0 text-[10.5px] text-fg-4">{t.message_count}</span>}
               <span className="flex-1" />
               {t.starred && star}
               {end}
             </div>
-            <div className={cn("mt-0.5 truncate text-[13px]", t.unread ? "font-medium text-fg" : "text-fg-2")} data-ph-mask>
+            <div className={cn("mt-0.5 truncate text-[13px]", t.unread ? "font-medium text-fg" : "text-fg-2")} dir="auto" data-ph-mask>
               {subject}
             </div>
             <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-              <span className="min-w-0 flex-1 truncate text-[12.5px] text-fg-4" data-ph-mask>
+              <span className="min-w-0 flex-1 truncate text-[12.5px] text-fg-4" dir="auto" data-ph-mask>
                 {tidySnippet(t.snippet)}
               </span>
               {pills}
@@ -396,12 +443,13 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
         <div
           {...drag}
           className={cn(
-            "group relative flex h-[68px] cursor-pointer items-center rounded-xl pr-4 transition-colors duration-100",
+            wideRow,
+            "group relative cursor-pointer rounded-xl transition-colors duration-100",
             active ? "bg-active" : selected ? "bg-hover" : focused ? "bg-sunken" : "hover:bg-sunken",
           )}
         >
           {lead(
-            "items-center gap-3.5 pl-2 pr-3.5",
+            wideLead,
             <>
               {unreadDot}
               {face("xl")}
@@ -409,9 +457,10 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
           )}
           <div className="min-w-0 flex-1">
             <div className="flex h-6 items-center gap-2">
-              <span className={cn("min-w-0 truncate text-[14px] tracking-[-0.01em]", t.unread ? "font-semibold text-fg" : "font-medium text-fg-2")} data-ph-mask>
+              <span className={cn("min-w-0 truncate text-[14px] tracking-[-0.01em]", t.unread ? "font-semibold text-fg" : "font-medium text-fg-2")} dir="auto" data-ph-mask>
                 {who}
               </span>
+              {draftMark}
               {t.message_count > 1 && <span className="mono shrink-0 text-[10.5px] text-fg-4">{t.message_count}</span>}
               {pills}
               <span className="flex-1" />
@@ -420,10 +469,10 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
               {end}
             </div>
             <div className="flex min-w-0 items-baseline gap-2 pr-10 text-[13.5px] leading-[22px]">
-              <span className={cn("max-w-[60%] shrink-0 truncate", t.unread ? "font-medium text-fg" : "text-fg-2")} data-ph-mask>
+              <span className={cn("max-w-[60%] shrink-0 truncate", t.unread ? "font-medium text-fg" : "text-fg-2")} dir="auto" data-ph-mask>
                 {subject}
               </span>
-              <span className="min-w-0 flex-1 truncate text-fg-4" data-ph-mask>
+              <span className="min-w-0 flex-1 truncate text-fg-4" dir="auto" data-ph-mask>
                 {tidySnippet(t.snippet)}
               </span>
             </div>

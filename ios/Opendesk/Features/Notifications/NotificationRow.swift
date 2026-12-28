@@ -37,6 +37,7 @@ struct NotificationRow: View {
                         .font(ODFont.sans(13.5))
                         .foregroundStyle(Theme.fg3)
                         .lineLimit(2)
+                        .alignsByWritingDirection()
                 }
             }
         }

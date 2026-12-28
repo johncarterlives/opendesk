@@ -98,6 +98,9 @@
     }
   },
   "list": {
+    "teamMailTitle": "与 {{team}} 共享的邮件",
+    "noTeamMail": "暂无共享邮箱",
+    "noTeamMailHint": "与此团队共享的邮箱将显示在这里。",
     "label": "会话",
     "search": "搜索邮件",
     "searchIn": "搜索{{place}}",
@@ -254,6 +257,8 @@
     "aiFeedbackSaved": "反馈已保存"
   },
   "thread": {
+    "draftBy": "{{name}} 的草稿",
+    "writing": "{{name}} 正在撰写回复…",
     "label": "会话",
     "loading": "正在加载会话",
     "notFound": "这个会话已不存在",
@@ -299,6 +304,11 @@
     "replyToName": "回复 {{name}}"
   },
   "composer": {
+    "draftChanged": "草稿已更改或删除。请先复制你的修改，再关闭并重新打开会话。",
+    "discardEdits": "放弃我的修改",
+    "discardEditsConfirm": "放弃未保存的修改？团队已保存的草稿将保持不变。",
+    "replyChanged": "在你撰写期间已有其他人回复。发送前请先查看对方的回复。",
+    "reviewed": "我已查看回复",
     "to": "收件人",
     "cc": "抄送",
     "bcc": "密送",
@@ -356,6 +366,7 @@
     "discardDraftConfirm": "要放弃这个草稿吗？邮件账户里的草稿也会被删除。"
   },
   "comments": {
+    "automation": "自动化",
     "title": "团队评论",
     "internalHint": "只有你的团队能看到，不会发送给发件人。",
     "hint": "只有能看到此会话的同事能读到评论，评论绝不会发送给发件人。",
