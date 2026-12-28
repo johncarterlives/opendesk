@@ -565,6 +565,10 @@ a reply in its conversation, a new message or a forward in a conversation of its
   edited inline, removed whole, and swapped for the new account's when From changes. The stored email
   policy keeps the class, so a saved draft opens with its signature intact; a Gmail draft's own
   `gmail_signature` opens as a block too.
+- A draft written in Gmail keeps Gmail's lines: each line a `<div>` with no space between lines, an
+  empty line `<div><br></div>` (its `<br>` only holds the line open, so it opens as one empty line).
+  Enter in such a line starts another line, and the draft is saved with its lines written the same
+  way, so an edit here moves no line in Gmail. Paragraphs written in OpenDesk stay `<p>`.
 - Mail sent over SMTP never carries a `Bcc` header (Bcc is in the envelope only); the copy in Sent
   and drafts keep it.
 

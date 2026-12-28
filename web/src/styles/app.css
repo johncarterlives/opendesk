@@ -671,6 +671,8 @@
     overflow-wrap: anywhere;
   }
   .prose-od > * + * { margin-top: 0.65em; }
+  /* A draft written in Gmail (collab/gmailLines.ts): its lines are divs with no space between, as Gmail shows them. */
+  .prose-od.mail-lines > div:not(.react-renderer) + div:not(.react-renderer) { margin-top: 0; }
   .prose-od p:empty { min-height: 1em; }
   .prose-od a { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line-strong); }
   .prose-od a:hover { text-decoration-color: var(--fg); }

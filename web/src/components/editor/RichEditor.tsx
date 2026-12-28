@@ -100,6 +100,8 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
       StarterKit.configure({
         heading: { levels: [2, 3] },
         link: { openOnClick: false, autolink: true, HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" } },
+        // A paragraph of its own from the caller (the mail composer's keeps Gmail's lines) replaces the kit's.
+        ...(extensions.some((e) => e.name === "paragraph") ? { paragraph: false as const } : {}),
       }),
       Placeholder.configure({ placeholder: () => placeholderRef.current ?? "" }),
       Image.configure({ inline: false }),

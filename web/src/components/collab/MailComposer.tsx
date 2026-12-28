@@ -42,6 +42,7 @@ import { MailSavedReplyButton, useMailSavedReplies } from "./MailSavedReplies";
 import { holdSend, markSending, reopenDraft, undoSendSeconds } from "./outbox";
 import { RecipientField } from "./RecipientField";
 import { ReplyQuote, splitReplyQuote } from "./ReplyQuote";
+import { gmailLines, gmailLinesOut, MailParagraph } from "./gmailLines";
 
 type Upload = { key: string; file: File; status: "uploading" | "done" | "error"; attachment?: Attachment; preview?: string };
 
@@ -113,7 +114,8 @@ export function draftFromMessage(m: MailMessage): ComposerDraft {
     cc: emails(m.cc),
     bcc: emails(m.bcc),
     subject: m.subject,
-    html: m.body_html || (m.body_text ? `<p>${escapeHtml(m.body_text)}</p>` : "<p></p>"),
+    // A draft written in Gmail opens line for line as Gmail shows it.
+    html: m.body_html ? gmailLines(m.body_html) : m.body_text ? `<p>${escapeHtml(m.body_text)}</p>` : "<p></p>",
     showCc: m.cc.length > 0,
     showBcc: m.bcc.length > 0,
     draftId: m.draft_id ?? m.id,
@@ -273,7 +275,7 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
       cc: s.draft.cc.length ? s.draft.cc : undefined,
       bcc: s.draft.bcc.length ? s.draft.bcc : undefined,
       subject: s.draft.subject.trim() || (s.message && s.draft.mode !== "new" ? replySubject(s.message.subject, s.draft.mode) : ""),
-      body_html: isBlankHtml(html) ? "<p></p>" : html,
+      body_html: isBlankHtml(html) ? "<p></p>" : gmailLinesOut(html),
       attachment_ids: s.uploads.filter((u) => u.attachment).map((u) => u.attachment!.id),
       from_email: s.fromEmail,
     };
@@ -380,7 +382,7 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
   const replyExtension = savedReplies.extension;
   // The signature block's settings button opens the account's settings (its signature and its addresses').
   const extensions = useMemo(
-    () => [SignatureBlock.configure({ onSettings: () => void navigate({ to: "/settings/mail-accounts/$accountId", params: { accountId: accountIdRef.current } }) }), ReplyQuote, replyExtension],
+    () => [MailParagraph, SignatureBlock.configure({ onSettings: () => void navigate({ to: "/settings/mail-accounts/$accountId", params: { accountId: accountIdRef.current } }) }), ReplyQuote, replyExtension],
     [navigate, replyExtension],
   );
 
@@ -805,7 +807,7 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
         editable={!saving && !send.isPending && !conflict}
         extensions={extensions}
         className={variant === "floating" ? "min-h-[200px] flex-1" : "min-h-[112px] max-h-[396px]"}
-        contentClassName={cn("text-[13px]", variant === "floating" ? "min-h-[180px]" : "min-h-[96px]")}
+        contentClassName={cn("mail-lines text-[13px]", variant === "floating" ? "min-h-[180px]" : "min-h-[96px]")}
         toolbar="compact"
         toolbarFolded="responsive"
         // Send first and on the left, as Gmail and Outlook put it: where the eye lands when
