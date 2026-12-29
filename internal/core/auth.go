@@ -49,7 +49,7 @@ func errInvalidToken() *httpx.Error {
 }
 
 type coreAuthProvider struct {
-	ID   string `json:"id" enum:"google,microsoft,github,oidc"`
+	ID   string `json:"id" enum:"google,microsoft,github,oidc,apple"`
 	Name string `json:"name"`
 }
 
@@ -65,6 +65,7 @@ type coreAuthConfig struct {
 
 type coreNativeConfig struct {
 	AppAttest bool    `json:"app_attest" doc:"App Attest proofs are accepted in place of Turnstile"`
+	Apple     bool    `json:"apple" doc:"The iPhone app signs in with Apple (POST /v1/auth/apple/native)"`
 	Push      string  `json:"push" enum:"direct,relay,off" doc:"How this instance reaches iPhones"`
 	RelayURL  *string `json:"relay_url" doc:"The push relay origin when push is relay"`
 }
@@ -106,7 +107,7 @@ func (s *svc) registerAuth(api huma.API) {
 			if k := s.d.Cfg.TurnstileSiteKey; k != "" {
 				c.TurnstileSiteKey = &k
 			}
-			c.Native = coreNativeConfig{AppAttest: len(s.d.Cfg.AppAttestAppIDs) > 0, Push: s.d.Cfg.PushMode()}
+			c.Native = coreNativeConfig{AppAttest: len(s.d.Cfg.AppAttestAppIDs) > 0, Apple: s.oauth.apple.native(), Push: s.d.Cfg.PushMode()}
 			if s.push.web != nil {
 				k := s.push.web.Keys.Public
 				c.WebPushKey = &k

@@ -100,12 +100,12 @@ export function SummaryStrip({
     <div className="flex h-9 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line-soft px-2.5" aria-label={t("summary.label")} role="group">
       {partial ? (
         <Tooltip content={t("summary.firstShownHint")}>
-          <span tabIndex={0} className="mr-1 shrink-0 rounded-sm px-1 text-[11.5px] text-fg-4 outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]">
+          <span tabIndex={0} className="me-1 shrink-0 rounded-sm px-1 text-[11.5px] text-fg-4 outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]">
             {t("summary.firstShown", { count: total })}
           </span>
         </Tooltip>
       ) : (
-        <span className="mr-1 shrink-0 px-1 text-[11.5px] text-fg-4">{t("summary.total", { count: total })}</span>
+        <span className="me-1 shrink-0 px-1 text-[11.5px] text-fg-4">{t("summary.total", { count: total })}</span>
       )}
       {awaiting > 0 && <Item icon={<span className={cn("size-1.5 rounded-full", tone.blue.solid)} />} n={awaiting} label={t("summary.awaiting")} />}
       {urgent > 0 && (

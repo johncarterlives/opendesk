@@ -146,7 +146,7 @@ export function WikiTree({ onNavigate, autoFocusSearch }: { onNavigate?: () => v
         ) : isLoading ? (
           <div className="flex flex-col gap-2 px-2 pt-1">
             {[70, 52, 64, 40, 58].map((w, i) => (
-              <Skeleton key={i} className="h-3.5" style={{ width: `${w}%`, marginLeft: i % 3 === 1 ? 16 : 0 }} />
+              <Skeleton key={i} className="h-3.5" style={{ width: `${w}%`, marginInlineStart: i % 3 === 1 ? 16 : 0 }} />
             ))}
           </div>
         ) : (
@@ -190,7 +190,7 @@ function SearchResults({ term, onNavigate }: { term: string; onNavigate?: () => 
                 <Highlight text={title(h.title)} term={term} />
               </span>
             </span>
-            {h.path.length > 0 && <span className="mt-0.5 block truncate pl-6 text-[11.5px] text-fg-4">{h.path.map((p) => title(p.title)).join(" / ")}</span>}
+            {h.path.length > 0 && <span className="mt-0.5 block truncate ps-6 text-[11.5px] text-fg-4">{h.path.map((p) => title(p.title)).join(" / ")}</span>}
             {h.snippet && <Snippet hit={h} term={term} />}
           </Link>
         </li>
@@ -201,7 +201,7 @@ function SearchResults({ term, onNavigate }: { term: string; onNavigate?: () => 
 
 function Snippet({ hit, term }: { hit: WikiSearchHit; term: string }) {
   return (
-    <span className="mt-0.5 line-clamp-2 pl-6 text-[11.5px] leading-[16px] text-fg-3">
+    <span className="mt-0.5 line-clamp-2 ps-6 text-[11.5px] leading-[16px] text-fg-3">
       <Highlight text={hit.snippet} term={term} />
     </span>
   );
@@ -282,10 +282,10 @@ function Sections({ canEdit, onNavigate, onSearch }: { canEdit: boolean; onNavig
 function SectionHead({ label, folded, onFold, onHide, onCustomize, extra }: { label: ReactNode; folded: boolean; onFold: () => void; onHide: () => void; onCustomize: () => void; extra?: ReactNode }) {
   const { t } = useTranslation("wiki");
   return (
-    <div className="group/head flex h-6 items-center gap-0.5 pl-2 pr-1">
-      <button type="button" onClick={onFold} aria-expanded={!folded} className="label-caps flex min-w-0 flex-1 items-center gap-1 text-left transition-colors hover:text-fg-2">
+    <div className="group/head flex h-6 items-center gap-0.5 ps-2 pe-1">
+      <button type="button" onClick={onFold} aria-expanded={!folded} className="label-caps flex min-w-0 flex-1 items-center gap-1 text-start transition-colors hover:text-fg-2">
         <span className="min-w-0 truncate">{label}</span>
-        <ChevronRight className={cn("size-3 shrink-0 opacity-0 transition-[transform,opacity] duration-150 group-hover/head:opacity-100", !folded && "rotate-90")} />
+        <ChevronRight className={cn("size-3 shrink-0 opacity-0 transition-[transform,opacity] duration-150 group-hover/head:opacity-100", !folded ? "rotate-90" : "rtl:rotate-180")} />
       </button>
       <span className="flex items-center gap-px opacity-0 transition-opacity focus-within:opacity-100 group-hover/head:opacity-100 [@media(hover:none)]:opacity-100">
         <Menu>
@@ -378,7 +378,7 @@ function FlatRow({ node, onNavigate, actions }: { node: WikiNode; onNavigate?: (
   const title = useTitle();
   const openId = useOpenPageId();
   return (
-    <div className={cn("group relative flex h-7 items-center gap-1.5 rounded-md pl-[26px] pr-1 text-[12.5px]", node.id === openId ? "bg-active font-medium text-fg" : "text-fg-2 hover:bg-hover hover:text-fg")}>
+    <div className={cn("group relative flex h-7 items-center gap-1.5 rounded-md ps-[26px] pe-1 text-[12.5px]", node.id === openId ? "bg-active font-medium text-fg" : "text-fg-2 hover:bg-hover hover:text-fg")}>
       <Link {...pageTo(node)} onClick={onNavigate} data-wiki-row className="flex min-w-0 flex-1 items-center gap-1.5 self-stretch outline-none focus-visible:underline">
         <PageIcon icon={node.icon} />
         <span className={cn("truncate", !node.title.trim() && "text-fg-3")}>{title(node.title)}</span>

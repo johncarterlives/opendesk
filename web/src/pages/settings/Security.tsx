@@ -5,6 +5,7 @@ import { Download, Laptop, ShieldCheck, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { DeleteAccountDialog } from "@/components/account/DeleteAccountDialog";
 import { PasswordInput, StrengthMeter } from "@/components/auth/parts";
+import { IdentitiesSection } from "@/components/auth/IdentitiesSection";
 import { PasskeysSection } from "@/components/auth/PasskeysSection";
 import { SettingsPage, Section, Row, ListRow } from "@/components/layout";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +33,7 @@ export default function Security() {
     <SettingsPage title={a("security")} description={a("yourPasswordPasskeysTwofactorAuthenticationAndSignedinDevices")}>
       <PasswordSection />
       <PasskeysSection />
+      <IdentitiesSection />
       <TwoFactorSection />
       <SessionsSection />
       <DeleteAccountSection />
@@ -210,7 +212,7 @@ function SetupDialog({ onClose }: { onClose: () => void }) {
       }
       footer={
         <>
-          <span className="mr-auto mono text-[11px] text-fg-4">{a("stepOfThree", { step: step + 1 })}</span>
+          <span className="me-auto mono text-[11px] text-fg-4">{a("stepOfThree", { step: step + 1 })}</span>
           {step === 0 && (
             <Button variant="primary" disabled={!setup.data} onClick={() => setStep(1)}>
               {a("continue")}

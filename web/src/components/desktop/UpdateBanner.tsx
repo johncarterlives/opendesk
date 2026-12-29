@@ -92,7 +92,7 @@ export function DesktopUpdateBanner() {
               ) : (
                 <span className="text-fg-3">
                   {shown.version ? t("desktop.updateDownloading", { version: shown.version }) : t("desktop.updateDownloadingPlain")}
-                  <span className="ml-2 font-mono text-[11.5px] tabular-nums">{shown.percent}%</span>
+                  <span className="ms-2 font-mono text-[11.5px] tabular-nums">{shown.percent}%</span>
                 </span>
               )}
             </p>

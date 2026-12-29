@@ -16,6 +16,12 @@ widgets and the help center are backend-helpdesk.
 The web app hides what a workspace does not use: team pickers, chips and folders appear
 once the workspace has a team, brand pickers and chips once it has a second brand.
 
+A team inbox at `/teams/{teamId}` shows **Tickets** and **Mail** when an account the member
+can see explicitly names that team in its sharing settings. `/teams/{teamId}/mail` shows their
+combined inbox with unread counts and a link to each account. Conversations open under
+`/teams/{teamId}/mail/{threadId}`. Search stays within those accounts. My teams (`mine`) counts
+each account once. Team ticket filters and counts continue to describe tickets alone.
+
 ## Resource shapes
 
 ```ts

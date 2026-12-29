@@ -1,6 +1,7 @@
 // Small shared pieces for the contacts and companies directory.
 
 import type { ReactNode } from "react";
+import { i18n } from "@/i18n";
 import { Avatar } from "@/components/ui/avatar";
 import { TagChip } from "@/components/ui/badge";
 import type { TagRef } from "@/lib/api/types";
@@ -19,7 +20,7 @@ export function fieldLabel(key: string): string {
 }
 export function fieldText(v: unknown): string {
   if (Array.isArray(v)) return v.join(", ");
-  if (typeof v === "boolean") return v ? "Yes" : "No";
+  if (typeof v === "boolean") return i18n.t(v ? "inbox:fields.yes" : "inbox:fields.no");
   if (typeof v === "string" || typeof v === "number") return String(v);
   return JSON.stringify(v);
 }
@@ -32,7 +33,7 @@ export function Labels({ labels, max = 2, className }: { labels: LabelRef[]; max
       {shown.map((l) => (
         <TagChip key={l.id} name={l.name} color={l.color} />
       ))}
-      {labels.length > shown.length && <span className="mono text-[10.5px] text-fg-4">+{labels.length - shown.length}</span>}
+      {labels.length > shown.length && <span dir="ltr" className="mono shrink-0 text-[10.5px] text-fg-4">+{labels.length - shown.length}</span>}
     </span>
   );
 }

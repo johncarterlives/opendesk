@@ -55,6 +55,7 @@ type CoreWorkspaceSettings struct {
 	CollabReplyTo         *string   `json:"collab_ticket_reply_to,omitempty" enum:"address,mailbox" doc:"Where answers to a reply sent from a member's own address go when it names no Reply-To: the address's own reply-to (else the address), or the ticket's reply address. Default address"`
 	UndoSendSeconds       *int      `json:"undo_send_seconds,omitempty" enum:"0,5,10,20,30" doc:"Seconds the app holds an agent's reply on an email (or any other non-chat) ticket, with a way to take it back or make it a note, before sending it. Default 5; 0 sends at once"`
 	UndoSendChatSecs      *int      `json:"undo_send_chat_seconds,omitempty" enum:"0,5,10,20,30" doc:"The same for replies on chat tickets. Default 0: a chat reply goes at once"`
+	ChatWaitingAlerts     *string   `json:"chat_waiting_alerts,omitempty" enum:"all,except_handoffs,off" doc:"Which chats show the team live waiting alerts and timers. Defaults to all. Assignment and ticket notifications stay the same."`
 	SendAndFinish         *bool     `json:"send_and_finish_button,omitempty" doc:"Show a button that sends and solves, using the workspace's finish label next to Send in the reply composer, instead of only in its menu. Default false"`
 	AgentOnlineTime       *bool     `json:"agent_online_time,omitempty" doc:"Record each member's online time from the app's heartbeats and show it in the agents report. Default true; false records none, deletes what was recorded, and the report shows none"`
 	ReportsTeamMembers    *bool     `json:"reports_team_members,omitempty" doc:"In the reports, a team is its people: its figures also count the tickets assigned to its leads and members, and the agents report lists them alone, each with all their work. Default false: a team's figures count the tickets routed to it"`
@@ -334,6 +335,12 @@ func validateSettings(s *CoreWorkspaceSettings) (map[string]any, error) {
 			return nil, httpx.Validation("message_delete must be off, own or all.")
 		}
 		out["message_delete"] = *s.MessageDelete
+	}
+	if s.ChatWaitingAlerts != nil {
+		if !slices.Contains([]string{"all", "except_handoffs", "off"}, *s.ChatWaitingAlerts) {
+			return nil, httpx.Validation("chat_waiting_alerts must be all, except_handoffs or off.")
+		}
+		out["chat_waiting_alerts"] = *s.ChatWaitingAlerts
 	}
 	for key, v := range map[string]*int{"undo_send_seconds": s.UndoSendSeconds, "undo_send_chat_seconds": s.UndoSendChatSecs} {
 		if v == nil {

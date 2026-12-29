@@ -132,7 +132,7 @@ function ImportDialog({ open, start: from, onClose }: { open: boolean; start: Im
       <>
         <Button
           variant="ghost"
-          className="mr-auto"
+          className="me-auto"
           onClick={() => {
             setFiles([]);
             setStep({ kind: "pick" });
@@ -254,7 +254,7 @@ function FileList({ files, total, onRemove, onClear }: { files: File[]; total: n
     <div className="overflow-hidden rounded-lg border border-line bg-surface">
       <ul className="max-h-[168px] divide-y divide-line-soft overflow-y-auto">
         {files.map((f) => (
-          <li key={`${f.name}:${f.size}`} className="flex h-9 items-center gap-2.5 pl-3 pr-1.5 animate-rise-in motion-reduce:animate-none">
+          <li key={`${f.name}:${f.size}`} className="flex h-9 items-center gap-2.5 ps-3 pe-1.5 animate-rise-in motion-reduce:animate-none">
             {isZip(f) ? <FileArchive className="size-3.5 shrink-0 text-fg-3" aria-hidden /> : <FileText className="size-3.5 shrink-0 text-fg-3" aria-hidden />}
             <span className="min-w-0 flex-1 truncate text-[12.5px] text-fg">{f.name}</span>
             <span className="mono shrink-0 text-[11px] tabular-nums text-fg-4">{bytes(f.size)}</span>
@@ -265,7 +265,7 @@ function FileList({ files, total, onRemove, onClear }: { files: File[]; total: n
         ))}
       </ul>
       {files.length > 1 && (
-        <div className="flex h-8 items-center justify-between border-t border-line bg-sunken pl-3 pr-1.5 text-[11.5px] text-fg-3">
+        <div className="flex h-8 items-center justify-between border-t border-line bg-sunken ps-3 pe-1.5 text-[11.5px] text-fg-3">
           <span className="mono tabular-nums">{bytes(total)}</span>
           <Button size="xs" variant="ghost" onClick={onClear}>
             {t("import.clear")}
@@ -370,7 +370,7 @@ function SkipCard({ group }: { group: SkipGroup }) {
   let more: ReactNode = null;
   if (rest > 0)
     more = (
-      <button type="button" className="mt-0.5 text-left text-[11.5px] text-fg-3 underline-offset-2 hover:text-fg hover:underline" onClick={() => setAll(true)}>
+      <button type="button" className="mt-0.5 text-start text-[11.5px] text-fg-3 underline-offset-2 hover:text-fg hover:underline" onClick={() => setAll(true)}>
         {t("import.showAll", { count: rest })}
       </button>
     );

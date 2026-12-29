@@ -103,6 +103,7 @@ struct AssistantUserBubble: View {
                     .lineSpacing(3)
                     .foregroundStyle(Theme.fg)
                     .lineLimit(long && !open ? 12 : nil)
+                    .alignsByWritingDirection()
                     .textSelection(.enabled)
                 if long {
                     Button(open ? "Show less" : "Show more") { open.toggle() }

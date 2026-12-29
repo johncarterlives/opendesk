@@ -168,7 +168,7 @@ function ItemRow({ item, prefs, onChange }: { item: Item; prefs: SidebarPrefs; o
   const hidden = item.hideId ? isHidden(prefs, item.hideId) : false;
   const pinned = item.pin ? isPinned(prefs, item.pin) : false;
   return (
-    <li className="flex h-8 items-center gap-2 rounded-md pr-1 hover:bg-hover/60" style={{ paddingLeft: 8 + (item.depth ?? 0) * 16 }}>
+    <li className="flex h-8 items-center gap-2 rounded-md pe-1 hover:bg-hover/60" style={{ paddingInlineStart: 8 + (item.depth ?? 0) * 16 }}>
       <span className={cn("flex size-4 shrink-0 items-center justify-center text-fg-3 [&_svg]:size-3.5", hidden && "opacity-50")}>{item.icon}</span>
       <span className={cn("min-w-0 flex-1 truncate text-[12.5px]", hidden ? "text-fg-4 line-through decoration-fg-4/50" : "text-fg")}>{item.label}</span>
       {item.note && <span className="shrink-0 text-[11px] text-fg-4">{item.note}</span>}
@@ -335,7 +335,7 @@ export function CustomizeSidebar() {
                   <li key={key} {...dragProps(key)} className={cn("relative border-b border-line-soft last:border-0", dragging === key && "opacity-50", dropLine && "before:absolute before:inset-x-2 before:-top-px before:h-0.5 before:rounded-full before:bg-tone-blue-solid")}>
                     <div className="flex h-10 items-center gap-2 px-2">
                       <ReorderButtons label={ownName(s)} first={i === 0} last={i === order.length - 1} onUp={() => change(moveEntry(prefs, key, -1, collab))} onDown={() => change(moveEntry(prefs, key, 1, collab))} />
-                      <span className="min-w-0 flex-1 truncate pl-5 text-[13px] font-medium">{ownName(s)}</span>
+                      <span className="min-w-0 flex-1 truncate ps-5 text-[13px] font-medium">{ownName(s)}</span>
                       <span className="mono text-[10.5px] text-fg-4">{s.items.length}</span>
                       <IconToggle on label={t("ownSections.addRows")} iconOn={<Plus />} iconOff={<Plus />} onClick={() => ownSectionsUi.add(s.id)} />
                       <IconToggle on label={t("ownSections.rename")} iconOn={<Pencil />} iconOff={<Pencil />} onClick={() => ownSectionsUi.name({ mode: "rename", id: s.id })} />
@@ -351,7 +351,7 @@ export function CustomizeSidebar() {
                   <li key={key} {...dragProps(key)} className={cn("relative border-b border-line-soft last:border-0", dragging === key && "opacity-50", dropLine && "before:absolute before:inset-x-2 before:-top-px before:h-0.5 before:rounded-full before:bg-tone-blue-solid")}>
                     <div className="flex h-10 items-center gap-2 px-2">
                       <ReorderButtons label={names.title} first={i === 0} last={i === order.length - 1} onUp={() => change(moveEntry(prefs, key, -1, collab))} onDown={() => change(moveEntry(prefs, key, 1, collab))} />
-                      <span className={cn("min-w-0 flex-1 truncate pl-5 text-[13px] font-medium", inboxHidden && "text-fg-4")}>{names.title}</span>
+                      <span className={cn("min-w-0 flex-1 truncate ps-5 text-[13px] font-medium", inboxHidden && "text-fg-4")}>{names.title}</span>
                       <IconToggle on label={entry.scope.kind === "mailbox" ? backMailbox : backTeam} iconOn={<CornerUpLeft />} iconOff={<CornerUpLeft />} onClick={() => change(setInboxSection(prefs, entry.scope, false))} />
                       <IconToggle
                         on={!inboxHidden}
@@ -386,14 +386,14 @@ export function CustomizeSidebar() {
                             return n;
                           })
                         }
-                        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-1 text-left outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+                        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-1 text-start outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
                       >
-                        <ChevronRight className={cn("size-3.5 shrink-0 text-fg-4 transition-transform duration-150 motion-reduce:transition-none", isOpen && "rotate-90")} />
+                        <ChevronRight className={cn("size-3.5 shrink-0 text-fg-4 transition-transform duration-150 motion-reduce:transition-none", isOpen ? "rotate-90" : "rtl:rotate-180")} />
                         <span className={cn("truncate text-[13px] font-medium", sectionHidden && "text-fg-4")}>{name(id)}</span>
                         <span className="mono text-[10.5px] text-fg-4">{id === "favorites" ? livePinned.length : items.filter((x) => x.pin?.kind !== "view_section").length}</span>
                       </button>
                     ) : (
-                      <span className={cn("flex-1 truncate pl-5 text-[13px] font-medium", sectionHidden && "text-fg-4")}>{name(id)}</span>
+                      <span className={cn("flex-1 truncate ps-5 text-[13px] font-medium", sectionHidden && "text-fg-4")}>{name(id)}</span>
                     )}
                     <SectionNumbers id={id} prefs={prefs} onChange={change} />
                     <IconToggle
@@ -410,7 +410,7 @@ export function CustomizeSidebar() {
                         livePinned.length ? (
                           <ol className="flex flex-col">
                             {livePinned.map((p, j) => (
-                              <li key={`${p.kind}:${p.id}`} className="flex h-8 items-center gap-2 rounded-md pl-2 pr-1 hover:bg-hover/60">
+                              <li key={`${p.kind}:${p.id}`} className="flex h-8 items-center gap-2 rounded-md ps-2 pe-1 hover:bg-hover/60">
                                 <Pin className="size-3.5 shrink-0 fill-current text-fg-3" />
                                 <span className="min-w-0 flex-1 truncate text-[12.5px]">{pinLabel(p)}</span>
                                 <ReorderButtons label={pinLabel(p) ?? ""} first={j === 0} last={j === livePinned.length - 1} onUp={() => change(movePin(prefs, p, -1))} onDown={() => change(movePin(prefs, p, 1))} />

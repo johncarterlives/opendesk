@@ -108,7 +108,7 @@ func (s *svc) issueSession(ctx context.Context, q db.Querier, uid uuid.UUID, mfa
 		time.Now().Add(auth.RefreshTTL), client); err != nil {
 		return nil, err
 	}
-	out, err := s.tokenResponse(ctx, q, uid, sid, mfa, refresh, ri)
+	out, err := s.tokenResponse(ctx, q, uid, sid, mfa, refresh, uuid.New(), ri)
 	if err != nil {
 		return nil, err
 	}
@@ -116,9 +116,11 @@ func (s *svc) issueSession(ctx context.Context, q db.Querier, uid uuid.UUID, mfa
 	return out, nil
 }
 
-func (s *svc) tokenResponse(ctx context.Context, q db.Querier, uid, sid uuid.UUID, mfa bool, refresh string, ri reqInfo) (*authOut, error) {
-	access, _, err := s.d.Tokens.Sign(auth.Claims{Purpose: auth.PurposeAccess, SessionID: sid.String(), MFA: mfa},
-		uid.String(), auth.AccessTTL)
+// tokenResponse answers with an access token whose id is accessID, and the refresh token.
+func (s *svc) tokenResponse(ctx context.Context, q db.Querier, uid, sid uuid.UUID, mfa bool, refresh string, accessID uuid.UUID, ri reqInfo) (*authOut, error) {
+	claims := auth.Claims{Purpose: auth.PurposeAccess, SessionID: sid.String(), MFA: mfa}
+	claims.ID = accessID.String()
+	access, _, err := s.d.Tokens.Sign(claims, uid.String(), auth.AccessTTL)
 	if err != nil {
 		return nil, err
 	}
@@ -152,30 +154,40 @@ func errRefreshInvalid() *httpx.Error {
 	return httpx.E(401, "unauthenticated", "Your session has ended. Sign in again.")
 }
 
-// rotateRefresh trades a refresh token for a new one. A token that was already rotated
-// (outside a short grace window) is treated as stolen and ends its session; inside it,
-// another tab refreshed a moment earlier and the answer is 409 refresh_in_progress, so the
-// caller tries again with the new cookie instead of signing out. With expect set, the token
-// must belong to that account. keep reports a refusal that must leave the browser's cookie
-// alone: a replay inside the grace window (another tab already holds the new token) or a
-// token of another account.
+// rotateRefresh trades a refresh token for a new one. The session remembers the access token
+// each rotation issued until a request uses it (rotation_access_id, cleared by the resolver).
+//
+// The previous refresh token presented again means one of two things. While that access token
+// is unused, the answer never reached the client (an app suspended or quit mid-request, a
+// dropped connection, a closed tab), so the session rotates again from the token presented,
+// which stays the previous one. Once it was used, the client had the new token and the
+// replay is treated as stolen: the session ends. Inside a short grace window a browser's
+// replay (another tab refreshed a moment earlier) answers 409 refresh_in_progress instead, so
+// the caller tries again with the new cookie; a native client holds its token alone and gets
+// no grace. With expect set, the token must belong to that account. keep reports a refusal
+// that must leave the browser's cookie alone: a replay inside the grace window or a token of
+// another account.
 func (s *svc) rotateRefresh(ctx context.Context, token string, expect uuid.UUID, ri reqInfo) (out *authOut, keep bool, err error) {
 	if token == "" {
 		return nil, false, errRefreshInvalid()
 	}
 	h := crypto.HashToken(token)
-	var reusedUser, reusedSession uuid.UUID
+	var reusedUser, reusedSession, resentSession uuid.UUID
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		var sid, uid uuid.UUID
 		var mfa, suspended bool
 		var created, expires time.Time
-		err := tx.QueryRow(ctx, `SELECT s.id, s.user_id, s.mfa_verified, s.created_at, s.expires_at, u.suspended_at IS NOT NULL
+		const live = `SELECT s.id, s.user_id, s.mfa_verified, s.created_at, s.expires_at, u.suspended_at IS NOT NULL,
+			s.rotated_at, s.rotation_access_id IS NOT NULL
 			FROM sessions s JOIN users u ON u.id = s.user_id
-			WHERE s.refresh_hash = $1 AND s.revoked_at IS NULL FOR UPDATE OF s`, h).Scan(&sid, &uid, &mfa, &created, &expires, &suspended)
+			WHERE s.revoked_at IS NULL AND `
+		var rotated *time.Time
+		var unused, resend bool
+		err := tx.QueryRow(ctx, live+`s.refresh_hash = $1 FOR UPDATE OF s`, h).
+			Scan(&sid, &uid, &mfa, &created, &expires, &suspended, &rotated, &unused)
 		if db.IsNotFound(err) {
-			var rotated *time.Time
-			err = tx.QueryRow(ctx, `SELECT id, user_id, rotated_at FROM sessions
-				WHERE prev_refresh_hash = $1 AND revoked_at IS NULL FOR UPDATE`, h).Scan(&sid, &uid, &rotated)
+			err = tx.QueryRow(ctx, live+`s.prev_refresh_hash = $1 FOR UPDATE OF s`, h).
+				Scan(&sid, &uid, &mfa, &created, &expires, &suspended, &rotated, &unused)
 			if db.IsNotFound(err) {
 				return errRefreshInvalid()
 			}
@@ -186,20 +198,22 @@ func (s *svc) rotateRefresh(ctx context.Context, token string, expect uuid.UUID,
 				keep = true
 				return errRefreshInvalid()
 			}
-			if rotated != nil && time.Since(*rotated) < refreshReuseGrace {
+			if !ri.Native && rotated != nil && time.Since(*rotated) < refreshReuseGrace {
 				keep = true
 				return httpx.E(409, "refresh_in_progress", "Another tab refreshed this session. Try again.")
 			}
-			if _, err := endSession(ctx, tx, uid, sid); err != nil {
-				return err
+			if !unused {
+				if _, err := endSession(ctx, tx, uid, sid); err != nil {
+					return err
+				}
+				if _, err := auditUser(ctx, tx, userPrincipal(uid, ri), uid, "session.refresh_reused", map[string]any{"session_id": sid}); err != nil {
+					return err
+				}
+				reusedUser, reusedSession = uid, sid
+				return nil
 			}
-			if _, err := auditUser(ctx, tx, userPrincipal(uid, ri), uid, "session.refresh_reused", map[string]any{"session_id": sid}); err != nil {
-				return err
-			}
-			reusedUser, reusedSession = uid, sid
-			return nil
-		}
-		if err != nil {
+			resend, resentSession = true, sid
+		} else if err != nil {
 			return err
 		}
 		if expect != uuid.Nil && uid != expect {
@@ -212,16 +226,19 @@ func (s *svc) rotateRefresh(ctx context.Context, token string, expect uuid.UUID,
 			return errRefreshInvalid()
 		}
 		next := crypto.RandomToken(32)
+		accessID := uuid.New()
 		newExp := now.Add(auth.RefreshTTL)
 		if cap := created.Add(SessionMaxAge); newExp.After(cap) {
 			newExp = cap
 		}
-		if _, err := tx.Exec(ctx, `UPDATE sessions SET prev_refresh_hash = refresh_hash, refresh_hash = $2, rotated_at = now(),
-			last_used_at = now(), expires_at = $3, ip = $4, user_agent = $5 WHERE id = $1`,
-			sid, crypto.HashToken(next), newExp, ri.IP, ri.UserAgent); err != nil {
+		// A resend keeps the token presented as the previous one: the token it replaces never arrived.
+		if _, err := tx.Exec(ctx, `UPDATE sessions SET prev_refresh_hash = CASE WHEN $7 THEN prev_refresh_hash ELSE refresh_hash END,
+			refresh_hash = $2, rotated_at = now(), rotation_access_id = $6, last_used_at = now(), expires_at = $3, ip = $4, user_agent = $5
+			WHERE id = $1`,
+			sid, crypto.HashToken(next), newExp, ri.IP, ri.UserAgent, accessID, resend); err != nil {
 			return err
 		}
-		out, err = s.tokenResponse(ctx, tx, uid, sid, mfa, next, ri)
+		out, err = s.tokenResponse(ctx, tx, uid, sid, mfa, next, accessID, ri)
 		return err
 	})
 	if reusedUser != uuid.Nil {
@@ -231,6 +248,9 @@ func (s *svc) rotateRefresh(ctx context.Context, token string, expect uuid.UUID,
 	}
 	if err != nil {
 		return nil, keep, err
+	}
+	if resentSession != uuid.Nil {
+		s.d.Log.Info("refresh answer was not received; session rotated again", "session_id", resentSession)
 	}
 	return out, false, nil
 }

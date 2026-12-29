@@ -37,6 +37,9 @@ final class AccountStore {
     var passkeys: [Passkey] = []
     var passkeysLoaded = false
     var passkeysError: String?
+    var identities: [LinkedSignIn] = []
+    var identitiesLoaded = false
+    var identitiesError: String?
     var reauthPrompt: ReauthPrompt?
 
     // Library (set by AccountLibrary.swift)

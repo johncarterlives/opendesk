@@ -92,9 +92,9 @@ export function BulkBar({
           transition={springs.pop}
           role="toolbar"
           aria-label={i18n.t("indicators:tickets.bulkActions")}
-          className="absolute bottom-5 left-1/2 z-20 flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-lg border border-line bg-raised p-1 pl-3 shadow-float"
+          className="absolute bottom-5 left-1/2 z-20 flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-lg border border-line bg-raised p-1 ps-3 shadow-float"
         >
-          <span className="mr-2 whitespace-nowrap text-[12px] text-fg-2">
+          <span className="me-2 whitespace-nowrap text-[12px] text-fg-2">
             {allMatching ? t("bulk.allMatching") : <AnimatedNumber value={n} className="font-medium text-fg" />}
             {!allMatching && !compact && <> {t("bulk.selectedWord", { count: n })}</>}
           </span>

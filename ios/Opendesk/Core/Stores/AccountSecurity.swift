@@ -89,6 +89,26 @@ extension AccountStore {
         passkeys.removeAll { $0.id == passkey.id }
     }
 
+    // MARK: Linked sign-ins
+
+    func loadIdentities() async {
+        guard let api else { return }
+        do {
+            identities = try await api.get("v1/me/identities", workspace: .none)
+            identitiesError = nil
+        } catch {
+            if !error.isCancellation { identitiesError = error.userMessage }
+        }
+        identitiesLoaded = true
+    }
+
+    /// Unlinks a provider; for Apple the server also ends the app's access to the Apple ID.
+    func unlinkIdentity(_ identity: LinkedSignIn) async throws {
+        guard let api else { return }
+        try await api.delete("v1/me/identities/\(identity.id)", workspace: .none)
+        identities.removeAll { $0.id == identity.id }
+    }
+
     // MARK: Sessions
 
     func loadSessions() async {

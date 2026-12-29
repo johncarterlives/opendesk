@@ -124,7 +124,7 @@ export function CategoriesSection({ account }: { account: MailAccount }) {
         </Row>}
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line-soft py-3">
           {dirty && form.mode === "custom" && problem && (
-            <p role="alert" className="mr-auto min-w-0 text-[12px] text-danger-fg">
+            <p role="alert" className="me-auto min-w-0 text-[12px] text-danger-fg">
               {problem}
             </p>
           )}
@@ -206,14 +206,14 @@ function RulesSection({ account }: { account: MailAccount }) {
             return (
               <li key={r.id} className="group flex min-h-10 items-center gap-2.5 border-b border-line-soft px-4 py-1.5 last:border-0">
                 <span className="mono min-w-0 truncate text-[12px] text-fg">{r.sender}</span>
-                <ArrowRight className="size-3 shrink-0 text-fg-4" aria-hidden />
+                <ArrowRight className="size-3 shrink-0 text-fg-4 rtl:-scale-x-100" aria-hidden />
                 <CategoryPill category={cat} />
                 <Tooltip content={t("rules.remove", { sender: r.sender })}>
                   <Button
                     size="xs"
                     variant="ghost"
                     square
-                    className="ml-auto text-fg-4 opacity-0 transition-opacity hover:text-fg focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                    className="ms-auto text-fg-4 opacity-0 transition-opacity hover:text-fg focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                     aria-label={t("rules.remove", { sender: r.sender })}
                     icon={<X />}
                     onClick={() => remove.mutate(r)}

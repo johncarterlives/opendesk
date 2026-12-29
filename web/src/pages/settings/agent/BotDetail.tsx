@@ -461,7 +461,7 @@ function PreviewCard({
                 <span className={cn("rounded-sm px-1 py-px text-[10px] font-medium", tone[AI_TONE].chip)}>{t("detail.aiTag")}</span>
               </div>
               {draft.role.trim() && <div className="truncate text-[11px] text-fg-3">{draft.role.trim()}</div>}
-              <p className={cn("mt-1.5 whitespace-pre-wrap rounded-xl rounded-tl-sm px-3 py-2 text-[12.5px] leading-[18px] text-fg", tone[AI_TONE].soft)}>
+              <p className={cn("mt-1.5 whitespace-pre-wrap rounded-xl rounded-ss-sm px-3 py-2 text-[12.5px] leading-[18px] text-fg", tone[AI_TONE].soft)}>
                 {sample}
                 {emoji}
               </p>

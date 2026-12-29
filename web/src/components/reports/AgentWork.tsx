@@ -34,7 +34,7 @@ const ratio = (n: number | null) => (n === null ? "–" : n.toLocaleString(undef
 type Column = { key: Exclude<AgentSortKey, "name">; label: string; hint: string; show: (r: ReportsAgentRow) => string };
 
 /** The name column: each name in full on one line, kept in view (on the card's background) when the figures scroll sideways. */
-const nameCell = "sticky left-0 z-[1] whitespace-nowrap bg-surface pl-4 pr-3";
+const nameCell = "sticky start-0 z-[1] whitespace-nowrap bg-surface ps-4 pe-3";
 
 /** Each member's work in the period, sortable by any column. */
 export function AgentWorkTable({ report }: { report: ReportsAgents }) {
@@ -77,7 +77,7 @@ export function AgentWorkTable({ report }: { report: ReportsAgents }) {
         key={key}
         scope="col"
         aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
-        className={cn("whitespace-nowrap py-2 font-normal", right ? "pl-3 text-right last:pr-4" : nameCell)}
+        className={cn("whitespace-nowrap py-2 font-normal", right ? "ps-3 text-end last:pe-4" : nameCell)}
       >
         {hint ? <Tooltip content={hint}>{button}</Tooltip> : button}
       </th>
@@ -88,7 +88,7 @@ export function AgentWorkTable({ report }: { report: ReportsAgents }) {
       <table className="w-full min-w-[760px] text-[13px]">
         <caption className="sr-only">{t("work.caption")}</caption>
         <thead>
-          <tr className="border-b border-line text-left">
+          <tr className="border-b border-line text-start">
             {head("name", t("work.agent"), undefined, false)}
             {columns.map((c) => head(c.key, c.label, c.hint))}
           </tr>
@@ -103,7 +103,7 @@ export function AgentWorkTable({ report }: { report: ReportsAgents }) {
                 </span>
               </td>
               {columns.map((c) => (
-                <td key={c.key} className={cn("mono py-2 pl-3 text-right text-xs tabular-nums last:pr-4", sort.key === c.key ? "text-fg" : "text-fg-2")}>
+                <td key={c.key} className={cn("mono py-2 ps-3 text-end text-xs tabular-nums last:pe-4", sort.key === c.key ? "text-fg" : "text-fg-2")}>
                   {c.show(r)}
                 </td>
               ))}

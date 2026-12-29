@@ -110,7 +110,7 @@ function InboxPreview() {
   const now = Date.now();
 
   return (
-    <div aria-hidden className="relative hidden flex-col border-l border-line bg-sunken lg:flex">
+    <div aria-hidden className="relative hidden flex-col border-s border-line bg-sunken lg:flex">
       <div className="flex items-center justify-between px-7 pb-4 pt-9">
         <div>
           <p className="label-caps">{a("sharedInbox")}</p>
@@ -132,8 +132,8 @@ function InboxPreview() {
               <StatusIcon status={r.status} />
               <PriorityIcon priority={r.priority} muted={r.priority === "low"} />
               <Avatar name={r.who} size="sm" />
-              <span className="w-[86px] shrink-0 truncate text-[12px] font-medium text-fg">{r.who}</span>
-              <span className="min-w-0 flex-1 truncate text-[12px] text-fg-2">{r.subject}</span>
+              <span dir="auto" className="w-[86px] shrink-0 truncate text-[12px] font-medium text-fg">{r.who}</span>
+              <span dir="auto" className="min-w-0 flex-1 truncate text-[12px] text-fg-2">{r.subject}</span>
               {r.sla ? (
                 <SlaPill
                   ticket={{

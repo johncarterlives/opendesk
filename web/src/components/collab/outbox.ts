@@ -29,6 +29,8 @@ const currentOrigin = (): Origin => ({ account: getActiveAccount(), workspace: g
 export type HeldSend = {
   /** The saved draft it sends as saved (its id at /v1/collab/drafts). */
   draftId: string;
+  draftVersion?: string;
+  replyAfter?: string;
   /** The address it goes out from, for the "Sent" toast. */
   from: string;
   /** Applied only when the held send is released, never when the draft is saved. */
@@ -69,7 +71,7 @@ async function deliver(h: HeldSend, origin: Origin, opts: { keepalive?: boolean 
   const unmark = markSending(h.draftId);
   try {
     // No body: the draft is sent as saved, so a send that outlives the page stays small.
-    const query = sendQuery(h.snoozeUntil, h.followUpHours);
+    const query = sendQuery(h.snoozeUntil, h.followUpHours, h.draftVersion, h.replyAfter);
     const m = await api.collab.drafts.send(h.draftId, undefined, {
       keepalive: !!opts.keepalive, as: origin.account ?? undefined, workspace: origin.workspace ?? undefined,
       ...(query && { query }),
@@ -79,7 +81,7 @@ async function deliver(h: HeldSend, origin: Origin, opts: { keepalive?: boolean 
       qc.setQueryData<MailThreadDetail>(qk.mailThread(m.thread_id), (old) => {
         if (!old) return old;
         const messages = old.messages.filter((x) => x.id !== h.draftId && x.draft_id !== h.draftId);
-        return messages.some((x) => x.id === m.id) ? { ...old, messages } : { ...old, messages: [...messages, m], thread: { ...old.thread, message_count: messages.length + 1, last_message_at: m.sent_at } };
+        return messages.some((x) => x.id === m.id) ? { ...old, messages } : { ...old, messages: [...messages, m], thread: { ...old.thread, last_sent_id: m.id, message_count: messages.length + 1, last_message_at: m.sent_at } };
       });
       void qc.invalidateQueries({ queryKey: qk.mailThreadLists });
       void qc.invalidateQueries({ queryKey: qk.mailCounts });

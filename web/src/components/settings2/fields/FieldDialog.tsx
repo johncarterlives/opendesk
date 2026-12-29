@@ -177,7 +177,7 @@ export function FieldDialog({
                     if (hasOptions(ft) && !options.length) setOptions([{ id: "", label: "", color: "blue", uid: uid.current++ }]);
                   }}
                   className={cn(
-                    "flex items-center gap-2 rounded-md border px-2 py-1.5 text-left text-[12px] transition-[border-color,background-color,opacity] active:scale-[0.985]",
+                    "flex items-center gap-2 rounded-md border px-2 py-1.5 text-start text-[12px] transition-[border-color,background-color,opacity] active:scale-[0.985]",
                     on ? "border-fg-3 bg-sunken text-fg shadow-[0_0_0_1px_var(--fg-3)]" : "border-line text-fg-2 hover:border-line-strong",
                     locked && "opacity-35",
                   )}

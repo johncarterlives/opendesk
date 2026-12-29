@@ -8,7 +8,7 @@ import { Check, Globe } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LOCALE_NAMES, pickLocale, resetLocale, setLocale, SUPPORTED, type Locale } from "@/i18n";
+import { LOCALE_NAMES, pickLocale, resetLocale, RTL, setLocale, SUPPORTED, type Locale } from "@/i18n";
 import { floatingPanel } from "@/components/ui/popover";
 import { cn } from "@/lib/cn";
 
@@ -96,7 +96,7 @@ export function LanguageSwitcher({ current, className }: { current: Locale; clas
                   role="option"
                   aria-selected={l === current}
                   lang={l}
-                  dir={l === "ar" ? "rtl" : "ltr"}
+                  dir={RTL.has(l) ? "rtl" : "ltr"}
                   onClick={() => choose(l)}
                   className="flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-start text-[13px] text-fg-2 outline-none hover:bg-hover hover:text-fg focus-visible:bg-hover"
                 >

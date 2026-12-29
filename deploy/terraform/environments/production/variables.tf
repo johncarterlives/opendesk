@@ -342,7 +342,7 @@ variable "optional_secrets" {
     (GOOGLE_CLIENT_SECRET, GOOGLE_MAILBOX_CLIENT_SECRET, MICROSOFT_CLIENT_SECRET, MICROSOFT_MAILBOX_CLIENT_SECRET, GITHUB_CLIENT_SECRET,
     TURNSTILE_SECRET, POSTHOG_KEY, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
     STRIPE_PRICE_PRO, STRIPE_PRICE_PRO_YEARLY, STRIPE_PRICE_CREDITS, STRIPE_PRICE_PREMIUM, STRIPE_PRICE_PREMIUM_YEARLY,
-    OPENROUTER_API_KEY, ANTHROPIC_API_KEY, VOYAGE_API_KEY, APNS_KEY, CLOUDFLARE_SAAS_TOKEN,
+    OPENROUTER_API_KEY, ANTHROPIC_API_KEY, VOYAGE_API_KEY, APNS_KEY, APPLE_KEY, CLOUDFLARE_SAAS_TOKEN,
     MCP_SLACK_CLIENT_SECRET, MCP_BOX_CLIENT_SECRET, MCP_GITHUB_CLIENT_SECRET,
     COLLAB_GOOGLE_CLIENT_SECRET, COLLAB_MICROSOFT_CLIENT_SECRET, CREDENTIALS_KEY_PREVIOUS). See modules/secrets.
   EOT
@@ -354,7 +354,7 @@ variable "optional_secrets" {
       "GOOGLE_CLIENT_SECRET", "GOOGLE_MAILBOX_CLIENT_SECRET", "MICROSOFT_CLIENT_SECRET", "MICROSOFT_MAILBOX_CLIENT_SECRET", "GITHUB_CLIENT_SECRET", "TURNSTILE_SECRET", "POSTHOG_KEY",
       "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRICE_PRO", "STRIPE_PRICE_PRO_YEARLY", "STRIPE_PRICE_CREDITS",
       "STRIPE_PRICE_PREMIUM", "STRIPE_PRICE_PREMIUM_YEARLY",
-      "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "VOYAGE_API_KEY", "APNS_KEY", "CLOUDFLARE_SAAS_TOKEN",
+      "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "VOYAGE_API_KEY", "APNS_KEY", "APPLE_KEY", "CLOUDFLARE_SAAS_TOKEN",
       "MCP_SLACK_CLIENT_SECRET", "MCP_BOX_CLIENT_SECRET", "MCP_GITHUB_CLIENT_SECRET",
       "COLLAB_GOOGLE_CLIENT_SECRET", "COLLAB_MICROSOFT_CLIENT_SECRET",
       "CREDENTIALS_KEY_PREVIOUS",
@@ -427,6 +427,49 @@ variable "app_attest_app_ids" {
   description = "APP_ATTEST_APP_IDS: comma-separated TEAMID.bundle ids whose App Attest proofs stand in for Turnstile. Empty turns App Attest off."
   type        = string
   default     = ""
+}
+
+# Sign in with Apple (contracts/api.md "Sign in with Apple"). apple_bundle_ids turns on the
+# iPhone app's own Apple sign-in. With APPLE_KEY in optional_secrets (the Sign in with Apple
+# key, .p8), the web and desktop sign in with apple_services_id, and Apple grants are revoked
+# when an account goes.
+variable "apple_bundle_ids" {
+  description = "APPLE_BUNDLE_IDS: comma-separated bundle ids whose Sign in with Apple identity tokens are accepted (sh.opendesk.app). Empty turns it off in the app."
+  type        = string
+  default     = ""
+}
+
+variable "apple_services_id" {
+  description = "APPLE_SERVICES_ID: the Services ID the web and desktop sign in with Apple through. Needs APPLE_KEY."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = !contains(var.optional_secrets, "APPLE_KEY") || length(var.apple_services_id) > 0
+    error_message = "apple_services_id is required once APPLE_KEY is in optional_secrets."
+  }
+}
+
+variable "apple_team_id" {
+  description = "APPLE_TEAM_ID: the Apple developer team that owns the Sign in with Apple key."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = !contains(var.optional_secrets, "APPLE_KEY") || length(var.apple_team_id) > 0
+    error_message = "apple_team_id is required once APPLE_KEY is in optional_secrets."
+  }
+}
+
+variable "apple_key_id" {
+  description = "APPLE_KEY_ID: the key id of the Sign in with Apple key (.p8) stored as APPLE_KEY."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = !contains(var.optional_secrets, "APPLE_KEY") || length(var.apple_key_id) > 0
+    error_message = "apple_key_id is required once APPLE_KEY is in optional_secrets."
+  }
 }
 
 variable "email_legal" {

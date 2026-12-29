@@ -70,6 +70,7 @@ struct WSGeneralValues: Equatable, Sendable {
     var csatEnabled = false
     var undoSendSeconds = 5
     var undoSendChatSeconds = 0
+    var chatWaitingAlerts = ChatWaitingAlerts.all
     var snoozePresets = WSSnoozePreset.defaults
     var messageDelete = "own"
     var collabTicketReplies = true
@@ -107,7 +108,7 @@ struct WSWorkspaceInfo: Decodable, Sendable {
 
     enum SettingsKeys: String, CodingKey {
         case tickets_enabled, mail_enabled, pages_enabled, timezone, locale, locale_fixed, help_center_enabled, help_center_title
-        case csat_enabled, undo_send_seconds, undo_send_chat_seconds, snooze_presets, message_delete
+        case csat_enabled, undo_send_seconds, undo_send_chat_seconds, chat_waiting_alerts, snooze_presets, message_delete
         case collab_ticket_replies, collab_ticket_reply_to, brand_color, gravatar, domain_logos, agent_online_time
         case status_labels, priority_labels, send_and_finish_button, severity_enabled, auto_assign
     }
@@ -142,6 +143,7 @@ struct WSWorkspaceInfo: Decodable, Sendable {
             v.csatEnabled = s.lenient(Bool.self, forKey: .csat_enabled) ?? false
             v.undoSendSeconds = s.lenient(Int.self, forKey: .undo_send_seconds) ?? 5
             v.undoSendChatSeconds = s.lenient(Int.self, forKey: .undo_send_chat_seconds) ?? 0
+            v.chatWaitingAlerts = s.lenient(ChatWaitingAlerts.self, forKey: .chat_waiting_alerts) ?? .all
             let presets = s.lenient([WSSnoozePreset].self, forKey: .snooze_presets) ?? []
             v.snoozePresets = presets.isEmpty ? WSSnoozePreset.defaults : Array(presets.prefix(WSSnoozePreset.max))
             v.messageDelete = s.lenient(String.self, forKey: .message_delete) ?? "own"
@@ -170,7 +172,7 @@ enum WSLocales {
     static let all: [(code: String, name: String)] = [
         ("en", "English"), ("es", "Español"), ("fr", "Français"), ("de", "Deutsch"), ("pt", "Português"),
         ("it", "Italiano"), ("nl", "Nederlands"), ("pl", "Polski"), ("cs", "Čeština"), ("ja", "日本語"), ("zh-CN", "简体中文"),
-        ("ko", "한국어"), ("tr", "Türkçe"), ("az", "Azərbaycan dili"), ("ar", "العربية"),
+        ("ko", "한국어"), ("tr", "Türkçe"), ("az", "Azərbaycan dili"), ("ar", "العربية"), ("he", "עברית"),
     ]
 
     static func name(_ code: String) -> String { all.first { $0.code == code }?.name ?? "English" }

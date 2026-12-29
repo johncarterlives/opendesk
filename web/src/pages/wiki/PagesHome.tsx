@@ -44,29 +44,29 @@ export default function PagesHome() {
   };
 
   const header = (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
+    <header className="@container flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-line px-3 py-2 sm:px-4">
       <PagesButton />
       <h1 className="text-[13.5px] font-semibold tracking-[-0.01em] text-fg">{t("pages.title")}</h1>
-      <div className="ml-auto flex items-center gap-0.5">
+      <div className="ms-auto flex flex-wrap items-center justify-end gap-0.5">
         {/* The wiki's way in from Pages, the sidebar's one home for pages (its own row is optional). */}
         <Button variant="ghost" size="sm" asChild>
-          <Link to="/wiki">
+          <Link to="/wiki" title={t("title")}>
             <NotebookText className="size-3.5" />
-            {t("title")}
+            <span className="@max-md:sr-only">{t("title")}</span>
           </Link>
         </Button>
         {pages.length > 0 && (
           <>
             <Button variant="ghost" size="sm" asChild>
-              <Link to="/pages/graph">
+              <Link to="/pages/graph" title={t("graph.title")}>
                 <Network className="size-3.5" />
-                {t("graph.title")}
+                <span className="@max-md:sr-only">{t("graph.title")}</span>
               </Link>
             </Button>
             <Button variant="ghost" size="sm" asChild>
-              <Link to="/pages/tags">
+              <Link to="/pages/tags" title={t("tags.title")}>
                 <Hash className="size-3.5" />
-                {t("tags.title")}
+                <span className="@max-md:sr-only">{t("tags.title")}</span>
               </Link>
             </Button>
             <Tooltip content={t("home.random")}>
@@ -94,7 +94,7 @@ export default function PagesHome() {
           </MenuContent>
         </Menu>
         {canEdit && (
-          <Button variant="primary" size="sm" className="ml-1.5" icon={<Plus />} onClick={() => quickAdd.page(undefined, "pages")}>
+          <Button variant="primary" size="sm" className="ms-1.5" icon={<Plus />} onClick={() => quickAdd.page(undefined, "pages")}>
             {t("tree.newPage")}
           </Button>
         )}
@@ -170,7 +170,7 @@ function Start({ icon, label, hint, busy, onPick }: { icon: ReactNode; label: st
       type="button"
       disabled={busy}
       onClick={onPick}
-      className="flex flex-col items-start gap-1 rounded-lg border border-line bg-surface p-3 text-left shadow-xs outline-none transition-[border-color,background-color] hover:border-line-strong hover:bg-canvas focus-visible:shadow-[0_0_0_2px_var(--focus)] disabled:opacity-60 [&_svg]:size-4 [&_svg]:text-fg-3"
+      className="flex flex-col items-start gap-1 rounded-lg border border-line bg-surface p-3 text-start shadow-xs outline-none transition-[border-color,background-color] hover:border-line-strong hover:bg-canvas focus-visible:shadow-[0_0_0_2px_var(--focus)] disabled:opacity-60 [&_svg]:size-4 [&_svg]:text-fg-3"
     >
       {icon}
       <span className="mt-1 text-[13px] font-medium text-fg">{label}</span>
@@ -217,7 +217,7 @@ function PageList({ tree, nodes }: { tree: Tree; nodes: WikiNode[] }) {
               <PageIcon icon={n.icon} kind={n.kind} />
               <span className={cn("min-w-0 truncate text-[13px] font-medium text-fg", !n.title.trim() && "text-fg-3")}>{title(n.title)}</span>
               {path.length > 0 && <span className="hidden min-w-0 truncate text-xs text-fg-4 sm:inline">{path.map((p) => title(p.title)).join(" / ")}</span>}
-              <span className="ml-auto shrink-0 text-xs text-fg-4" title={fullDate(n.updated_at)}>
+              <span className="ms-auto shrink-0 text-xs text-fg-4" title={fullDate(n.updated_at)}>
                 {relLong(n.updated_at)}
               </span>
             </Link>
@@ -252,7 +252,7 @@ function Databases({ tree, nodes }: { tree: Tree; nodes: WikiNode[] }) {
                 <span className={cn("block truncate text-[13px] font-medium text-fg", !n.title.trim() && "text-fg-3")}>{title(n.title)}</span>
                 <span className="block text-xs text-fg-3">{t("pages.rows", { count: rows })}</span>
               </span>
-              <ChevronRight className="size-4 shrink-0 text-fg-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+              <ChevronRight className="size-4 shrink-0 text-fg-4 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 motion-reduce:transition-none rtl:-scale-x-100" />
             </Link>
           );
         })}

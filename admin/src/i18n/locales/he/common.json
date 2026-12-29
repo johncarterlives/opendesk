@@ -1,0 +1,141 @@
+{
+  "adminPill": "מנהל",
+  "thisInstance": "ההתקנה הזו",
+  "loading": "בטעינה",
+  "none": "ללא",
+  "noData": "אין נתונים",
+  "noReason": "לא צוינה סיבה.",
+  "saved": "נשמר",
+  "id": "מזהה",
+  "action": "פעולה",
+  "copyNamed": "העתקת {{name}}",
+  "more_one": "עוד {{count}}",
+  "more_two": "עוד {{count}}",
+  "more_other": "עוד {{count}}",
+  "clearFilters": "ניקוי החיפוש והמסננים",
+  "actions": {
+    "cancel": "ביטול",
+    "confirm": "אישור",
+    "save": "שמירה",
+    "restore": "שחזור",
+    "tryAgain": "ניסיון חוזר",
+    "loadMore": "טעינת פריטים נוספים",
+    "copy": "העתקה",
+    "copied": "הועתק",
+    "undo": "ביטול הפעולה",
+    "close": "סגירה",
+    "change": "שינוי"
+  },
+  "errors": {
+    "notFound": "לא נמצא",
+    "notFoundHint": "ייתכן שהפריט נמחק או שהקישור שגוי.",
+    "didntLoad": "הטעינה נכשלה",
+    "requestId": "מזהה הבקשה",
+    "copyRequestId": "העתקת מזהה הבקשה",
+    "generic": "משהו השתבש",
+    "network": "אין גישה ל־API. כדאי לבדוק את החיבור.",
+    "rateLimited": "יותר מדי ניסיונות. יש להמתין רגע ולנסות שוב.",
+    "forbidden": "תפקיד הניהול שלך אינו מאפשר את הפעולה הזו."
+  },
+  "time": {
+    "never": "אף פעם",
+    "justNow": "ממש עכשיו",
+    "inAMoment": "בעוד רגע",
+    "short": {
+      "s": "{{n}} שנ׳",
+      "m": "{{n}} דק׳",
+      "h": "{{n}} שע׳",
+      "d": "{{n}} ימ׳"
+    }
+  },
+  "table": {
+    "shown_one": "מוצג פריט אחד",
+    "shown_two": "מוצגים שני פריטים",
+    "shown_other": "מוצגים {{count}} פריטים",
+    "end": "סוף הרשימה"
+  },
+  "chart": {
+    "total_one": "<n>{{total}}</n> ביום אחד",
+    "total_two": "<n>{{total}}</n> ביומיים",
+    "total_other": "<n>{{total}}</n> ב־{{count}} ימים",
+    "summary_one": "{{label}}: {{total}} ביום אחד",
+    "summary_two": "{{label}}: {{total}} ביומיים",
+    "summary_other": "{{label}}: {{total}} במשך {{count}} ימים"
+  },
+  "reason": {
+    "label": "סיבה",
+    "tooLong": "יש להזין פחות מ־{{max}} תווים.",
+    "placeholder": "מה קרה ולאיזו פנייה או לאיזה דיווח זה קשור"
+  },
+  "ui": {
+    "remove": "הסרת {{name}}",
+    "areYouSure": "להמשיך?",
+    "typeToConfirm": "לאישור יש להקליד <v>{{text}}</v>",
+    "confirmText": "טקסט לאישור",
+    "dialog": "תיבת דו־שיח",
+    "hidePassword": "הסתרת הסיסמה",
+    "showPassword": "הצגת הסיסמה",
+    "search": "חיפוש",
+    "clearSearch": "ניקוי החיפוש",
+    "optional": "לא חובה",
+    "select": "בחירה"
+  },
+  "plan": {
+    "free": "חינם",
+    "pro": "Pro",
+    "premium": "Premium",
+    "self_hosted": "אירוח עצמי"
+  },
+  "subscription": {
+    "active": "פעיל",
+    "trialing": "בתקופת ניסיון",
+    "past_due": "בפיגור בתשלום",
+    "unpaid": "לא שולם",
+    "canceled": "בוטל",
+    "incomplete": "לא הושלם",
+    "incomplete_expired": "לא הושלם והתוקף פג",
+    "paused": "מושהה"
+  },
+  "suspended": "מושעה",
+  "test": "בדיקה",
+  "mailbox": {
+    "active": "פעיל",
+    "error": "שגיאה",
+    "disabled": "מושבת"
+  },
+  "check": {
+    "ok": "תקין",
+    "warn": "אזהרה",
+    "fail": "נכשל"
+  },
+  "jobState": {
+    "available": "זמינה",
+    "running": "בביצוע",
+    "retryable": "ממתינה לניסיון חוזר",
+    "scheduled": "מתוזמנת",
+    "pending": "בהמתנה",
+    "completed": "הושלמה",
+    "cancelled": "בוטלה",
+    "discarded": "נזנחה"
+  },
+  "memberRole": {
+    "owner": "בעלים",
+    "admin": "מנהל",
+    "agent": "נציג",
+    "viewer": "צופה"
+  },
+  "role": {
+    "viewer": "צופה",
+    "support": "תמיכה",
+    "super": "מנהל־על"
+  },
+  "roleHint": {
+    "viewer": "קריאה של כל הדפים ללא אפשרות לבצע שינויים",
+    "support": "חיבורים פעילים, השעיות, מגבלות, הקצאת יתרות AI, סביבות עבודה לבדיקה ומשימות",
+    "super": "הכול, כולל אימות דו־שלבי, מחיקה וניהול מנהלים"
+  },
+  "denied": {
+    "super": "נדרש תפקיד מנהל־על",
+    "role": "נדרש תפקיד {{role}} או מנהל־על"
+  }
+}

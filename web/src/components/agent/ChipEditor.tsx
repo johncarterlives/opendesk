@@ -77,7 +77,7 @@ export function ChipEditor({
                 exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: 0.92 }}
                 transition={springs.snap}
                 className={cn(
-                  "inline-flex h-6 max-w-full items-center gap-1.5 rounded-sm border border-line bg-sunken pl-2 pr-0.5 text-[12px] text-fg-2",
+                  "inline-flex h-6 max-w-full items-center gap-1.5 rounded-sm border border-line bg-sunken ps-2 pe-0.5 text-[12px] text-fg-2",
                   mono && "mono text-[11.5px]",
                 )}
               >

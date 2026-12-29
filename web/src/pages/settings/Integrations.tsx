@@ -108,16 +108,16 @@ function ConnectedRow({ x, admin, appActor }: { x: Integration; admin: boolean; 
 
   return (
     <MotionRow>
-      <div className="group flex items-center gap-3 px-4 py-2.5">
+      <div className="group flex flex-wrap items-center gap-3 px-4 py-2.5">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none"
+          className="flex min-w-0 flex-1 basis-60 items-center gap-3 text-start outline-none"
         >
           <ProviderMark provider={x.provider} name={x.name} icon={x.icon_url} />
           <div className={cn("min-w-0 flex-1", !x.enabled && "opacity-60")}>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="truncate text-[13px] font-medium text-fg">{x.name}</span>
               <span className="mono hidden truncate text-[11.5px] text-fg-4 sm:inline">{x.host}</span>
               {x.actor === "app" && (
@@ -305,7 +305,7 @@ export default function Integrations() {
             options={filters.filter((f) => f === "all" || present.has(f)).map((f) => ({ value: f, label: t(`integrations.category.${f}`) }))}
           />
         </div>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 @md/settings:grid-cols-3">
           <AnimatePresence initial={false} mode="popLayout">
             {filter === "all" && <ShopifyPanelCard key="panel-shopify" admin={admin} onAdd={() => setAddingPanel("shopify")} />}
             {cards.map((p) => (
@@ -316,7 +316,7 @@ export default function Integrations() {
             <button
               type="button"
               onClick={() => setConnecting("custom")}
-              className="flex flex-col items-start gap-1.5 rounded-lg border border-dashed border-line p-3.5 text-left transition-colors hover:border-line-strong hover:bg-surface"
+              className="flex flex-col items-start gap-1.5 rounded-lg border border-dashed border-line p-3.5 text-start transition-colors hover:border-line-strong hover:bg-surface"
             >
               <span className="text-[13px] font-medium text-fg">{t("integrations.custom.cardTitle")}</span>
               <span className="text-[12px] leading-[18px] text-fg-3">{t("integrations.custom.cardBody")}</span>

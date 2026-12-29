@@ -4,7 +4,7 @@
 // reply to another: it quotes the one it answers, and its author follows the conversation again.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CornerUpLeft, Lock, MoreHorizontal, Pencil, Reply, Sparkles, Trash2, X } from "lucide-react";
+import { CornerUpLeft, Lock, MoreHorizontal, Pencil, Reply, Sparkles, Trash2, Workflow, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -76,7 +76,7 @@ function ParentQuote({ c }: { c: MailComment }) {
   const reduce = !!useReducedMotion();
   if (c.parent_deleted) {
     return (
-      <p className="mt-0.5 flex items-center gap-1.5 border-l-2 border-line pl-2 text-[11.5px] italic text-fg-4">
+      <p className="mt-0.5 flex items-center gap-1.5 border-s-2 border-line ps-2 text-[11.5px] italic text-fg-4">
         <CornerUpLeft aria-hidden className="size-3 shrink-0" />
         {t("comments.parentDeleted")}
       </p>
@@ -84,13 +84,13 @@ function ParentQuote({ c }: { c: MailComment }) {
   }
   if (!c.reply_to || !c.parent) return null;
   const parentId = c.reply_to;
-  const name = c.parent.ai_note_by ?? c.parent.author?.name ?? t("comments.someone");
+  const name = c.parent.automation_by ?? c.parent.ai_note_by ?? c.parent.author?.name ?? t("comments.someone");
   return (
     <button
       type="button"
       onClick={() => showComment(parentId, reduce)}
       aria-label={t("comments.showParent", { name })}
-      className="mt-0.5 flex w-full min-w-0 items-center gap-1.5 rounded-sm border-l-2 border-line-strong py-px pl-2 pr-1 text-left text-[11.5px] text-fg-3 transition-colors duration-150 hover:bg-hover hover:text-fg-2 outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+      className="mt-0.5 flex w-full min-w-0 items-center gap-1.5 rounded-sm border-s-2 border-line-strong py-px ps-2 pe-1 text-start text-[11.5px] text-fg-3 transition-colors duration-150 hover:bg-hover hover:text-fg-2 outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
     >
       <CornerUpLeft aria-hidden className="size-3 shrink-0 text-fg-4" />
       <span className="shrink-0 font-medium">{name}</span>
@@ -107,16 +107,15 @@ function CommentItem({ c, threadId, canAct, fresh, onReply }: { c: MailComment; 
   const confirm = useConfirm();
   const me = useSession((s) => s.user?.id);
   const admin = atLeast(useRole(), "admin");
-  // An AI note is the key's words: it can be deleted, never edited as if a person wrote it.
-  const mine = !!c.author && c.author.id === me && !c.ai_note_by;
+  const keyName = c.automation_by ?? c.ai_note_by;
+  const mine = !!c.author && c.author.id === me && !keyName;
   const [editing, setEditing] = useState(false);
   const [html, setHtml] = useState(c.body_html);
   const extensions = useMentionExtension();
   const editor = useRef<RichEditorHandle>(null);
   const body = useMemo(() => sanitizeHtml(c.body_html), [c.body_html]);
-  // An AI note's author is the key that added it, not the member who made the key.
-  const name = c.ai_note_by ?? c.author?.name ?? t("comments.someone");
-  const ownAINote = !!c.ai_note_by && !!c.author && c.author.id === me;
+  const name = keyName ?? c.author?.name ?? t("comments.someone");
+  const ownKeyNote = !!keyName && c.author?.id === me;
   const reply = onReply
     ? () => {
         useReplyTargets.getState().set(threadId, { id: c.id, name, excerpt: firstLine(c.body_html) });
@@ -151,7 +150,11 @@ function CommentItem({ c, threadId, canAct, fresh, onReply }: { c: MailComment; 
         // A comment that arrived while the conversation is open (yours or a teammate's) glows once.
         <motion.span aria-hidden className="pointer-events-none absolute -inset-x-2 -inset-y-1.5 rounded-md bg-hover" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 1.4, delay: 0.5, ease: ease.out }} />
       )}
-      {c.ai_note_by ? (
+      {c.automation_by ? (
+        <span aria-hidden className="relative mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-sm bg-hover text-fg-2">
+          <Workflow className="size-3" />
+        </span>
+      ) : c.ai_note_by ? (
         <span aria-hidden data-ai-mark className={cn("relative mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-sm", tone[AI_TONE].soft, tone[AI_TONE].text)}>
           <Sparkles className="size-3" />
         </span>
@@ -160,12 +163,14 @@ function CommentItem({ c, threadId, canAct, fresh, onReply }: { c: MailComment; 
       )}
       <div className="relative min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
-          {c.ai_note_by ? (
+          {keyName ? (
             <>
               <Tooltip content={t("comments.aiNoteVia", { name: c.author?.name ?? t("comments.someone") })}>
-                <span className={cn("truncate text-[12.5px] font-medium", tone[AI_TONE].text)}>{name}</span>
+                <span className={cn("truncate text-[12.5px] font-medium", c.ai_note_by && tone[AI_TONE].text)}>{name}</span>
               </Tooltip>
-              <span className={cn("shrink-0 rounded-sm px-1 text-[10px] font-medium leading-4", tone[AI_TONE].soft, tone[AI_TONE].text)}>{t("comments.aiNote")}</span>
+              <span className={cn("shrink-0 rounded-sm px-1 text-[10px] font-medium leading-4", c.ai_note_by ? [tone[AI_TONE].soft, tone[AI_TONE].text] : "bg-hover text-fg-2")}>
+                {t(c.ai_note_by ? "comments.aiNote" : "comments.automation")}
+              </span>
             </>
           ) : (
             <span className="truncate text-[12.5px] font-medium">{name}</span>
@@ -176,8 +181,8 @@ function CommentItem({ c, threadId, canAct, fresh, onReply }: { c: MailComment; 
             </time>
           </Tooltip>
           {c.updated_at !== c.created_at && <span className="text-[10.5px] text-fg-4">{t("comments.edited")}</span>}
-          {canAct && !editing && (reply || mine || ownAINote || admin) && (
-            <span className="ml-auto flex items-center gap-0.5">
+          {canAct && !editing && (reply || mine || ownKeyNote || admin) && (
+            <span className="ms-auto flex items-center gap-0.5">
               {reply && (
                 <Tooltip content={t("comments.reply")}>
                   <button
@@ -190,7 +195,7 @@ function CommentItem({ c, threadId, canAct, fresh, onReply }: { c: MailComment; 
                   </button>
                 </Tooltip>
               )}
-              {(mine || ownAINote || admin) && (
+              {(mine || ownKeyNote || admin) && (
             <Menu>
               <MenuTrigger asChild>
                 <button
@@ -246,7 +251,7 @@ function CommentItem({ c, threadId, canAct, fresh, onReply }: { c: MailComment; 
         ) : (
           <>
             <ParentQuote c={c} />
-            <div className="prose-od mt-0.5 text-[12.5px] text-fg" data-ph-mask dangerouslySetInnerHTML={{ __html: body }} />
+            <div dir="auto" className="prose-od mt-0.5 text-[12.5px] text-fg" data-ph-mask dangerouslySetInnerHTML={{ __html: body }} />
           </>
         )}
       </div>
@@ -391,7 +396,7 @@ export const CommentBar = forwardRef<CommentBarHandle, { detail: MailThreadDetai
               transition={barMotion}
               className="overflow-hidden"
             >
-              <div className="flex items-center gap-1.5 border-b border-dashed border-note-line py-1 pl-2.5 pr-1 text-[11.5px] text-fg-3">
+              <div className="flex items-center gap-1.5 border-b border-dashed border-note-line py-1 ps-2.5 pe-1 text-[11.5px] text-fg-3">
                 <CornerUpLeft aria-hidden className="size-3 shrink-0 text-fg-4" />
                 <p className="min-w-0 flex-1 truncate" data-ph-mask>
                   <span className="font-medium">{t("comments.replyingTo", { name: target.name })}</span> <span className="text-fg-4">{target.excerpt}</span>
@@ -414,7 +419,7 @@ export const CommentBar = forwardRef<CommentBarHandle, { detail: MailThreadDetai
           )}
         </AnimatePresence>
         <div className="flex items-start">
-          <Lock aria-hidden className="ml-2.5 mt-[9px] size-3 shrink-0 text-fg-4" />
+          <Lock aria-hidden className="ms-2.5 mt-[9px] size-3 shrink-0 text-fg-4" />
           <RichEditor
             ref={editor}
             value={html}
@@ -446,7 +451,7 @@ export const CommentBar = forwardRef<CommentBarHandle, { detail: MailThreadDetai
               transition={barMotion}
               className="overflow-hidden"
             >
-              <div className="flex items-center gap-2 pb-2 pl-[30px] pr-2">
+              <div className="flex items-center gap-2 pb-2 ps-[30px] pe-2">
                 <p className="min-w-0 flex-1 truncate text-[11px] text-fg-4">{t("comments.hint")}</p>
                 <Button
                   size="xs"
@@ -476,13 +481,13 @@ export const CommentBar = forwardRef<CommentBarHandle, { detail: MailThreadDetai
             key="aside"
             // Everything that takes room is inside, so at width 0 it takes none and leaving moves nothing.
             // The margin gives focus rings room past the edge and closes with the width.
-            initial={reduce ? { opacity: 0 } : { opacity: 0, width: 0, marginRight: 0 }}
-            animate={{ opacity: 1, width: "auto", marginRight: -4 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, width: 0, marginRight: 0 }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, width: 0, marginInlineEnd: 0 }}
+            animate={{ opacity: 1, width: "auto", marginInlineEnd: -4 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, width: 0, marginInlineEnd: 0 }}
             transition={barMotion}
             className="-my-1 shrink-0 overflow-hidden"
           >
-            <div className="flex w-max items-center gap-1.5 py-1 pl-1.5 pr-1">{children}</div>
+            <div className="flex w-max items-center gap-1.5 py-1 ps-1.5 pe-1">{children}</div>
           </motion.div>
         )}
       </AnimatePresence>

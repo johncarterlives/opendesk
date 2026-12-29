@@ -263,7 +263,7 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
   );
 
   const slugField = (
-    <div className="flex items-center gap-1.5 rounded-md border border-line bg-sunken py-1 pl-2.5 pr-1">
+    <div className="flex items-center gap-1.5 rounded-md border border-line bg-sunken py-1 ps-2.5 pe-1">
       <label htmlFor="kb-slug" className="mono shrink-0 truncate text-xs text-fg-4">
         {/* Where it lives on the help center: in its collection, else at /a/. */}
         {collection ? `/c/${collection.slug}/` : "/a/"}
@@ -311,7 +311,7 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
         />
         <ArticleStatus status={status} />
         {multiBrand && effectiveBrand && <BrandChip brand={effectiveBrand} />}
-        <span className="ml-1 hidden items-center gap-1.5 text-xs text-fg-4 lg:inline-flex" aria-live="polite">
+        <span className="ms-1 hidden items-center gap-1.5 text-xs text-fg-4 lg:inline-flex" aria-live="polite">
           <Morph k={save.isPending ? "saving" : dirty ? "dirty" : current ? `saved-${current.updated_at}` : "new"} className="items-center gap-1.5">
             {save.isPending ? (
               <>
@@ -332,7 +332,7 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
           </Morph>
         </span>
 
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ms-auto flex items-center gap-1.5">
           {publicUrl && (
             <Tooltip content={t("editor.openInHelp")}>
               <Button asChild variant="ghost" size="sm">
@@ -437,9 +437,9 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
                 type="button"
                 onClick={() => setAdvanced((v) => !v)}
                 aria-expanded={advanced}
-                className="-ml-1 inline-flex h-6 items-center gap-1 rounded-md px-1 text-xs text-fg-3 transition-colors hover:bg-hover hover:text-fg"
+                className="-ms-1 inline-flex h-6 items-center gap-1 rounded-md px-1 text-xs text-fg-3 transition-colors hover:bg-hover hover:text-fg"
               >
-                <ChevronRight className={cn("size-3 transition-transform", advanced && "rotate-90")} />
+                <ChevronRight className={cn("size-3 transition-transform", advanced ? "rotate-90" : "rtl:rotate-180")} />
                 {t("editor.advanced")}
               </button>
               {advanced && (
@@ -458,7 +458,7 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
 
           {canEdit && editor && (
             <div className="sticky top-3 z-10 -mx-3 mt-8 rounded-lg border border-line bg-surface/95 pt-1.5 shadow-xs backdrop-blur">
-              <Toolbar editor={editor} full onImage={() => fileRef.current?.click()} end={uploading ? <span className="pr-2 text-xs text-fg-4">{t("editor.uploading")}</span> : undefined} />
+              <Toolbar editor={editor} full onImage={() => fileRef.current?.click()} end={uploading ? <span className="pe-2 text-xs text-fg-4">{t("editor.uploading")}</span> : undefined} />
             </div>
           )}
           <ArticleBodyEditor
@@ -488,7 +488,7 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
         </div>
       </div>
         {wide && (
-          <aside className="w-[300px] shrink-0 overflow-y-auto border-l border-line px-5 py-6" aria-label={t("details.title")}>
+          <aside className="w-[300px] shrink-0 overflow-y-auto border-s border-line px-5 py-6" aria-label={t("details.title")}>
             <h2 className="label-caps mb-3">{t("details.title")}</h2>
             <dl className="flex flex-col divide-y divide-line-soft text-[12.5px]">
               <Meta label={t("details.status")}>

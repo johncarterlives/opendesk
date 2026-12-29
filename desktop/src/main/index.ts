@@ -8,7 +8,7 @@ import { buildMenu } from "./menu";
 import { cancelOAuth, finishOAuth, startOAuth } from "./oauth";
 import { appPath, externalUrl, normalizeAddress, resolveInstance } from "./origins";
 import { pickerWindow, registerPickerIpc, showPicker } from "./picker";
-import { clearNotifications, setBadge, showNotification } from "./notify";
+import { badgeFollowsPage, clearNotifications, setBadge, showNotification } from "./notify";
 import { type Instance, store } from "./store";
 import { setupDevCapture } from "./devcapture";
 import { checkInBackground, checkNow, restartToUpdate, setUpdateChannel, startUpdater, updateChannel, type UpdateState, updateState } from "./updater";
@@ -232,7 +232,6 @@ function open(instance: Instance) {
     current = null;
     cancelOAuth();
     clearNotifications();
-    setBadge(0, old.win);
     old.win.destroy();
   }
   const opened: InstanceWindow = createInstanceWindow(instance, {
@@ -241,6 +240,7 @@ function open(instance: Instance) {
     },
   });
   current = opened;
+  badgeFollowsPage(opened.win);
   if (isDev) {
     // The CGWindowID on macOS, for `screencapture -l<id>` while developing.
     opened.win.once("ready-to-show", () => console.log(`window id: ${opened.win.getMediaSourceId()}`));

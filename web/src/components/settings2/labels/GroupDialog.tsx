@@ -129,7 +129,7 @@ export function MergeDialog({ label, labels, onClose, onMerge }: { label: Label;
       <div className="flex flex-col gap-3 pb-1">
         <div className="flex items-center gap-2.5 rounded-md border border-line bg-sunken px-3 py-3">
           <TagChip name={label.name} color={label.color} />
-          <ArrowRight className="size-3.5 text-fg-4" />
+          <ArrowRight className="size-3.5 text-fg-4 rtl:-scale-x-100" />
           <Picker
             items={items}
             value={into}

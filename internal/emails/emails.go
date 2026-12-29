@@ -154,6 +154,7 @@ const (
 	PasskeyAdded       SecurityChange = "passkey_added"
 	PasskeyRemoved     SecurityChange = "passkey_removed"
 	ProviderLinked     SecurityChange = "provider_linked"
+	ProviderUnlinked   SecurityChange = "provider_unlinked"
 )
 
 // securityChanges are each change's subject and first line.
@@ -166,6 +167,7 @@ var securityChanges = map[SecurityChange][2]string{
 	PasskeyAdded:       {"A passkey was added", "A passkey was added to your opendesk account. It can now be used to sign in."},
 	PasskeyRemoved:     {"A passkey was removed", "A passkey was removed from your opendesk account. It can no longer be used to sign in."},
 	ProviderLinked:     {"A sign-in method was added", "A new way to sign in was linked to your opendesk account."},
+	ProviderUnlinked:   {"A sign-in method was removed", "A way to sign in was unlinked from your opendesk account. It can no longer be used to sign in."},
 }
 
 // SecurityNotice tells a person their sign-in settings changed. detail names what changed

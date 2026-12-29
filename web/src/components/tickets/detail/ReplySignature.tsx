@@ -38,7 +38,7 @@ export function ReplySignature({ html }: { html: string }) {
             type="button"
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
-            className="ml-auto shrink-0 rounded-sm px-1 text-fg-3 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+            className="ms-auto shrink-0 rounded-sm px-1 text-fg-3 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
           >
             {open ? t("composer.signatureLess") : t("composer.signatureMore")}
           </button>

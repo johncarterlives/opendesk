@@ -175,7 +175,7 @@ export const ValueButton = forwardRef<HTMLButtonElement, ValueButtonProps>(funct
     >
       {icon}
       <span className={cn("min-w-0 truncate", empty && "text-fg-4")}>{empty ? placeholder : children}</span>
-      <ChevronDown className={cn("ml-auto", size === "md" ? "text-fg-3" : "!size-3 text-fg-4")} />
+      <ChevronDown className={cn("ms-auto", size === "md" ? "text-fg-3" : "!size-3 text-fg-4")} />
     </button>
   );
 });

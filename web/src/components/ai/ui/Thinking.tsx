@@ -108,7 +108,7 @@ export function Thinking({
             transition={{ duration: 0.22, ease: EASE }}
             className="overflow-hidden"
           >
-            <ol className="relative ml-[6px] mt-1 flex flex-col gap-0.5 border-l border-line pl-3">
+            <ol className="relative ms-[6px] mt-1 flex flex-col gap-0.5 border-s border-line ps-3">
               {rows!.map((r, i) => {
                 const body = (
                   <>

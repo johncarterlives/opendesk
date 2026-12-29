@@ -65,7 +65,7 @@ export default function WikiGraphPage() {
             height="100%"
             onOpen={(id) => void navigate(pageTo({ id, area }))}
           />
-          <div className="absolute left-3 top-3 flex w-[260px] flex-col gap-2 rounded-xl border border-line bg-raised/95 p-2.5 shadow-pop backdrop-blur">
+          <div className="absolute start-3 top-3 flex w-[260px] flex-col gap-2 rounded-xl border border-line bg-raised/95 p-2.5 shadow-pop backdrop-blur">
             <SearchInput value={query} onChange={setQuery} placeholder={t("graph.search")} />
             {focused && (
               <div className="flex items-center gap-1.5 rounded-lg bg-tone-violet-soft px-2 py-1.5 text-[12px] text-tone-violet">

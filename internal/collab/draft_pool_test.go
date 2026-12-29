@@ -32,7 +32,7 @@ func TestDraftMissingOnSingleConnectionPool(t *testing.T) {
 	s := newService(&d)
 	ctx, cancel := context.WithTimeout(w.ctx, time.Second)
 	defer cancel()
-	_, _, _, unlock, err := s.lockDraft(ctx, w.agent, ids.New().String())
+	_, _, _, unlock, err := s.lockDraft(ctx, w.agent, ids.New().String(), "", "")
 	if unlock != nil {
 		unlock()
 	}

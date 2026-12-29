@@ -3,7 +3,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { useNavigate, useParams, useRouter, useSearch, type NavigateOptions } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { AlarmClock, CircleCheck, CircleDashed, Clock, Inbox, Layers, ShieldAlert, User, Users } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Team, Ticket, TicketStatus } from "@/lib/api/types";
 import { useInboxLayout } from "@/lib/inboxLayout";
@@ -28,7 +28,7 @@ import { BulkBar } from "@/components/tickets/BulkBar";
 import { ListToolbar } from "@/components/tickets/ListToolbar";
 import { TicketPreview } from "@/components/tickets/TicketPreview";
 import { SummaryStrip, loadedCounts, stripCounts } from "@/components/tickets/SummaryStrip";
-import { WaitingBanner, chatWait, useAgentOn } from "@/components/tickets/waiting";
+import { WaitingBanner, chatWait, useChatWaiting } from "@/components/tickets/waiting";
 import { useUpdateTicket } from "@/components/tickets/useTicketActions";
 import { intent } from "@/components/tickets/motion";
 import { focusField, missingForSolve, useDisplay, useTicketFields } from "@/components/tickets/fields";
@@ -39,6 +39,7 @@ import { useDocumentTitle } from "@/app/RootLayout";
 import { conversationMaxWidth, useConversationWidth } from "@/lib/conversationWidth";
 import { TeamDot, useTeamsCtx } from "@/components/tickets/teams";
 import { ViewIcon, viewName } from "@/components/tickets/ViewIcon";
+import { TeamMailNav } from "./TeamMailNav";
 import { TeamTabs } from "./TeamTabs";
 import { InboxSwitcher } from "@/components/tickets/inboxes/InboxSwitcher";
 import { useHref } from "@/lib/links";
@@ -105,7 +106,7 @@ function FocusGlide({ listRef, id, active, rows }: { listRef: React.RefObject<HT
       animate={{ y: box.y, height: box.h }}
       transition={reduce ? { duration: 0 } : springs.glide}
     >
-      <span className={cn("absolute inset-y-2 left-0 w-0.5 rounded-r-xs transition-colors", active ? "bg-fg" : "bg-fg-4")} />
+      <span className={cn("absolute inset-y-2 start-0 w-0.5 rounded-e-xs transition-colors", active ? "bg-fg" : "bg-fg-4")} />
     </motion.div>
   );
 }
@@ -171,32 +172,41 @@ export default function InboxPage() {
   useDocumentTitle(params.ticketId ? null : title);
 
   const list = useInfiniteQuery(q.tickets(query));
-  const agentOn = useAgentOn();
-  // Unassigned in its default order puts visitors waiting in live chat first, longest
-  // wait first: they are on the page now, and email can wait a minute.
-  const pinChats = params.folder === "unassigned" && !search.sort;
+  const chat = useChatWaiting();
+  // Only chats with waiting alerts rise to the top of Unassigned, longest wait first.
+  const pinChats = chat.enabled && params.folder === "unassigned" && !search.sort;
   const tickets = useMemo(() => {
     const all = list.data?.pages.flatMap((p) => p.data) ?? [];
     if (!pinChats) return all;
     const now = Date.now();
-    const waits = new Map(all.map((t) => [t.id, chatWait(t, agentOn, now)]));
+    const waits = new Map(all.filter(chat.includes).map((t) => [t.id, chatWait(t, chat.agentOn, now)]));
     const waiting = all.filter((t) => waits.get(t.id)).sort((a, b) => waits.get(a.id)!.since - waits.get(b.id)!.since);
     return waiting.length ? [...waiting, ...all.filter((t) => !waits.get(t.id))] : all;
-  }, [list.data, pinChats, agentOn]);
+  }, [list.data, pinChats, chat]);
   const openId = params.ticketId;
   // Rows newer than this arrived live; they get a short tint.
   const shownAt = useMemo(() => Date.now(), [listKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const wide = useMedia("(min-width: 1280px)");
-  const phone = useMedia("(max-width: 767px)");
   const [layout, setLayout] = useInboxLayout();
   const previewing = !openId && wide && layout === "split" && tickets.length > 0;
   const split = !!openId || previewing;
-  const compact = split || phone;
   // Beside a ticket the list keeps the width its edge was dragged to, at most half the inbox.
   const [listWidth, setListWidth] = usePaneWidth("list");
   const pageRef = useRef<HTMLDivElement>(null);
   const listPaneRef = useRef<HTMLElement>(null);
+  // The sidebar, assistant and text zoom all change how much room a row actually has.
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    const pane = listPaneRef.current;
+    if (split || !pane) return;
+    const measure = () => setNarrow(pane.clientWidth < 800);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(pane);
+    return () => observer.disconnect();
+  }, [split]);
+  const compact = split || narrow;
 
   // ── Selection and keyboard focus ────────────────────────────────────────
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -509,7 +519,7 @@ export default function InboxPage() {
         className={cn(
           "relative flex min-h-0 flex-col",
           split
-            ? "hidden w-[var(--pane-list-live,var(--pane-list,340px))] shrink-0 border-r border-line lg:flex xl:w-[var(--pane-list-live,var(--pane-list,380px))] 2xl:w-[var(--pane-list-live,var(--pane-list,420px))]"
+            ? "hidden w-[var(--pane-list-live,var(--pane-list,340px))] shrink-0 border-e border-line lg:flex xl:w-[var(--pane-list-live,var(--pane-list,380px))] 2xl:w-[var(--pane-list-live,var(--pane-list,420px))]"
             : "min-w-0 flex-1",
         )}
       >
@@ -527,11 +537,14 @@ export default function InboxPage() {
           }
           below={
             teamId ? (
-              <TeamTabs
-                tab={tab}
-                counts={teamCounts}
-                onTab={(next) => go(params.ticketId, { ...search, tab: next === "unassigned" ? undefined : next }, true)}
-              />
+              <>
+                <TeamMailNav teamId={teamId} mine={teamsCtx.myTeams} />
+                <TeamTabs
+                  tab={tab}
+                  counts={teamCounts}
+                  onTab={(next) => go(params.ticketId, { ...search, tab: next === "unassigned" ? undefined : next }, true)}
+                />
+              </>
             ) : folder ? (
               <InboxSwitcher mailbox={search.mailbox} onPick={(mailbox) => setSearch({ ...search, mailbox })} />
             ) : undefined

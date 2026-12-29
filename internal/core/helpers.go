@@ -166,6 +166,29 @@ func requireUserWorkspace(ctx context.Context, role auth.Role) (*auth.Principal,
 	return p, nil
 }
 
+// requireAnyScope is auth.RequireWorkspace for a route that more than one API key scope opens:
+// people need role, a key any of scopes.
+func requireAnyScope(ctx context.Context, role auth.Role, scopes ...string) (*auth.Principal, error) {
+	scope := scopes[0]
+	if p := auth.FromContext(ctx); p != nil {
+		for _, s := range scopes {
+			if p.HasScope(s) {
+				scope = s
+				break
+			}
+		}
+	}
+	return auth.RequireWorkspace(ctx, role, scope)
+}
+
+// managerRole is the role p manages members with: their own, or an admin's for an API key.
+func managerRole(p *auth.Principal) auth.Role {
+	if p.Kind == auth.KindAPIKey {
+		return auth.RoleAdmin
+	}
+	return p.Role
+}
+
 // parseID parses a path id, answering 404 for malformed ids.
 func parseID(s, what string) (uuid.UUID, error) {
 	id, err := uuid.Parse(s)

@@ -16,6 +16,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/fxamacker/cbor/v2"
@@ -62,10 +63,14 @@ const (
 	flagAttestedData = 0x40
 	flagExtensions   = 0x80
 
+	// Launch validation categories (Apple's ValidationCategory), sent from iOS 27.
 	extValidationCategory = "apple_validation_category_01"
 	categoryTestFlight    = 2
 	categoryDevelopment   = 3
 	categoryAppStore      = 4
+	categoryAdHoc         = 5 // ad hoc or enterprise distribution
+	categoryDeveloperID   = 6
+	categoryOtherIdentity = 10 // signed with an identity no other category names
 )
 
 // Policy is what a server accepts.
@@ -157,32 +162,63 @@ func parseAuthenticatorData(raw []byte, attested bool) (*authenticatorData, erro
 	return ad, nil
 }
 
-// checkCategory refuses a launch category the policy does not cover. Devices
-// that report none (older systems) are judged on the rest of the checks.
+// checkCategory refuses a launch category the policy does not cover. Every
+// distribution signing is accepted: the key is already bound to an accepted app id
+// and Apple's production environment, and which distribution channel a device
+// installed from (App Store, TestFlight, App Review) is not the server's concern.
+// Development-signed builds are accepted only when the policy allows them; invalid
+// and system categories never. Devices that report none (before iOS 27) are judged
+// on the rest of the checks.
 func (ad *authenticatorData) checkCategory(allowDevelopment bool) error {
 	raw, ok := ad.extensions[extValidationCategory]
 	if !ok {
 		return nil
 	}
-	var category uint64
+	category, err := categoryValue(raw)
+	if err != nil {
+		return err
+	}
+	switch category {
+	case categoryTestFlight, categoryAppStore, categoryAdHoc, categoryDeveloperID, categoryOtherIdentity:
+		return nil
+	case categoryDevelopment:
+		if allowDevelopment {
+			return nil
+		}
+	}
+	return invalid("validation category %d is not accepted (sent as %T %v)", category, raw, raw)
+}
+
+// categoryValue reads the launch category: a CBOR unsigned integer, a byte string
+// holding the number as a little-endian integer (devices send a 4-byte one, so
+// TestFlight is 02 00 00 00), or a text string of decimal digits. Anything else is
+// refused, with the raw value in the log text.
+func categoryValue(raw any) (uint64, error) {
 	switch v := raw.(type) {
 	case uint64:
-		category = v
+		return v, nil
 	case int64:
 		if v < 0 {
-			return invalid("validation category %d", v)
+			return 0, invalid("validation category %d", v)
 		}
-		category = uint64(v)
-	default:
-		return invalid("validation category has type %T", raw)
+		return uint64(v), nil
+	case []byte:
+		if len(v) == 0 || len(v) > 8 {
+			return 0, invalid("validation category bytes %x", v)
+		}
+		var n uint64
+		for i, x := range v {
+			n |= uint64(x) << (8 * i)
+		}
+		return n, nil
+	case string:
+		n, err := strconv.ParseUint(v, 10, 64)
+		if err != nil {
+			return 0, invalid("validation category text %q", v)
+		}
+		return n, nil
 	}
-	switch {
-	case category == categoryAppStore, category == categoryTestFlight:
-		return nil
-	case category == categoryDevelopment && allowDevelopment:
-		return nil
-	}
-	return invalid("validation category %d is not accepted", category)
+	return 0, invalid("validation category has type %T", raw)
 }
 
 func matchAppID(rpIDHash []byte, appIDs []string) (string, bool) {

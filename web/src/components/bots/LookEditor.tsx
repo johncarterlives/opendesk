@@ -200,7 +200,7 @@ export function PartGrid<V extends string>({
               >
                 <BotFace look={render(v)} size={36} />
                 {on && (
-                  <span className="absolute -right-1 -top-1 flex size-3.5 items-center justify-center rounded-full bg-fg text-surface">
+                  <span className="absolute -end-1 -top-1 flex size-3.5 items-center justify-center rounded-full bg-fg text-surface">
                     <Check className="size-2.5" strokeWidth={3} />
                   </span>
                 )}
@@ -314,7 +314,7 @@ function HexInput({ value, onChange, label, className }: { value: string; onChan
     <label className={cn("flex items-center gap-2 text-[12px] text-fg-3", className)}>
       <span className="w-12 shrink-0">{label}</span>
       <span className="relative">
-        <span className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.15)]" style={{ background: isHex(value) ? value : "transparent" }} />
+        <span className="pointer-events-none absolute start-2 top-1/2 size-3.5 -translate-y-1/2 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.15)]" style={{ background: isHex(value) ? value : "transparent" }} />
         <TextInput
           inputSize="sm"
           value={text}
@@ -322,7 +322,7 @@ function HexInput({ value, onChange, label, className }: { value: string; onChan
           maxLength={7}
           spellCheck={false}
           aria-label={label}
-          className="mono w-[104px] pl-7 text-[12px] uppercase"
+          className="mono w-[104px] ps-7 text-[12px] uppercase"
           onChange={(e) => {
             const v = e.target.value.trim();
             setText(v);

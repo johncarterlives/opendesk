@@ -1,6 +1,11 @@
 package config
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/pem"
 	"log/slog"
 	"strings"
 	"testing"
@@ -163,6 +168,23 @@ func TestMailhostISPDBDefault(t *testing.T) {
 	}
 }
 
+func TestMemberDirectAdd(t *testing.T) {
+	productionEnv(t)
+	if c, err := Load(); err != nil || !c.MemberDirectAdd {
+		t.Fatalf("self-host default must be on: %v", err)
+	}
+	t.Setenv("STRIPE_SECRET_KEY", "sk_test_x")
+	t.Setenv("STRIPE_WEBHOOK_SECRET", "whsec_x")
+	t.Setenv("STRIPE_PRICE_PRO", "price_x")
+	if c, err := Load(); err != nil || c.MemberDirectAdd {
+		t.Fatalf("billing default must be off: %v", err)
+	}
+	t.Setenv("MEMBER_DIRECT_ADD", "true")
+	if c, _ := Load(); !c.MemberDirectAdd {
+		t.Fatal("MEMBER_DIRECT_ADD=true")
+	}
+}
+
 func TestHelpCenterURL(t *testing.T) {
 	cases := []struct {
 		c    Config
@@ -318,5 +340,44 @@ func TestAIAgentInstructions(t *testing.T) {
 	t.Setenv("AI_AGENT_INSTRUCTIONS", strings.Repeat("a", MaxAIAgentInstructions+1))
 	if _, err = Load(); err == nil || !strings.Contains(err.Error(), "AI_AGENT_INSTRUCTIONS") {
 		t.Fatalf("over the limit: %v", err)
+	}
+}
+
+// Sign in with Apple stays off until set; a partial or unreadable key refuses to boot, and
+// a Services ID needs the key. Errors never echo the key.
+func TestAppleConfig(t *testing.T) {
+	productionEnv(t)
+	c, err := Load()
+	if err != nil || len(c.AppleBundleIDs) != 0 || c.AppleServicesID != "" {
+		t.Fatalf("default: %v", err)
+	}
+	k, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	der, _ := x509.MarshalPKCS8PrivateKey(k)
+	key := string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))
+	set := func(services, team, keyID, key string) {
+		t.Setenv("APPLE_SERVICES_ID", services)
+		t.Setenv("APPLE_TEAM_ID", team)
+		t.Setenv("APPLE_KEY_ID", keyID)
+		t.Setenv("APPLE_KEY", key)
+	}
+	t.Setenv("APPLE_BUNDLE_IDS", "sh.opendesk.app, sh.opendesk.app.dev")
+	if c, err = Load(); err != nil || len(c.AppleBundleIDs) != 2 || c.AppleBundleIDs[1] != "sh.opendesk.app.dev" {
+		t.Fatalf("bundle ids alone: %v %v", err, c.AppleBundleIDs)
+	}
+	for name, v := range map[string][4]string{
+		"services id without key": {"sh.opendesk.web", "", "", ""},
+		"key without ids":         {"", "", "", key},
+		"key id alone":            {"", "", "KEY1234567", ""},
+		"unreadable key":          {"", "TEAM123456", "KEY1234567", "not a key at all"},
+	} {
+		set(v[0], v[1], v[2], v[3])
+		_, err := Load()
+		if err == nil || !strings.Contains(err.Error(), "APPLE_") || (v[3] != "" && strings.Contains(err.Error(), v[3])) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	set("sh.opendesk.web", "TEAM123456", "KEY1234567", key)
+	if c, err = Load(); err != nil || c.AppleServicesID != "sh.opendesk.web" || c.AppleKeyID != "KEY1234567" {
+		t.Fatalf("full: %v", err)
 	}
 }

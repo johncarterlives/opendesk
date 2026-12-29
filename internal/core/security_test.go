@@ -213,8 +213,31 @@ func TestRefreshRotation(t *testing.T) {
 	if r := u.do("POST", "/v1/auth/refresh", nil); r.Status != 200 {
 		t.Fatalf("session ended by in-grace replay: %d %s", r.Status, r.Raw)
 	}
-	// After the grace window, a replay of a rotated token ends the session.
+	// After the grace window, a rotated token whose answer never arrived (its access token
+	// unused) still refreshes, from the same cookie.
 	third := u.cookie(name)
+	if _, err := e.d.DB.Pool.Exec(context.Background(), `UPDATE sessions SET rotated_at = now() - interval '5 minutes' WHERE refresh_hash = $1`,
+		crypto.HashToken(third)); err != nil {
+		t.Fatal(err)
+	}
+	lost := e.client()
+	lost.jar.SetCookies(mustURL(e.srv.URL+"/v1/auth"), []*http.Cookie{{Name: name, Value: second, Path: "/v1/auth"}})
+	if r := lost.do("POST", "/v1/auth/refresh", nil); r.Status != 200 {
+		t.Fatalf("refresh after a lost answer: %d %s", r.Status, r.Raw)
+	}
+	// The browser holds the resent token and uses its access token; a replay of the rotated
+	// token after the grace window then ends the session.
+	u.jar.SetCookies(mustURL(e.srv.URL+"/v1/auth"), []*http.Cookie{{Name: name, Value: lost.cookie(name), Path: "/v1/auth"}})
+	r = u.do("POST", "/v1/auth/refresh", nil)
+	if r.Status != 200 {
+		t.Fatalf("refresh with the resent token: %d %s", r.Status, r.Raw)
+	}
+	u.token = r.str("access_token")
+	if r := u.do("GET", "/v1/me", nil); r.Status != 200 {
+		t.Fatalf("me: %d %s", r.Status, r.Raw)
+	}
+	second = lost.cookie(name)
+	third = u.cookie(name)
 	if _, err := e.d.DB.Pool.Exec(context.Background(), `UPDATE sessions SET rotated_at = now() - interval '5 minutes' WHERE refresh_hash = $1`,
 		crypto.HashToken(third)); err != nil {
 		t.Fatal(err)

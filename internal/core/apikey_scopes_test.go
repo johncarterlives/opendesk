@@ -157,6 +157,16 @@ func TestAPIKeyMailOrganizationGrants(t *testing.T) {
 	create := func(scopes []string, ids ...uuid.UUID) resp {
 		return c.do("POST", "/v1/api-keys", map[string]any{"name": "Triage", "scopes": scopes, "mail_account_ids": ids})
 	}
+	notes := []string{"tickets:notes", "collab:notes"}
+	if r := create(notes); r.Status != 422 {
+		t.Fatalf("Mail notes without grants: %d %s", r.Status, r.Raw)
+	}
+	if r := create(notes, other); r.Status != 404 {
+		t.Fatalf("Mail notes outside the workspace: %d %s", r.Status, r.Raw)
+	}
+	if r := create(notes, allowed); r.Status != 201 {
+		t.Fatalf("note-only key: %d %s", r.Status, r.Raw)
+	}
 	organize := []string{"tickets:read", "collab:organize"}
 	if r := create(organize); r.Status != 422 {
 		t.Fatalf("scope without accounts: %d %s", r.Status, r.Raw)

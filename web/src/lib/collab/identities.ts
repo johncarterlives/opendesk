@@ -34,7 +34,7 @@ export function identitiesOf(a: IdentityAccount): MailIdentity[] {
   return a.identities?.length ? a.identities : [primaryOf(a)];
 }
 
-/** The account's addresses besides its own (the sidebar's +N). */
+/** The account's addresses besides its own. */
 export function aliasesOf(a: IdentityAccount): MailIdentity[] {
   return identitiesOf(a).filter((i) => !i.primary);
 }

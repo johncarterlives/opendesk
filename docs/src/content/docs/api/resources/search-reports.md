@@ -46,6 +46,8 @@ curl "https://api.opendesk.sh/v1/reports/overview?from=2026-09-01&to=2026-09-30"
 
 `by_agent` is personal, as in the agents report: API keys, owners and admins get every member's row, and other members their own row alone. The other figures are the same for everyone.
 
+`solved` counts tickets first solved or closed in the range. `resolution_p50_minutes` is the median elapsed time from creation to that first solve. Reopening does not move the solve to another day or count it twice.
+
 See [Reports](/guides/reports/) for what each metric means.
 
 ## Agents report

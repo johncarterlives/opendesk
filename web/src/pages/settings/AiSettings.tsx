@@ -315,7 +315,7 @@ export default function AiSettings() {
                 {FEATURE_ORDER.filter((f) => config.costs[f] !== undefined).map((f) => (
                   <tr key={f} className="border-b border-line-soft last:border-0">
                     <td className="px-4 py-2.5 text-fg-2">{t(`features.${f}`)}</td>
-                    <td className="px-4 py-2.5 text-right">
+                    <td className="px-4 py-2.5 text-end">
                       <CostChip usd={config.costs[f]!} />
                     </td>
                   </tr>
@@ -362,7 +362,7 @@ function FeatureRow({
       description={
         <>
           {description}
-          {cost !== undefined && !config?.own_key && <CostChip usd={cost} className="ml-1.5 align-[1px]" />}
+          {cost !== undefined && !config?.own_key && <CostChip usd={cost} className="ms-1.5 align-[1px]" />}
         </>
       }
     >

@@ -73,7 +73,7 @@ export function InboxSwitcher({ mailbox, onPick }: { mailbox: string | undefined
           onClick={() => save.mutate(setInboxSection(prefs, scope, !inSection), { onError: (e) => toast.error(e, t("inboxes.saveFailed")) })}
           className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-xs text-fg-3 transition-colors hover:bg-hover hover:text-fg"
         >
-          <PanelLeft className="size-3.5" />
+          <PanelLeft className="size-3.5 rtl:-scale-x-100" />
           {inSection ? backInto : t("inboxes.ownSection")}
         </button>
       )}

@@ -171,8 +171,8 @@ export function ImportWizard({ source, onClose, onStarted }: { source: ImportSou
       title={t("wizard.title", { name })}
       description={csv ? t("wizard.csvDescription") : t("wizard.description", { name })}
       back={
-        <button type="button" onClick={leave} className="-ml-1 inline-flex h-6 items-center gap-0.5 rounded-md pl-0.5 pr-1.5 text-[12.5px] text-fg-3 transition-colors hover:bg-hover hover:text-fg">
-          <ArrowLeft className="size-3.5" />
+        <button type="button" onClick={leave} className="-ms-1 inline-flex h-6 items-center gap-0.5 rounded-md ps-0.5 pe-1.5 text-[12.5px] text-fg-3 transition-colors hover:bg-hover hover:text-fg">
+          <ArrowLeft className="size-3.5 rtl:-scale-x-100" />
           {t("title")}
         </button>
       }
@@ -258,7 +258,7 @@ export function ImportWizard({ source, onClose, onStarted }: { source: ImportSou
           {step !== "upload" && (
             <div className="flex items-center gap-2 border-t border-line pt-4">
               {at > 0 ? (
-                <Button type="button" variant="ghost" icon={<ArrowLeft />} disabled={busy} onClick={() => go(at - 1)}>
+                <Button type="button" variant="ghost" icon={<ArrowLeft className="rtl:-scale-x-100" />} disabled={busy} onClick={() => go(at - 1)}>
                   {t("wizard.back")}
                 </Button>
               ) : (
@@ -267,7 +267,7 @@ export function ImportWizard({ source, onClose, onStarted }: { source: ImportSou
                 </Button>
               )}
               {error && (
-                <span role="alert" className="min-w-0 flex-1 truncate text-right text-xs text-danger-fg" title={error}>
+                <span role="alert" className="min-w-0 flex-1 truncate text-end text-xs text-danger-fg" title={error}>
                   {error}
                 </span>
               )}
@@ -275,10 +275,10 @@ export function ImportWizard({ source, onClose, onStarted }: { source: ImportSou
                 type="submit"
                 variant="primary"
                 size="md"
-                className="ml-auto"
+                className="ms-auto"
                 loading={busy}
                 disabled={!canNext}
-                iconRight={step === "options" ? undefined : <ArrowRight />}
+                iconRight={step === "options" ? undefined : <ArrowRight className="rtl:-scale-x-100" />}
               >
                 {step === "connect"
                   ? runCheck.isPending

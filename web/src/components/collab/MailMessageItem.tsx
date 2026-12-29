@@ -3,7 +3,7 @@
 // renderer: sanitized again here, a designed email in its sandboxed frame without
 // scripts, and images from other sites (CSS url() too) held back until asked for.
 
-import { ChevronDown, ImageOff, MoreHorizontal, Paperclip } from "lucide-react";
+import { ChevronDown, ImageOff, Paperclip } from "lucide-react";
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { MailAddress, MailAttachment, MailMessage } from "@/lib/api/types";
@@ -16,6 +16,7 @@ import { escapeHtml } from "@/lib/collab/html";
 import { isForward, splitQuotedHtml, splitQuotedText } from "@/lib/collab/quote";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { QuotedToggle } from "@/components/ui/quoted-toggle";
 import { Tooltip } from "@/components/ui/tooltip";
 import { EmailFrame } from "@/components/tickets/detail/EmailFrame";
 import { AttachmentList } from "@/components/messages/Attachments";
@@ -50,14 +51,14 @@ function MailBody({ body, title }: { body: Body; title: string }) {
   return body.designed ? (
     <EmailFrame html={body.html} title={title} />
   ) : (
-    <div className="prose-od ph-no-capture text-[14.5px] leading-[1.7]" data-ph-mask dangerouslySetInnerHTML={{ __html: body.html }} />
+    <div dir="auto" className="prose-od ph-no-capture text-[14.5px] leading-[1.7]" data-ph-mask dangerouslySetInnerHTML={{ __html: body.html }} />
   );
 }
 
 function HeldImages({ onLoad }: { onLoad: () => void }) {
   const { t } = useTranslation("collab");
   return (
-    <div className="mb-2.5 flex items-center gap-2 rounded-md bg-sunken py-1 pl-2.5 pr-1 text-[11.5px] text-fg-3">
+    <div className="mb-2.5 flex items-center gap-2 rounded-md bg-sunken py-1 ps-2.5 pe-1 text-[11.5px] text-fg-3">
       <ImageOff className="size-3.5 shrink-0 text-fg-4" />
       <span className="min-w-0 flex-1">{t("thread.imagesHeld")}</span>
       <Button size="xs" variant="secondary" className="shrink-0" onClick={onLoad}>
@@ -126,7 +127,7 @@ export const MailMessageItem = memo(function MailMessageItem({
         onClick={onToggle}
         aria-expanded={false}
         aria-label={t("thread.expand", { name })}
-        className="group -mx-3 flex w-[calc(100%+1.5rem)] items-center gap-3 rounded-lg px-3 py-2.5 text-left outline-none hover:bg-sunken focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+        className="group -mx-3 flex w-[calc(100%+1.5rem)] items-center gap-3 rounded-lg px-3 py-2.5 text-start outline-none hover:bg-sunken focus-visible:shadow-[0_0_0_2px_var(--focus)]"
       >
         <Avatar name={name} src={picture} size="lg" />
         <span className={cn("w-[160px] shrink-0 truncate text-[13.5px] leading-6", m.unread ? "font-semibold text-fg" : "font-medium text-fg-2")} data-ph-mask>
@@ -141,7 +142,7 @@ export const MailMessageItem = memo(function MailMessageItem({
           {relShort(m.sent_at)} · {clock(m.sent_at)}
         </time>
         {/* The open header's fold button sits here; the time stays put. */}
-        <span aria-hidden className="-mr-1.5 flex size-6 shrink-0 items-center justify-center text-fg-4 opacity-0 group-hover:opacity-100">
+        <span aria-hidden className="-me-1.5 flex size-6 shrink-0 items-center justify-center text-fg-4 opacity-0 group-hover:opacity-100">
           <ChevronDown className="size-3.5 -rotate-90" />
         </span>
       </button>
@@ -189,30 +190,20 @@ export const MailMessageItem = memo(function MailMessageItem({
           </time>
         </Tooltip>
         <Tooltip content={t("thread.collapse")}>
-          <button type="button" onClick={fold} aria-label={t("thread.collapse")} aria-expanded className="-mr-1.5 flex size-6 shrink-0 items-center justify-center rounded-md text-fg-4 hover:bg-hover hover:text-fg">
+          <button type="button" onClick={fold} aria-label={t("thread.collapse")} aria-expanded className="-me-1.5 flex size-6 shrink-0 items-center justify-center rounded-md text-fg-4 hover:bg-hover hover:text-fg">
             <ChevronDown className="size-3.5" />
           </button>
         </Tooltip>
       </header>
-      <div className="pb-2 pl-11 pt-2">
+      <div className="pb-2 ps-11 pt-2">
         <SenderWarning m={m} details={details.data} />
         {held > 0 && <HeldImages onLoad={() => setRemote(true)} />}
         <MailBody body={body} title={t("thread.emailContent")} />
         {quoted && (
           <div>
-            <Tooltip content={showQuoted ? t("thread.hideQuoted") : t("thread.showQuoted")}>
-              <button
-                type="button"
-                aria-expanded={showQuoted}
-                aria-label={showQuoted ? t("thread.hideQuoted") : t("thread.showQuoted")}
-                onClick={() => setShowQuoted((v) => !v)}
-                className="mt-2 inline-flex h-4 items-center rounded-sm bg-hover px-1.5 text-fg-3 outline-none transition-colors hover:bg-active hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
-              >
-                <MoreHorizontal className="size-3.5" />
-              </button>
-            </Tooltip>
+            <QuotedToggle open={showQuoted} label={showQuoted ? t("thread.hideQuoted") : t("thread.showQuoted")} onToggle={() => setShowQuoted((v) => !v)} />
             {showQuoted && (
-              <div className="mt-2 border-l-2 border-line pl-3 text-fg-3">
+              <div className="mt-2 border-s-2 border-line ps-3 text-fg-3">
                 <MailBody body={quoted} title={t("thread.quotedContent")} />
               </div>
             )}

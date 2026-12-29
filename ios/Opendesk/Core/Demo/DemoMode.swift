@@ -70,9 +70,9 @@ enum DemoMode {
         selfHosted: false
     )
 
-    /// Email and password only: no human check, no OAuth or passkeys (they would leave the device).
+    /// Email and password, and Sign in with Apple answered on the device: no human check, no OAuth or passkeys (they would leave it).
     static let authConfig: AuthConfig = {
-        let json = #"{"providers":[],"password_login":true,"signup_enabled":true,"passkeys":false,"native":{"app_attest":false,"push":"direct","relay_url":null}}"#
+        let json = #"{"providers":[],"password_login":true,"signup_enabled":true,"passkeys":false,"native":{"app_attest":false,"push":"direct","relay_url":null,"apple":true}}"#
         return try! APICoding.decoder.decode(AuthConfig.self, from: Data(json.utf8))
     }()
 

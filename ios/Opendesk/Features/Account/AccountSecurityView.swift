@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Password, two-factor, passkeys and sessions.
+/// Password, two-factor, passkeys, linked sign-ins and sessions.
 struct AccountSecurityView: View {
     @Environment(AppEnvironment.self) private var env
     @Environment(AccountStore.self) private var store
@@ -40,6 +40,7 @@ struct AccountSecurityView: View {
             if env.session.instance.passkeysSupported {
                 AccountPasskeysSection()
             }
+            AccountIdentitiesSection()
             AccountSessionsSection()
         }
         .sheet(item: $sheet) { sheet in

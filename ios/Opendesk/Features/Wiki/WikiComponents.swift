@@ -161,6 +161,7 @@ struct WikiSearchRow: View {
                             .font(ODFont.sans(13.5))
                             .foregroundStyle(Theme.fg2)
                             .lineLimit(2)
+                            .alignsByWritingDirection()
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

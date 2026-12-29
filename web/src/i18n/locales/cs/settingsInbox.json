@@ -333,6 +333,13 @@
     }
   },
   "edit": {
+    "like": {
+      "name": "Zprávy od {{sender}}",
+      "domain": "Všichni odesílatelé z {{domain}}",
+      "sender": "Jen {{address}}",
+      "subject": "Shodovat se i s předmětem",
+      "noSubject": "Neshodovat se s předmětem"
+    },
     "fallbackTitle": "Automatizace",
     "back": "Automatizace",
     "newTitle": "Nová automatizace",
@@ -662,6 +669,13 @@
       "label": "Přiřadit navazující tikety řešiteli uzavřeného tiketu",
       "on": "Navazující tiket připadne řešiteli uzavřeného tiketu, pokud stále může přijímat tikety a v případě soukromého týmu je jeho členem",
       "off": "Navazující tikety přicházejí nepřiřazené jako každý nový tiket"
+    },
+    "alertQuotesTitle": "E-maily s upozorněním",
+    "alertQuotesHint": "Upozornění na nové tikety a odpovědi, v aplikaci i e-mailem.",
+    "alertQuotes": {
+      "label": "Citovat zprávu v upozorněních",
+      "on": "Upozornění obsahují, co zákazník napsal, až 1 000 znaků i se zalomením řádků, takže si to přečtete bez otevření tiketu",
+      "off": "Upozornění ukazují jednořádkový úryvek a upozornění na nový tiket ukazují odesílatele a předmět"
     },
     "chat": {
       "title": "Živé chaty",

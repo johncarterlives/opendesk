@@ -93,7 +93,7 @@ function NumberMenu({ item, kind, nums, onPick }: { item: SpaceItem; kind: "mail
 }
 
 /** The line where a drag would land. */
-const Line = ({ inset }: { inset?: boolean }) => <div aria-hidden className={cn("pointer-events-none h-0.5 rounded-full bg-tone-blue-solid", inset ? "ml-9 mr-3" : "mx-3")} />;
+const Line = ({ inset }: { inset?: boolean }) => <div aria-hidden className={cn("pointer-events-none h-0.5 rounded-full bg-tone-blue-solid", inset ? "ms-9 me-3" : "mx-3")} />;
 
 /** The grip a section, row or group is dragged by; an arrow key, Alt or not, moves it one place. */
 function Grip({ label, id, props, onStep }: { label: string; id: string; props: ReturnType<ReturnType<typeof useEditDrag<EditSource>>["handle"]>; onStep: (dir: -1 | 1) => void }) {
@@ -239,7 +239,7 @@ export function SpaceArrange({
   const groupRows = (gk: string, g: GroupView) => {
     if (g.rows === "loading")
       return (
-        <div className="py-1.5 pl-9">
+        <div className="py-1.5 ps-9">
           <span className="skeleton block h-2.5 w-32" />
         </div>
       );
@@ -257,8 +257,8 @@ export function SpaceArrange({
               {lineAt(gk, r.key) && <Line inset />}
               <div
                 data-edit-row={r.key}
-                className={cn("group/row flex h-8 items-center gap-1.5 pr-1.5 transition-opacity duration-150 motion-reduce:transition-none", r.hidden && "opacity-50", isDragged(gk, r.key) && "opacity-40")}
-                style={{ paddingLeft: 32 + (r.depth ?? 0) * 14 }}
+                className={cn("group/row flex h-8 items-center gap-1.5 pe-1.5 transition-opacity duration-150 motion-reduce:transition-none", r.hidden && "opacity-50", isDragged(gk, r.key) && "opacity-40")}
+                style={{ paddingInlineStart: 32 + (r.depth ?? 0) * 14 }}
               >
                 <Grip label={t("editor.move", { name: r.label })} id={grip} props={handle({ kind: "row", from: gk, key: r.key }, r.label)} onStep={(dir) => stepRowFrom(gk, r.key, grip, dir)} />
                 <span className="flex size-4 shrink-0 items-center justify-center text-fg-3 [&_svg]:size-3.5">{r.icon}</span>
@@ -313,8 +313,8 @@ export function SpaceArrange({
           );
         })}
         {lineAt(gk, null) && <Line inset />}
-        {!g.rows.length && <p className="flex h-8 items-center pl-9 text-[12px] text-fg-4">{fav ? t("editor.favoritesEmpty") : t("editor.groupEmpty")}</p>}
-        {fav && <p className="flex h-7 items-center pl-9 text-[11.5px] text-fg-4">{starter ? t("editor.favoritesTheirs") : t("editor.favoritesYours")}</p>}
+        {!g.rows.length && <p className="flex h-8 items-center ps-9 text-[12px] text-fg-4">{fav ? t("editor.favoritesEmpty") : t("editor.groupEmpty")}</p>}
+        {fav && <p className="flex h-7 items-center ps-9 text-[11.5px] text-fg-4">{starter ? t("editor.favoritesTheirs") : t("editor.favoritesYours")}</p>}
       </>
     );
   };
@@ -340,7 +340,7 @@ export function SpaceArrange({
                 dropAt?.kind === "row" && dropAt.section === sec.id && "border-line-strong",
               )}
             >
-              <div data-edit-head="" className="group/row flex h-10 items-center gap-1.5 pl-1.5 pr-1.5">
+              <div data-edit-head="" className="group/row flex h-10 items-center gap-1.5 ps-1.5 pe-1.5">
                 <Grip label={t("editor.move", { name: sectionName(sec, si) })} id={`section|${sec.id}`} props={handle({ kind: "section", key: sec.id }, sectionName(sec, si))} onStep={(dir) => stepSection(sec.id, dir)} />
                 <input
                   value={title}
@@ -404,7 +404,7 @@ export function SpaceArrange({
                   const favorites = fg && canMoveRow(space, sec.id, key, fg) ? fg : undefined;
                   const markHere = marks && !isEverywhere(item) && d;
                   const header = (
-                    <div className={cn("group/row flex h-9 items-center gap-1.5 pl-1.5 pr-1.5", gone && "opacity-60")}>
+                    <div className={cn("group/row flex h-9 items-center gap-1.5 ps-1.5 pe-1.5", gone && "opacity-60")}>
                       <Grip label={t("editor.move", { name: label || t("editor.unavailable") })} id={grip} props={handle({ kind: "row", from: sec.id, key }, label || key)} onStep={(dir) => stepRowFrom(sec.id, key, grip, dir)} />
                       {group && (
                         <button
@@ -414,7 +414,7 @@ export function SpaceArrange({
                           onClick={() => setFolds((f) => ({ ...f, [key]: !group.open }))}
                           className={cn(iconBtn, "size-5")}
                         >
-                          <ChevronRight className={cn("transition-transform duration-150 motion-reduce:transition-none", group.open && "rotate-90")} />
+                          <ChevronRight className={cn("transition-transform duration-150 motion-reduce:transition-none", group.open ? "rotate-90" : "rtl:rotate-180")} />
                         </button>
                       )}
                       <span className={cn("flex size-4 shrink-0 items-center justify-center text-fg-3 [&_svg]:size-3.5", gone && "opacity-40")}>{look && look !== "loading" ? look.icon : null}</span>
@@ -492,7 +492,7 @@ export function SpaceArrange({
                         {group ? (
                           <div data-edit-section={key} className={cn("rounded-md transition-colors duration-150 motion-reduce:transition-none", dropAt?.kind === "row" && dropAt.section === key && "bg-hover/50")}>
                             {header}
-                            {group.open && <div className="relative pb-1 before:absolute before:bottom-1.5 before:left-[23px] before:top-0 before:w-px before:bg-line-soft">{groupRows(key, group)}</div>}
+                            {group.open && <div className="relative pb-1 before:absolute before:bottom-1.5 before:start-[23px] before:top-0 before:w-px before:bg-line-soft">{groupRows(key, group)}</div>}
                           </div>
                         ) : (
                           header

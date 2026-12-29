@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Observation
 
@@ -149,6 +150,48 @@ final class SignInFlow: Identifiable {
             let code_verifier: String
         }
         let result: AuthResult = try await api.post("v1/auth/oauth/exchange", body: Body(code: code, code_verifier: verifier), workspace: .none, authorized: false)
+        return try await complete(result)
+    }
+
+    /// A fresh nonce for one Sign in with Apple request: 32 random bytes, base64url.
+    static func appleNonce() -> String {
+        var bytes = [UInt8](repeating: 0, count: 32)
+        if SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) != errSecSuccess {
+            var generator = SystemRandomNumberGenerator()
+            bytes = (0..<32).map { _ in UInt8.random(in: .min ... .max, using: &generator) }
+        }
+        return PKCE.base64URL(Data(bytes))
+    }
+
+    /// What the request to Apple carries for `nonce`: bound to this server's API, so the
+    /// identity token Apple returns is good here alone (contracts/native.md "Sign in with Apple").
+    static func appleRequestNonce(apiURL: URL, nonce: String) -> String {
+        var api = apiURL.absoluteString
+        while api.hasSuffix("/") { api.removeLast() }
+        let digest = SHA256.hash(data: Data("opendesk-apple/v1\n\(api)\n\(nonce)".utf8))
+        return digest.map { String(format: "%02x", $0) }.joined()
+    }
+
+    func appleRequestNonce(_ nonce: String) -> String {
+        Self.appleRequestNonce(apiURL: instance.apiURL, nonce: nonce)
+    }
+
+    /// `POST /v1/auth/apple/native` with what Apple's sheet returned.
+    func signInWithApple(identityToken: String, authorizationCode: String, nonce: String, name: String?) async throws -> SignInOutcome {
+        struct Body: Encodable, Sendable {
+            let identity_token: String
+            let authorization_code: String
+            let nonce: String
+            let name: String?
+            let app_attest: AppAttestProof?
+            let redirect_to: String
+        }
+        let proof = try await humanCheck(.login)
+        let client = api
+        let body = Body(identity_token: identityToken, authorization_code: authorizationCode, nonce: nonce, name: name, app_attest: proof, redirect_to: "/inbox")
+        let result: AuthResult = try await withAttestRetry {
+            try await client.post("v1/auth/apple/native", body: body, workspace: .none, authorized: false)
+        }
         return try await complete(result)
     }
 

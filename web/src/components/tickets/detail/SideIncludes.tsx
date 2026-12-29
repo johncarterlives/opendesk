@@ -114,7 +114,7 @@ export function SideIncludeItems({ inc }: { inc: SideInclude }) {
           {t("side.allFiles")}
         </MenuCheckItem>
       )}
-      <div className={cn("max-h-[184px] overflow-y-auto", inc.files.length > 1 && "pl-4")}>
+      <div className={cn("max-h-[184px] overflow-y-auto", inc.files.length > 1 && "ps-4")}>
         {inc.files.map((a) => (
           <MenuCheckItem key={a.id} checked={inc.picked.includes(a.id)} onSelect={() => toggle(a.id)} icon={<FileText />} hint={bytes(a.size_bytes)}>
             <span data-ph-mask>{a.filename}</span>
@@ -229,7 +229,7 @@ export function ForwardedEmail({ m, onRemove }: { m: Message; onRemove: () => vo
 
 function Chip({ icon, title, meta, remove, onRemove, mask }: { icon: ReactNode; title: string; meta: string; remove: string; onRemove: () => void; mask?: boolean }) {
   return (
-    <span className="flex h-8 max-w-[240px] items-center gap-2 rounded-md border border-line bg-surface pl-1 pr-1 animate-pop-in motion-reduce:animate-none">
+    <span className="flex h-8 max-w-[240px] items-center gap-2 rounded-md border border-line bg-surface ps-1 pe-1 animate-pop-in motion-reduce:animate-none">
       <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-hover">{icon}</span>
       <span className="min-w-0">
         <span className="block truncate text-[11.5px]" data-ph-mask={mask || undefined}>

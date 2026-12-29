@@ -18,9 +18,9 @@ var slaPause atomic.Pointer[SLAPauseFunc]
 // hours).
 func SetSLAPause(f SLAPauseFunc) { slaPause.Store(&f) }
 
-// SyncSLAPause runs after every write that can change a ticket's status: a policy that pauses
-// while waiting stops the ticket's clock when it enters pending or on hold, and moves its open
-// due dates later by the paused time when it leaves (contracts/api.md "SLA").
+// SyncSLAPause runs after every status change. On reopen the tickets_resolution
+// trigger carries the old solved_at into sla_paused_at. This resumes running
+// targets or continues the pause if the ticket now waits on the customer.
 func SyncSLAPause(ctx context.Context, tx pgx.Tx, wid, tid uuid.UUID) (bool, error) {
 	f := slaPause.Load()
 	if f == nil {

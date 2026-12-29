@@ -62,6 +62,7 @@ how to sign in (below).
 type AuthConfig = { /* existing members */
   native: {
     app_attest: boolean;                  // App Attest proofs are accepted in place of Turnstile
+    apple: boolean;                       // Sign in with Apple in the iPhone app (APPLE_BUNDLE_IDS)
     push: "direct" | "relay" | "off";     // how this instance reaches iPhones (see Push)
     relay_url: string | null;             // the relay origin when push = "relay"
   };
@@ -81,8 +82,15 @@ in the response body and keeps it in the Keychain.
 - Every endpoint that issues a session (`/v1/auth/register`, `/login`, `/mfa`,
   `/oauth/exchange`, `/passkey/login/finish`, `/v1/auth/refresh`) answers a native request
   with `refresh_token` in the body (`CoreAuthResult.refresh_token`) and **sets no cookie**.
-  Everything else about the session is unchanged: stored hashed, rotates on use, reuse
-  outside the grace window revokes it (inside it: `409 refresh_in_progress`), 30-day cap.
+  Everything else about the session is unchanged: stored hashed, rotates on use, 30-day cap.
+- A refresh answer can be lost (the app suspended or quit mid-request, a dropped connection), so
+  the session remembers the access token each rotation issued until a request uses it. The
+  previous refresh token presented again while that access token is unused rotates the session
+  again from it; once it was used, the replay is a stolen copy and ends the session. Native
+  requests get no `409 refresh_in_progress` grace: one client holds the token. The app keeps the
+  refresh token in memory, writes it to the Keychain (again before the next request if a write
+  fails), asks iOS for background time while a refresh is in flight, and treats a Keychain still
+  closed after a restart as "unlock to continue", never as signed out.
 - `POST /v1/auth/refresh` and `POST /v1/auth/logout` accept `{ "refresh_token": "…" }` in the
   body when there is no cookie.
 - Sessions record their client (`sessions.client`: `web`, `desktop`, `ios`), taken from
@@ -127,7 +135,11 @@ Verification (`internal/appattest`, Apple's App Attest server rules):
   `SHA256(authData || SHA256(challenge))`; `key_id == SHA256(credential public key)`;
   `rpIdHash == SHA256(app id)` for an app id in `APP_ATTEST_APP_IDS`; counter 0; AAGUID
   `appattest` + 7 zero bytes (production), or `appattestdevelop` only with
-  `APP_ATTEST_DEVELOPMENT=true`.
+  `APP_ATTEST_DEVELOPMENT=true`. The launch validation category (`apple_validation_category_01`,
+  iOS 27 and later; a CBOR integer, or a byte string holding a little-endian integer) must be a
+  distribution signing: TestFlight (2), App Store (4), ad hoc or enterprise (5), Developer ID (6)
+  or another identity (10). A development build (3) passes only with `APP_ATTEST_DEVELOPMENT=true`;
+  invalid (0) and system categories (1, 7 to 9) never. Assertions check it the same way.
 - Assertion: ECDSA P-256 signature over `SHA256(authData || SHA256(clientData))` with the
   stored key; `rpIdHash` matches the key's app id; counter strictly greater than the stored
   one (then stored). The challenge is consumed on first use, success or not.
@@ -162,6 +174,28 @@ desktop app opens them in the default browser at the same app URL, and the resul
 the desktop app through realtime events. The iPhone app opens the web app's page for them in
 an in-app browser and reloads the setting when it closes; everything else about a mailbox or
 integration (server settings, tools, tests, disconnect) is native.
+
+### Sign in with Apple
+
+The iPhone app signs in with Apple natively (App Store guideline 4.8), never through the web flow:
+it leaves `apple` out of `providers` and shows Apple's own button (`SignInWithAppleButton`, black
+in light mode and white in dark, the same size as the other providers and first among them) when
+`native.apple` is true and email sign-in would pass the human check (no Turnstile, or App Attest
+on). The same button is on the sign-up screen.
+
+1. The app makes a random `nonce` (32 bytes, base64url) and asks for `fullName` and `email` with
+   `request.nonce = hex(SHA256("opendesk-apple/v1\n" + apiUrl + "\n" + nonce))`, `apiUrl` being
+   the instance's `apiUrl` without a trailing slash. The token is then good for that server only:
+   another server the person signs in to cannot replay it here.
+2. `POST /v1/auth/apple/native` with `{identity_token, authorization_code, nonce, name?, app_attest?}`
+   (contracts/api.md), as a native request; `name` is `fullName` formatted, sent when Apple gave one.
+   `app_attest` is the `login` proof email sign-in uses.
+3. The answer is the exchange answer: tokens, `mfa_required`, or `link_required` (the app asks for
+   the account password and calls `/v1/auth/oauth/link`).
+
+Cancelling Apple's sheet is quiet. Both entitlements files carry
+`com.apple.developer.applesignin = [Default]`. Account › Security lists the account's linked
+sign-ins (`GET /v1/me/identities`), Apple among them, and unlinks one like a passkey.
 
 ### Passkeys
 
@@ -334,7 +368,7 @@ type UpdateState =
 
 - The web app, when `window.opendeskDesktop` exists, sets `<html data-desktop="darwin|win32|linux">`
   and: shows OS notifications through `notify` when the window is not focused (the toasts
-  stay for the focused window) and the type's `desktop` channel is on and notifications are not paused, keeps the badge equal to the unread notification count (reads and removals elsewhere arrive as `notification.read` and `notification.deleted`, contracts/events.md),
+  stay for the focused window) and the type's `desktop` channel is on and notifications are not paused, keeps the badge equal to the bell's unread count, the unread rows the bell lists (every shown workspace's for someone in several; not a ticket notification of a workspace with Tickets off, which the bell does not list). Reads and removals elsewhere arrive on `user:<uid>` as `notification.read` and `notification.deleted` (contracts/events.md), and the bell's lists are fetched again on focus, when the page shows again, when the network or the realtime connection comes back, and every 5 minutes in the background, so the badge is always recomputed from the server, never only incremented. Main clears the badge when the window starts loading another document, its page crashes or it closes; the next page sets its own,
   runs OAuth sign-in through `oauth`, opens mailbox and integration connect flows with
   `openExternal`, and lays itself out for the window chrome (translucent sidebar, inset
   content panel, drag regions, room for the macOS traffic lights).
@@ -383,3 +417,6 @@ type UpdateState =
 | `PUSH_RELAY_URL` | API (self-hosted) | relay origin; without an APNs key, push = relay |
 | `PUSH_RELAY_SERVE` | API (Cloud) | serve `/v1/push/relay/*` (needs an APNs key) |
 | `APPLE_APP_IDS` | Pages build | app ids written into `apple-app-site-association` |
+| `APPLE_BUNDLE_IDS` | API | comma-separated bundle ids (`sh.opendesk.app`) whose Sign in with Apple identity tokens are accepted; empty turns native Apple sign-in off |
+| `APPLE_SERVICES_ID` | API | the Services ID the web and desktop sign in with; with the key below, lists `apple` in `providers` |
+| `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_KEY` | API | the Sign in with Apple key (PEM `.p8`): signs the client secret that redeems codes and revokes tokens. Needed for the web flow and for revocation |

@@ -188,9 +188,7 @@ struct TicketSuggestedReplyCard: View {
                     Text(Format.relShort(created)).font(ODFont.mono(10.5)).foregroundStyle(Theme.fg4)
                 }
             }
-            Text(TicketRichText.attributed(suggestion.bodyHTML, style: TicketRichText.Style(font: ODFont.sans(14.5))))
-                .lineSpacing(2.5)
-                .fixedSize(horizontal: false, vertical: true)
+            DirectionalText(TicketRichText.attributed(suggestion.bodyHTML, style: TicketRichText.Style(font: ODFont.sans(14.5))), lineSpacing: 2.5)
                 .textSelection(.enabled)
             if canWrite {
                 HStack(spacing: 8) {
@@ -297,9 +295,7 @@ struct TicketAskSheet: View {
                 OllieMark(size: 20)
                 Text(asked).font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg3).lineLimit(2)
             }
-            Text(TicketRichText.attributed(answer.answerHTML, style: TicketRichText.Style(font: ODFont.sans(15))))
-                .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
+            DirectionalText(TicketRichText.attributed(answer.answerHTML, style: TicketRichText.Style(font: ODFont.sans(15))), lineSpacing: 3, gap: 24)
                 .textSelection(.enabled)
             if !answer.sources.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {

@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, CircleCheck, CircleDot, ClipboardCopy, Signal, Copy, GitMerge, History, MoreHorizontal, PanelRight, Printer, RotateCcw, ShieldAlert, ShieldCheck, Trash2, UserRound, Users, X, MessageSquare, MessagesSquare, StickyNote } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { ChevronDown, ChevronUp, CircleCheck, CircleDot, ClipboardCopy, Signal, Copy, Filter, GitMerge, History, MoreHorizontal, PanelRight, Printer, RotateCcw, ShieldAlert, ShieldCheck, Trash2, UserRound, Users, X, MessageSquare, MessagesSquare, StickyNote } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { tone } from "@/lib/tones";
 import { Badge } from "@/components/ui/badge";
@@ -55,6 +56,7 @@ import { readPanel, savePanel } from "./panel";
 import { useVisitorPresence, VisitorPresenceBar } from "./VisitorPresence";
 import { useChatVerification } from "@/components/contacts/VerificationBadge";
 import { AIWorkingLine } from "../AIWorking";
+import { ticketSender } from "@/components/settings2/automation";
 
 const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 
@@ -69,6 +71,7 @@ function SubjectEditor({ value, onSave, disabled }: { value: string; onSave: (v:
         className={cn("min-w-0 truncate text-[14px] font-semibold tracking-[-0.01em]", !disabled && "-mx-1 cursor-text rounded-sm px-1 transition-colors hover:bg-hover")}
         onClick={() => !disabled && setEditing(true)}
         title={disabled ? value : t("detail.editSubject")}
+        dir="auto"
         data-ph-mask
       >
         {value || t("row.noSubject")}
@@ -93,6 +96,7 @@ function SubjectEditor({ value, onSave, disabled }: { value: string; onSave: (v:
           setEditing(false);
         }
       }}
+      dir="auto"
       aria-label={t("detail.subject")}
       className="-mx-1 h-7 min-w-0 flex-1 rounded-sm border border-line bg-surface px-1 text-[14px] font-semibold tracking-[-0.01em] outline-none focus:border-fg-4 focus:shadow-[0_0_0_3px_var(--focus)]"
     />
@@ -124,6 +128,9 @@ export default function TicketDetail({
   const role = useRole();
   const canEdit = atLeast(role, "agent");
   const qc = useQueryClient();
+  const navigate = useNavigate();
+  // Admins start an automation for mail from this ticket's sender; tickets without an address (most calls and chats) offer none.
+  const sender = atLeast(role, "admin") && messages.data ? ticketSender(messages.data, ticket.data?.contact?.email) : "";
   const threadActions = useMemo(
     () =>
       canEdit
@@ -171,10 +178,15 @@ export default function TicketDetail({
   const [printOpen, setPrintOpen] = useState(false);
   // The history between the messages (status, assignments, tags, rules…), shown or hidden per browser.
   const historyShown = useTicketHistoryShown();
-  const [panel, setPanel] = useState(readPanel);
+  const [docked, setDocked] = useState(readPanel);
   const [panelWidth, setPanelWidth] = usePaneWidth("details");
   const rowRef = useRef<HTMLDivElement>(null);
   const panelBodyRef = useRef<HTMLDivElement>(null);
+  // The details sit beside the conversation where both have room (shown as this browser left
+  // them), and open over it where they would squeeze it.
+  const beside = useRoomBeside(rowRef, ticket.isError);
+  const [sheet, setSheet] = useState(false);
+  const panel = beside === false ? sheet : docked;
   const display = useDisplay();
   // In the bar above the conversation, the properties are always in view: their pickers open there.
   const bar = useTicketPropertiesPlace() === "bar";
@@ -209,11 +221,14 @@ export default function TicketDetail({
   }, [hiddenAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const togglePanel = () => {
-    setPanel((p) => {
+    if (beside === false) return setSheet((v) => !v);
+    setDocked((p) => {
       savePanel(!p);
       return !p;
     });
   };
+
+  useSheetDismiss(sheet && beside === false, panelBodyRef, () => setSheet(false));
 
   const solved = t?.status === "solved" || t?.status === "closed";
   // Named after what finishing sets here: solve, or close where the workspace hides solved.
@@ -350,7 +365,7 @@ export default function TicketDetail({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
+      <header className="@container/ticket-head flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
         <Tooltip content={tr("detail.close")} shortcut="esc">
           <Button variant="ghost" size="sm" square aria-label={indicatorText("tickets.closeTicket")} icon={<X className="size-4" />} onClick={onClose} />
         </Tooltip>
@@ -362,7 +377,7 @@ export default function TicketDetail({
             <Button variant="ghost" size="sm" square aria-label={indicatorText("tickets.nextTicket")} disabled={!onNext} onClick={onNext} icon={<ChevronDown className="size-4" />} />
           </Tooltip>
           {position && (
-            <span className="mono ml-1 hidden text-[11px] text-fg-4 tabular-nums sm:inline">
+            <span className="mono ms-1 hidden text-[11px] text-fg-4 tabular-nums sm:inline">
               {position.index} / {position.total}
             </span>
           )}
@@ -468,6 +483,11 @@ export default function TicketDetail({
                 {canEdit && (
                   <>
                     <MenuSeparator />
+                    {sender && (
+                      <MenuItem icon={<Filter />} onSelect={() => void navigate({ to: "/settings/automations/$automationId", params: { automationId: "new" }, search: { from: sender, subject: t.subject || undefined } })}>
+                        {tr("detail.filterLikeThis")}
+                      </MenuItem>
+                    )}
                     <MenuItem icon={t.spam ? <ShieldCheck /> : <ShieldAlert />} onSelect={spam}>
                       {t.spam ? tr("detail.notSpam") : tr("detail.markSpam")}
                     </MenuItem>
@@ -481,7 +501,7 @@ export default function TicketDetail({
           </div>
         )}
         <Tooltip content={panel ? tr("detail.hideDetails") : tr("detail.showDetails")} shortcut="ticket.panel">
-          <Button variant="ghost" size="sm" square aria-label={indicatorText("tickets.toggleDetails")} aria-pressed={panel} onClick={togglePanel} icon={<PanelRight className="size-4" />} className={cn("hidden lg:inline-flex", panel && "text-fg")} />
+          <Button variant="ghost" size="sm" square aria-label={indicatorText("tickets.toggleDetails")} aria-pressed={panel} data-details-toggle="" onClick={togglePanel} icon={<PanelRight className="size-4 rtl:-scale-x-100" />} className={cn("hidden lg:inline-flex", panel && "text-fg")} />
         </Tooltip>
       </header>
 
@@ -497,7 +517,7 @@ export default function TicketDetail({
         ))}
 
       {t?.channel === "chat" && <ChatPresence ticket={t} />}
-      <div ref={rowRef} className="flex min-h-0 flex-1">
+      <div ref={rowRef} className="relative flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <Timeline
             ticketId={realId}
@@ -518,7 +538,7 @@ export default function TicketDetail({
           {t && <AIWorkingLine ticket={t} className={canEdit ? undefined : "pb-3"} />}
           {t && canEdit && <Composer ref={composer} ticket={t} onSent={onSent && ((status, heldMs) => !refused(status) && onSent(t, status, heldMs))} />}
         </div>
-        {panel && (
+        {panel && beside && (
           <ResizeHandle
             pane="details"
             side="after"
@@ -530,39 +550,102 @@ export default function TicketDetail({
             className="hidden lg:block"
           />
         )}
-        <AnimatePresence initial={false}>
-          {panel && (
-            <motion.aside
-              key="panel"
-              aria-label={indicatorText("tickets.ticketDetails")}
-              initial={reduced ? { opacity: 0 } : { width: 0, opacity: 0 }}
-              animate={reduced ? { opacity: 1 } : { width: "auto", opacity: 1 }}
-              exit={reduced ? { opacity: 0 } : { width: 0, opacity: 0 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="hidden shrink-0 overflow-hidden lg:block"
-            >
-              <PanelBody ref={panelBodyRef} row={rowRef} width={panelWidth}>
-                {t ? (
-                  <TicketProperties t={t} picker={picker} onPicker={setPicker} bar={bar} onSideConversation={() => composer.current?.focus("thread")} />
-                ) : (
-                  <div className="flex flex-col gap-3.5 p-4">
-                    {[0, 1, 2, 3, 4].map((i) => (
-                      <div key={i} className="flex items-center gap-3">
-                        <Skeleton className="h-2.5 w-14" />
-                        <Skeleton className="h-2.5" style={{ width: `${40 + i * 7}%` }} />
-                      </div>
-                    ))}
-                  </div>
+        {/* Drawn once the room is known, so an open ticket never starts with the wrong one. */}
+        {beside !== undefined && (
+          <AnimatePresence initial={false}>
+            {panel && (
+              <motion.aside
+                key={beside ? "beside" : "over"}
+                aria-label={indicatorText("tickets.ticketDetails")}
+                initial={reduced ? { opacity: 0 } : beside ? { width: 0, opacity: 0 } : { x: 24, opacity: 0 }}
+                animate={reduced ? { opacity: 1 } : beside ? { width: "auto", opacity: 1 } : { x: 0, opacity: 1 }}
+                exit={reduced ? { opacity: 0 } : beside ? { width: 0, opacity: 0 } : { x: 24, opacity: 0 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className={cn(
+                  "hidden overflow-hidden lg:block",
+                  beside
+                    ? "shrink-0"
+                    : "absolute inset-y-0 end-0 z-20 max-w-full bg-surface shadow-[-12px_0_32px_-16px_rgb(10_10_10/0.25)] dark:shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.7)]",
                 )}
-              </PanelBody>
-            </motion.aside>
-          )}
-        </AnimatePresence>
+              >
+                <PanelBody ref={panelBodyRef} row={rowRef} width={panelWidth}>
+                  {t ? (
+                    <TicketProperties t={t} picker={picker} onPicker={setPicker} bar={bar} onSideConversation={() => {
+                      setSheet(false);
+                      composer.current?.focus("thread");
+                    }} />
+                  ) : (
+                    <div className="flex flex-col gap-3.5 p-4">
+                      {[0, 1, 2, 3, 4].map((i) => (
+                        <div key={i} className="flex items-center gap-3">
+                          <Skeleton className="h-2.5 w-14" />
+                          <Skeleton className="h-2.5" style={{ width: `${40 + i * 7}%` }} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </PanelBody>
+              </motion.aside>
+            )}
+          </AnimatePresence>
+        )}
       </div>
       {t && <MergeDialog ticket={t} open={mergeOpen} onOpenChange={setMergeOpen} />}
       {t && <PrintDialog ticketId={t.id} open={printOpen} onOpenChange={setPrintOpen} />}
     </div>
   );
+}
+
+/** The open ticket's width under which its details would leave the conversation too little. */
+const BESIDE_MIN = 640;
+
+/** Whether the row has room for the details beside the conversation; undefined until measured, before the first paint. */
+function useRoomBeside(row: RefObject<HTMLDivElement | null>, failed: boolean): boolean | undefined {
+  const [beside, setBeside] = useState<boolean>();
+  useLayoutEffect(() => {
+    const el = row.current;
+    // No width: not laid out (hidden, a test).
+    const read = () => setBeside(!el?.clientWidth || el.clientWidth >= BESIDE_MIN);
+    read();
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+    // The row is not drawn while the ticket failed to load.
+  }, [row, failed]);
+  return beside;
+}
+
+/**
+ * Closes the details over the conversation on Escape (before the page's Escape closes the
+ * ticket) and on a click away. A picker opened from them is part of them: it takes its own.
+ */
+function useSheetDismiss(open: boolean, sheet: RefObject<HTMLDivElement | null>, close: () => void) {
+  const latest = useRef(close);
+  latest.current = close;
+  useEffect(() => {
+    if (!open) return;
+    const floating = '[data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const el = e.target as Element | null;
+      if (document.querySelector('[data-radix-popper-content-wrapper] [data-state="open"], [role="dialog"], [role="alertdialog"]') || el?.closest?.("input, textarea, [contenteditable=true]")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      latest.current();
+    };
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as Element | null;
+      if (sheet.current?.contains(el) || el?.closest?.(`${floating}, [data-details-toggle]`)) return;
+      latest.current();
+    };
+    window.addEventListener("keydown", onKey, true);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [open, sheet]);
 }
 
 /**
@@ -589,7 +672,7 @@ function PanelBody({ ref, row, width, children }: { ref: RefObject<HTMLDivElemen
   return (
     <div
       ref={ref}
-      className="h-full w-[var(--pane-details-live,var(--pane-details,300px))] overflow-y-auto border-l border-line"
+      className="h-full w-[var(--pane-details-live,var(--pane-details,300px))] overflow-y-auto border-s border-line"
       style={width === null ? undefined : ({ "--pane-details": `${clampWidth("details", width, room)}px` } as CSSProperties)}
     >
       {children}
@@ -610,12 +693,21 @@ export function HeaderPills({ t, bar }: { t: Ticket; bar: boolean }) {
   if (bar && !late && !t.spam) return null;
   return (
     <span className="hidden shrink-0 items-center gap-1.5 md:flex" data-header-pills>
-      {!bar && <StatusPill status={t.status} label={display.status(t.status)} hue={display.statusTone(t.status)} />}
-      {!bar && <PriorityPill priority={t.priority} label={display.priority(t.priority)} hue={display.priorityTone(t.priority)} />}
-      {!bar && display.severity && t.severity && <HeaderSeverity t={t} />}
+      {/* The subject keeps the room on a narrow ticket: these are in the details too. */}
+      {!bar && (
+        <span className="hidden items-center gap-1.5 @min-[640px]/ticket-head:flex">
+          <StatusPill status={t.status} label={display.status(t.status)} hue={display.statusTone(t.status)} />
+          <PriorityPill priority={t.priority} label={display.priority(t.priority)} hue={display.priorityTone(t.priority)} />
+          {display.severity && t.severity && <HeaderSeverity t={t} />}
+        </span>
+      )}
       {late && <SlaPill ticket={t} />}
       {t.spam && <Badge tone="red">{tr("detail.spam")}</Badge>}
-      {!bar && <TicketTeamChips t={t} ctx={teamsCtx} className="ml-0.5" />}
+      {!bar && (
+        <span className="hidden @min-[640px]/ticket-head:flex">
+          <TicketTeamChips t={t} ctx={teamsCtx} className="ms-0.5" />
+        </span>
+      )}
     </span>
   );
 }

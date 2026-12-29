@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -46,9 +47,11 @@ describe("EmailChips suggestions", () => {
     const onChange = vi.fn();
     await act(async () =>
       root.render(
-        <TooltipProvider>
-          <EmailChips label="To" values={["jane@acme.test"]} onChange={onChange} suggestions={["JANE@acme.test", "alerts@updates.acme.test"]} />
-        </TooltipProvider>,
+        <QueryClientProvider client={new QueryClient()}>
+          <TooltipProvider>
+            <EmailChips label="To" values={["jane@acme.test"]} onChange={onChange} suggestions={["JANE@acme.test", "alerts@updates.acme.test"]} />
+          </TooltipProvider>
+        </QueryClientProvider>,
       ),
     );
     const offered = [...host.querySelectorAll("button")].filter((b) => b.getAttribute("aria-label")?.startsWith("Add "));

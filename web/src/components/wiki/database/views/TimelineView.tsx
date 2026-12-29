@@ -171,16 +171,17 @@ export default function TimelineView(p: ViewProps) {
         </span>
       </div>
 
-      <div ref={scroller} onScroll={onScroll} className="relative mt-1 overflow-x-auto overflow-y-hidden rounded-md border border-line">
+      {/* The time axis, drag offsets and dependency lines share a left-to-right coordinate system. */}
+      <div dir="ltr" ref={scroller} onScroll={onScroll} className="relative mt-1 overflow-x-auto overflow-y-hidden rounded-md border border-line">
         <div className="relative" style={{ width: TITLE_W + width }}>
           {/* The header: the coarse unit over the fine one. */}
           <div className="flex border-b border-line">
-            <div className="sticky left-0 z-20 flex shrink-0 items-end border-r border-line bg-surface px-3 pb-1.5 text-[12px] font-medium text-fg-3" style={{ width: TITLE_W, height: HEAD_TOP + HEAD_BOTTOM }}>
+            <div className="sticky left-0 z-20 flex shrink-0 items-end border-e border-line bg-surface px-3 pb-1.5 text-[12px] font-medium text-fg-3" style={{ width: TITLE_W, height: HEAD_TOP + HEAD_BOTTOM }}>
               {db.properties[0]?.name}
             </div>
             <div className="relative bg-surface" style={{ width, height: HEAD_TOP + HEAD_BOTTOM }}>
               {ticks(axis, top, dayW).map((tk) => (
-                <div key={tk.start.getTime()} className="absolute top-0 border-l border-line-soft" style={{ left: tk.x, width: tk.width, height: HEAD_TOP }}>
+                <div key={tk.start.getTime()} className="absolute top-0 border-s border-line-soft" style={{ left: tk.x, width: tk.width, height: HEAD_TOP }}>
                   <span className="sticky inline-block truncate px-2 text-[12px] font-medium leading-[26px] text-fg-2" style={{ left: TITLE_W, maxWidth: tk.width }}>
                     {label(top, tk.start, lang, quarter)}
                   </span>
@@ -189,7 +190,7 @@ export default function TimelineView(p: ViewProps) {
               {fine.map((tk) => {
                 const isToday = bottom === "day" && isSameDay(tk.start, today);
                 return (
-                  <div key={tk.start.getTime()} className="absolute flex items-center justify-center overflow-hidden border-l border-line-soft" style={{ left: tk.x, width: tk.width, top: HEAD_TOP, height: HEAD_BOTTOM }}>
+                  <div key={tk.start.getTime()} className="absolute flex items-center justify-center overflow-hidden border-s border-line-soft" style={{ left: tk.x, width: tk.width, top: HEAD_TOP, height: HEAD_BOTTOM }}>
                     <span
                       className={cn(
                         "mono truncate rounded-full px-1 text-[11px] tabular-nums",
@@ -313,9 +314,9 @@ function TimelineRow({
 
   return (
     <div role="listitem" className="group/row flex border-b border-line-soft last:border-b-0" style={{ height: ROW_H }}>
-      <div className="sticky left-0 z-10 flex shrink-0 items-center gap-1.5 border-r border-line bg-surface px-3" style={{ width: TITLE_W }}>
+      <div className="sticky left-0 z-10 flex shrink-0 items-center gap-1.5 border-e border-line bg-surface px-3" style={{ width: TITLE_W }}>
         <PageIcon icon={row.icon} />
-        <button type="button" onClick={() => p.onOpen(row)} className={cn("min-w-0 flex-1 truncate text-left text-[13px] font-medium underline-offset-[3px] outline-none hover:underline focus-visible:underline", span ? "text-fg" : "text-fg-2")}>
+        <button type="button" onClick={() => p.onOpen(row)} className={cn("min-w-0 flex-1 truncate text-start text-[13px] font-medium underline-offset-[3px] outline-none hover:underline focus-visible:underline", span ? "text-fg" : "text-fg-2")}>
           {title || <span className="font-normal text-fg-4">{t("untitled")}</span>}
         </button>
         {late.length > 0 && <LateMark names={late} />}
@@ -364,7 +365,7 @@ function TimelineRow({
               }}
               className={cn(
                 `db-bar-${tone}`,
-                "group/bar absolute flex items-center gap-1.5 rounded-[5px] border text-left text-[12px] font-medium text-fg outline-none transition-[box-shadow,left,width] duration-100 ease-out focus-visible:shadow-[0_0_0_2px_var(--focus)] motion-reduce:transition-none",
+                "group/bar absolute flex items-center gap-1.5 rounded-[5px] border text-start text-[12px] font-medium text-fg outline-none transition-[box-shadow,left,width] duration-100 ease-out focus-visible:shadow-[0_0_0_2px_var(--focus)] motion-reduce:transition-none",
                 editable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
                 narrow ? "justify-center px-0" : "px-2",
                 drag && "z-[5] shadow-pop",
@@ -429,7 +430,7 @@ function NewRow({ p }: { p: ViewProps }) {
   const { t } = useTranslation("wiki");
   const [typing, setTyping] = useState(false);
   return (
-    <div className="sticky left-0 z-10 flex border-r border-t border-line bg-surface" style={{ width: TITLE_W, height: ROW_H }}>
+    <div className="sticky left-0 z-10 flex border-e border-t border-line bg-surface" style={{ width: TITLE_W, height: ROW_H }}>
       {typing ? (
         <input
           autoFocus

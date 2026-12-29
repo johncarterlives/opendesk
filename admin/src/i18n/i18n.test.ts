@@ -43,6 +43,20 @@ describe("language", () => {
     expect(matchLocale("")).toBeNull();
   });
 
+  it("selects Hebrew, uses its dual form and restores LTR when the language changes", async () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["he-IL", "en-US"]);
+    expect(pickLocale()).toBe("he");
+    await i18n.changeLanguage(pickLocale());
+    expect(document.documentElement.lang).toBe("he");
+    expect(document.documentElement.dir).toBe("rtl");
+    expect(intlLocale()).toBe("he-IL");
+    expect(i18n.t("shell:nav.users")).toBe("משתמשים");
+    expect(i18n.t("common:table.shown", { count: 2 })).toBe("מוצגים שני פריטים");
+    expect(i18n.t("common:table.shown", { count: 3 })).toBe("מוצגים 3 פריטים");
+    await i18n.changeLanguage("en");
+    expect(document.documentElement.dir).toBe("ltr");
+  });
+
   it("formats in the browser's region when it speaks the panel's language", async () => {
     vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr-CA", "en-US"]);
     await i18n.changeLanguage("fr");

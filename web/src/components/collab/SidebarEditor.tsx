@@ -96,7 +96,7 @@ function Handle({
         onStep(e.key === "ArrowUp" ? -1 : 1);
       }}
       className={cn(
-        "absolute left-0 top-1/2 z-10 flex h-6 w-3 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-sm text-fg-4 opacity-0 outline-none transition-opacity hover:text-fg-2 focus-visible:opacity-100 focus-visible:shadow-[0_0_0_2px_var(--focus)] active:cursor-grabbing [@media(hover:none)]:opacity-100 [&_svg]:size-3",
+        "absolute start-0 top-1/2 z-10 flex h-6 w-3 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-sm text-fg-4 opacity-0 outline-none transition-opacity hover:text-fg-2 focus-visible:opacity-100 focus-visible:shadow-[0_0_0_2px_var(--focus)] active:cursor-grabbing [@media(hover:none)]:opacity-100 [&_svg]:size-3",
         group === "row" ? "group-hover/row:opacity-100" : "group-hover/head:opacity-100",
       )}
     >
@@ -235,7 +235,7 @@ function EditList({
           >
             <div data-edit-head="" onDoubleClick={renameOn(b.key, !!b.own)} {...pressable(sectionSource, b.label)} className="group/head relative">
               <Handle group="head" label={t("edit.move", { name: b.label })} props={handle(sectionSource, b.label)} onStep={(dir) => step(sectionSource, dir)} onRename={b.own ? () => setRenaming(b.key) : undefined} />
-              <div className={cn("mx-2.5 mb-0.5 flex h-6 cursor-grab items-center gap-0.5 pl-2 pr-0.5", b.hidden && "opacity-50")}>
+              <div className={cn("mx-2.5 mb-0.5 flex h-6 cursor-grab items-center gap-0.5 ps-2 pe-0.5", b.hidden && "opacity-50")}>
                 {renaming === b.key && b.own ? (
                   <InlineRename
                     initial={b.label}
@@ -257,7 +257,7 @@ function EditList({
                         onChange={b.own.onEmoji}
                         open={picking === b.key}
                         onOpenChange={(o) => setPicking(o ? b.key : null)}
-                        trigger={<span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-4" />}
+                        trigger={<span aria-hidden className="pointer-events-none absolute inset-y-0 start-0 w-4" />}
                       />
                     )}
                   </span>
@@ -323,7 +323,7 @@ function EditList({
                       {r.source && <Handle group="row" label={t("edit.move", { name })} props={handle(r.source, name)} onStep={(dir) => step(r.source!, dir)} onRename={r.own ? () => setRenaming(id) : undefined} />}
                       <div
                         className={cn(rowBase, rowShape(false), rowIdle, r.source && "cursor-grab", r.hidden && "opacity-50")}
-                        style={r.depth ? { paddingLeft: 8 + r.depth * 14 } : undefined}
+                        style={r.depth ? { paddingInlineStart: 8 + r.depth * 14 } : undefined}
                       >
                         {r.own ? (
                           <EmojiSlot value={r.own.emoji} fallback={r.own.fallbackIcon} label={t("edit.icon", { name })} onChange={r.own.onEmoji} open={picking === id} onOpenChange={(o) => setPicking(o ? id : null)} />
@@ -349,7 +349,7 @@ function EditList({
                               </span>
                             )}
                             {(r.menu || r.onHide || r.onRemove) && (
-                              <span className={cn("-mr-1 hidden shrink-0 items-center gap-0.5 group-hover/row:flex group-focus-within/row:flex has-[[data-state=open]]:flex [@media(hover:none)]:flex", r.hidden && "flex")}>
+                              <span className={cn("-me-1 hidden shrink-0 items-center gap-0.5 group-hover/row:flex group-focus-within/row:flex has-[[data-state=open]]:flex [@media(hover:none)]:flex", r.hidden && "flex")}>
                                 {r.menu && (
                                   <Menu>
                                     <Tooltip content={t("edit.rowMenu", { name })}>
@@ -404,7 +404,7 @@ function EditTop({ title, menu }: { title: ReactNode; menu: ReactNode }) {
   const { t } = useTranslation("collab");
   return (
     <div className="sticky top-0 z-20 -mt-1 mb-2 bg-chrome pb-1 pt-1">
-      <div className="mx-2.5 flex h-7 items-center gap-1 pl-2">
+      <div className="mx-2.5 flex h-7 items-center gap-1 ps-2">
         <span className="min-w-0 flex-1 truncate text-[12.5px] text-fg-3">{title}</span>
         <Menu>
           <Tooltip content={t("edit.more")}>
@@ -422,7 +422,7 @@ function EditTop({ title, menu }: { title: ReactNode; menu: ReactNode }) {
           <button
             type="button"
             onClick={() => sidebarEdit.stop()}
-            className="flex h-6 shrink-0 items-center gap-1 rounded-md bg-chrome-active pl-1.5 pr-2 text-[12px] font-medium text-fg-2 outline-none transition-colors hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)] [&_svg]:size-3.5"
+            className="flex h-6 shrink-0 items-center gap-1 rounded-md bg-chrome-active ps-1.5 pe-2 text-[12px] font-medium text-fg-2 outline-none transition-colors hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)] [&_svg]:size-3.5"
           >
             <Check />
             {t("edit.done")}

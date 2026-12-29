@@ -284,15 +284,17 @@ type AIHooks struct {
 	// the ticket_created automations, outside their transaction, and applies its result
 	// in its own transaction. It is a no-op when the ticket was triaged already.
 	AutoTriage func(ctx context.Context, wid, tid uuid.UUID) error
-	// Triage runs the ai_triage automation action inside the trigger transaction and
-	// returns the ticket fields it changed. It returns (nil, nil) when it skips (AI off,
-	// no AI balance, provider unavailable); an error means tx failed.
-	Triage func(ctx context.Context, tx pgx.Tx, wid, tid uuid.UUID) ([]string, error)
+	// Triage triages a ticket for the ai_triage automation action. It runs outside any
+	// transaction, on the ticket as committed, and returns apply, which writes the result
+	// in the trigger's transaction and returns the ticket fields it changed. apply is nil
+	// when it skips (AI off, no AI balance, provider unavailable); an error is a database
+	// failure.
+	Triage func(ctx context.Context, wid, tid uuid.UUID) (apply func(ctx context.Context, tx pgx.Tx) ([]string, error), err error)
 	// Decide answers ai_decide conditions: the probability of yes for each question, in
-	// one decision call inside the trigger transaction. A question it could not answer
-	// (no decision engine, AI off, no AI balance, provider failure) is absent from the map;
-	// an error means tx failed.
-	Decide func(ctx context.Context, tx pgx.Tx, wid, tid uuid.UUID, questions []string) (map[string]float64, error)
+	// one decision call about the ticket as committed, outside any transaction. A question
+	// it could not answer (no decision engine, AI off, no AI balance, provider failure) is
+	// absent from the map; an error is a database failure.
+	Decide func(ctx context.Context, wid, tid uuid.UUID, questions []string) (map[string]float64, error)
 	// Engine is the decision engine of one workspace: Engine(cfg), or Jev on the
 	// workspace's own TypeSafe or OpenRouter key (contracts/ai.md "Provider per
 	// workspace"). ok is false when it cannot tell.

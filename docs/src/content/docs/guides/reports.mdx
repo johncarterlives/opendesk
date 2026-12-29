@@ -78,10 +78,10 @@ Medians are used rather than averages, so one very slow ticket does not hide how
 | Metric | Meaning |
 | --- | --- |
 | Created | Tickets created in the range. |
-| Solved | Tickets solved in the range. |
+| Solved | Tickets first solved or closed in the range. Reopening a ticket leaves its original solve in place. |
 | Open now | Tickets open at this moment. |
 | First response | Median time from a ticket's creation to the first agent reply. Replies from Ollie, your bots and automations do not count; a reply from someone who has since left still does. Tickets your team started (an email you sent first, a chat you opened) have no first response. |
-| Resolution | Median time from creation to solved. |
+| Resolution | Median elapsed time from creation to the first solve or direct close. Each ticket counts once, even if it reopens. |
 | CSAT | Average satisfaction score and the number of ratings. See [CSAT](/guides/csat/). |
 | SLA breached | Tickets that missed an [SLA](/guides/sla-policies/) target. |
 
@@ -94,12 +94,12 @@ Medians are used rather than averages, so one very slow ticket does not hide how
 | Column | Meaning |
 | --- | --- |
 | Assigned | Tickets assigned to them in the period, and new tickets created already assigned to them. |
-| Solved | Tickets solved in the period that are assigned to them, as in the leaderboard. |
+| Solved | Tickets first solved in the period that are assigned to them, as in the leaderboard. |
 | Replies | Replies they sent to customers in the period. |
 | Notes | Internal notes they wrote in the period. Messages in [side conversations](/guides/inbox-and-tickets/#ask-someone-outside-your-team) are neither replies nor notes. |
 | Replies per solve | Their replies on the tickets they solved, including replies sent before the period, divided by those tickets. Fewer replies per solve usually means clearer answers. |
 | First response | Median time to the first reply on their tickets created in the period. |
-| Handle time | Median time from the last assignment to them until the ticket was solved, over the tickets they solved. A ticket created already assigned to them counts from its creation. |
+| Handle time | Median time from the last assignment to them until the ticket was first solved, over the tickets they solved. A ticket created already assigned to them counts from its creation. |
 | Online | Time they had opendesk open, in the browser, the desktop app or the iPhone app, with their status set to **Online**. |
 
 <Callout>

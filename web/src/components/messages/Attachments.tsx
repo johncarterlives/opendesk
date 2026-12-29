@@ -54,7 +54,7 @@ export function AttachmentList({ files }: { files: PreviewFile[] }) {
                 referrerPolicy="no-referrer"
                 className="ph-no-capture size-full object-cover transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none"
               />
-              <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/55 to-transparent px-1.5 pb-1 pt-4 text-left text-[10.5px] text-white" data-ph-mask>
+              <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/55 to-transparent px-1.5 pb-1 pt-4 text-start text-[10.5px] text-white" data-ph-mask>
                 {f.filename}
               </span>
             </button>
@@ -85,7 +85,7 @@ function ChipLabel({ file }: { file: PreviewFile }) {
   return (
     <>
       <FileText className="size-4 shrink-0 text-fg-3" />
-      <span className="min-w-0 text-left">
+      <span className="min-w-0 text-start">
         <span className="block truncate text-[12.5px] text-fg" data-ph-mask>
           {file.filename}
         </span>
@@ -98,9 +98,9 @@ function ChipLabel({ file }: { file: PreviewFile }) {
 function DownloadChip({ file }: { file: PreviewFile }) {
   const { t } = useTranslation("ui");
   return (
-    <DownloadLink file={file} label={t("attachments.download", { name: file.filename })} className={cn(chip, "group gap-2.5 pl-2.5 pr-3")}>
+    <DownloadLink file={file} label={t("attachments.download", { name: file.filename })} className={cn(chip, "group gap-2.5 ps-2.5 pe-3")}>
       <ChipLabel file={file} />
-      <Download className="ml-1 size-3.5 shrink-0 text-fg-4 group-hover:text-fg" />
+      <Download className="ms-1 size-3.5 shrink-0 text-fg-4 group-hover:text-fg" />
     </DownloadLink>
   );
 }
@@ -113,14 +113,14 @@ function PreviewChip({ file, onOpen }: { file: PreviewFile; onOpen: () => void }
         type="button"
         onClick={onOpen}
         aria-label={t("attachments.preview", { name: file.filename })}
-        className="flex h-full min-w-0 items-center gap-2.5 rounded-l-md pl-2.5 pr-1.5 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--focus)]"
+        className="flex h-full min-w-0 items-center gap-2.5 rounded-s-md ps-2.5 pe-1.5 outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--focus)]"
       >
         <ChipLabel file={file} />
       </button>
       <DownloadLink
         file={file}
         label={t("attachments.download", { name: file.filename })}
-        className="flex h-full shrink-0 items-center rounded-r-md pl-1.5 pr-3 text-fg-4 outline-none hover:text-fg focus-visible:shadow-[inset_0_0_0_2px_var(--focus)]"
+        className="flex h-full shrink-0 items-center rounded-e-md ps-1.5 pe-3 text-fg-4 outline-none hover:text-fg focus-visible:shadow-[inset_0_0_0_2px_var(--focus)]"
       >
         <Download className="size-3.5" />
       </DownloadLink>
@@ -133,14 +133,15 @@ function PreviewChip({ file, onOpen }: { file: PreviewFile; onOpen: () => void }
  * others. Escape, the close button or a click beside the file closes it.
  */
 export function AttachmentPreview({ files, index, onIndexChange }: { files: PreviewFile[]; index: number | null; onIndexChange: (i: number | null) => void }) {
-  const { t } = useTranslation("ui");
+  const { t, i18n } = useTranslation("ui");
+  const rtl = i18n.dir() === "rtl";
   const file = index === null ? undefined : files[index];
   const many = files.length > 1;
   const step = (by: number) => index !== null && onIndexChange((index + by + files.length) % files.length);
   const onKeyDown = (e: KeyboardEvent) => {
     if (!many || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === "ArrowLeft") step(-1);
-    else if (e.key === "ArrowRight") step(1);
+    if (e.key === "ArrowLeft") step(rtl ? 1 : -1);
+    else if (e.key === "ArrowRight") step(rtl ? -1 : 1);
     else return;
     e.preventDefault();
   };
@@ -165,7 +166,7 @@ export function AttachmentPreview({ files, index, onIndexChange }: { files: Prev
             onClick={onClick}
             className="fixed inset-0 z-50 flex flex-col gap-3 p-3 outline-none sm:p-5 data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out motion-reduce:animate-none"
           >
-            <div data-preview-keep className="mx-auto flex w-full max-w-[1100px] items-center gap-3 rounded-lg border border-line bg-raised py-1.5 pl-3 pr-1.5 shadow-float">
+            <div data-preview-keep className="mx-auto flex w-full max-w-[1100px] items-center gap-3 rounded-lg border border-line bg-raised py-1.5 ps-3 pe-1.5 shadow-float">
               <FileText className="size-4 shrink-0 text-fg-3" />
               <div className="min-w-0 flex-1">
                 <D.Title className="truncate text-[13px] font-medium text-fg" data-ph-mask>
@@ -186,9 +187,9 @@ export function AttachmentPreview({ files, index, onIndexChange }: { files: Prev
               </D.Close>
             </div>
             <div className="relative flex min-h-0 flex-1 items-center justify-center">
-              {many && <StepButton side="left" label={t("attachments.previous")} onClick={() => step(-1)} />}
+              {many && <StepButton side={rtl ? "right" : "left"} label={t("attachments.previous")} onClick={() => step(-1)} />}
               <Viewer key={file.id} file={file} />
-              {many && <StepButton side="right" label={t("attachments.next")} onClick={() => step(1)} />}
+              {many && <StepButton side={rtl ? "left" : "right"} label={t("attachments.next")} onClick={() => step(1)} />}
             </div>
           </D.Content>
         )}

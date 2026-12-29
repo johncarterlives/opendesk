@@ -1,0 +1,57 @@
+name: Re-run iPhone builds
+
+# GitHub cancels a job it finds no Mac for, before any of its steps run. This runs those
+# builds again. A run where anything else failed is left alone, and so is one that a newer
+# run on its branch has replaced: starting it again would cancel the newer one.
+on:
+  workflow_run:
+    workflows: [CI, iOS]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  rerun:
+    name: Re-run builds that got no Mac
+    # Five attempts in all. The merge queue has already dropped a pull request whose run failed.
+    if: >-
+      contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion)
+      && github.event.workflow_run.run_attempt < 5
+      && github.event.workflow_run.event != 'merge_group'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+    steps:
+      # Nothing from the run is checked out or executed: it may be a fork's.
+      - name: Re-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_REPO_ID: ${{ github.event.workflow_run.head_repository.id }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY"
+          unfinished=$(gh api --paginate "$api/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name != "CI status" and .conclusion != "success" and .conclusion != "skipped")
+                  | "\(.id)\t\(.conclusion)\t\(.name)"')
+          [ -n "$unfinished" ] || { echo "No build to run again."; exit 0; }
+          while IFS=$'\t' read -r id conclusion name; do
+            notes=$(gh api "$api/check-runs/$id/annotations" --jq '.[].message')
+            if [ "$conclusion" != cancelled ] || ! grep -q 'not acquired by Runner' <<<"$notes"; then
+              echo "Left alone: $name ($conclusion) did not stop for want of a runner."
+              exit 0
+            fi
+            echo "Got no runner: $name"
+          done <<<"$unfinished"
+          newest=$(gh api -X GET "$api/actions/workflows/$WORKFLOW_ID/runs" -f branch="$BRANCH" -F per_page=100 \
+            | jq --argjson repo "$HEAD_REPO_ID" '[.workflow_runs[] | select(.head_repository.id == $repo) | .id] | max')
+          if [ "$newest" != "$RUN_ID" ]; then
+            echo "Left alone: a newer run has replaced this one."
+            exit 0
+          fi
+          gh api -X POST "$api/actions/runs/$RUN_ID/rerun-failed-jobs" --silent
+          echo "Started attempt $((ATTEMPT + 1))."

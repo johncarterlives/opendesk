@@ -29,14 +29,14 @@ export function FoldTitle({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="group/fold -mx-1 -my-0.5 flex min-w-0 flex-1 items-center gap-1 rounded-sm px-1 py-0.5 text-left outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+        className="group/fold -mx-1 -my-0.5 flex min-w-0 flex-1 items-center gap-1 rounded-sm px-1 py-0.5 text-start outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
       >
         <ChevronRight
           aria-hidden
           className={cn("size-3 shrink-0 text-fg-4 transition-transform duration-150 group-hover/fold:text-fg-3 motion-reduce:transition-none", open && "rotate-90")}
         />
         <h3 className="label-caps shrink-0">{title}</h3>
-        {!open && summary != null && summary !== "" && <span className="ml-1 min-w-0 truncate text-[11.5px] text-fg-4">{summary}</span>}
+        {!open && summary != null && summary !== "" && <span className="ms-1 min-w-0 truncate text-[11.5px] text-fg-4">{summary}</span>}
       </button>
       {open && controls}
     </div>

@@ -144,3 +144,32 @@ These are for sign-in only.
 - **OIDC:** register a web client with your identity provider with the redirect URI `API_URL/v1/auth/oauth/oidc/callback` and scopes `openid email profile`, then set `OIDC_ISSUER` (the issuer your provider advertises; a trailing slash may be left on or off), `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` and optionally `OIDC_NAME` for the button label.
 
 Federated identities are bound by issuer and subject. If someone signs in with a provider using the email of an existing password account, the accounts are linked only after the password is entered.
+
+## Sign in with Apple
+
+The iPhone app signs in with Apple on its own sheet. For the App Store app, `APPLE_BUNDLE_IDS=sh.opendesk.app` is all it takes: opendesk checks Apple's signature on the token the app sends, and that the token was made for your server.
+
+Sign in with Apple on the web and in the desktop app needs your own Apple Developer account:
+
+<Steps>
+
+1. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), open your app's App ID (or create one) and turn on **Sign in with Apple**.
+
+2. Create a **Services ID** (for example `com.example.desk.signin`), turn on **Sign in with Apple**, choose the App ID above as its primary App ID, and under **Website URLs** add your API host as a domain and `API_URL/v1/auth/oauth/apple/callback` as the return URL. Apple needs `https` here.
+
+3. Under **Keys**, create a key with **Sign in with Apple** enabled for that App ID and download its `.p8` file (it can be downloaded once).
+
+4. Set these in `.env` and restart opendesk:
+
+   ```sh
+   APPLE_SERVICES_ID=com.example.desk.signin
+   APPLE_TEAM_ID=ABCDE12345
+   APPLE_KEY_ID=XYZ987WXYZ
+   APPLE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
+   ```
+
+</Steps>
+
+It asks for the person's name and email. Apple shares the name only the first time someone signs in, and people may choose **Hide My Email**: opendesk then gets an address at `privaterelay.appleid.com`, which forwards to them. For mail from your instance to reach those addresses, register your sending domain and address under **Sign in with Apple for Email Communication** in the Apple Developer account.
+
+With the key set, opendesk keeps the token Apple gives at sign-in, encrypted, and revokes it when the account is deleted or its Apple sign-in is unlinked, as Apple asks of apps that offer it.

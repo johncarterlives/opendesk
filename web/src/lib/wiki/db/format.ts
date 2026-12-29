@@ -1,15 +1,17 @@
 // Numbers, dates and text the way cells, calculations and search show them, in the
 // reader's locale: nothing here is English.
 
+import { intlLocale } from "@/i18n";
 import type { DbNumberFormat } from "../../api/types";
 
 const formats = new Map<string, Intl.NumberFormat>();
 
 function nf(options: Intl.NumberFormatOptions): Intl.NumberFormat {
-  const key = JSON.stringify(options);
+  const locale = intlLocale();
+  const key = `${locale}|${JSON.stringify(options)}`;
   let f = formats.get(key);
   if (!f) {
-    f = new Intl.NumberFormat(undefined, options);
+    f = new Intl.NumberFormat(locale, options);
     formats.set(key, f);
   }
   return f;
@@ -48,15 +50,17 @@ export function formatDays(days: number): string {
   return nf({ style: "unit", unit: "day", unitDisplay: "long", maximumFractionDigits: 0 }).format(days);
 }
 
-const dateFormats = new Map<boolean, Intl.DateTimeFormat>();
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
 
 /** A short date, with the time of day when asked. */
 export function formatDate(d: Date, withTime = false): string {
   if (Number.isNaN(d.getTime())) return "";
-  let f = dateFormats.get(withTime);
+  const locale = intlLocale();
+  const key = `${locale}|${withTime}`;
+  let f = dateFormats.get(key);
   if (!f) {
-    f = new Intl.DateTimeFormat(undefined, withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" });
-    dateFormats.set(withTime, f);
+    f = new Intl.DateTimeFormat(locale, withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" });
+    dateFormats.set(key, f);
   }
   return f.format(d);
 }

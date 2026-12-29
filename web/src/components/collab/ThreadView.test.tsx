@@ -109,19 +109,21 @@ it("switches between an internal comment and a reply whose Send comes first", as
   expect(switchTo("Comment")?.getAttribute("aria-checked")).toBe("true");
   expect(host.textContent).toContain("Only your team sees this. It will not be sent to the sender.");
   expect(host.querySelector('footer [contenteditable="true"]')).not.toBeNull();
-  // Back to a reply: the account's usual one opens; the reply buttons step aside, the comment entry stays.
+  // The account's usual reply opens in the same footer.
   await act(async () => switchTo("Reply all")?.click());
   expect(host.textContent).not.toContain("Only your team sees this. It will not be sent to the sender.");
-  expect([...host.querySelectorAll("footer button[aria-label]")].map((b) => b.getAttribute("aria-label"))).toEqual(["Comment"]);
+  expect(host.querySelector('footer [contenteditable="true"]')).not.toBeNull();
+  expect(host.querySelector("footer button[aria-label='Reply all']")).toBeNull();
+  expect(switchTo("Comment")?.getAttribute("aria-checked")).toBe("false");
   expect(switchTo("Reply all")?.getAttribute("aria-checked")).toBe("true");
   // Send is the composer toolbar's first button.
-  const send = [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Send");
+  const send = [...host.querySelectorAll<HTMLButtonElement>("footer button")].find((b) => b.textContent === "Send");
   const toolbar = send?.parentElement?.parentElement;
   expect(toolbar?.querySelector("button")).toBe(send);
   expect(toolbar?.querySelectorAll("button").length).toBeGreaterThan(3);
 });
 
-it("puts the focus back in the open reply when a comment switches back to it", async () => {
+it("focuses the pinned reply above the quote and keeps the editor across a comment switch", async () => {
   vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   const frames: FrameRequestCallback[] = [];
@@ -137,22 +139,30 @@ it("puts the focus back in the open reply when a comment switches back to it", a
   });
   const switchTo = (name: string) => [...host!.querySelectorAll<HTMLButtonElement>("[role='radiogroup'] [role='radio']")].find((b) => b.textContent === name);
   await act(async () => host?.querySelector<HTMLButtonElement>("footer button[aria-label='Reply all']")?.click());
+  const editor = host.querySelector<HTMLElement & { editor: Editor }>('footer .tiptap[contenteditable="true"]');
+  expect(editor).not.toBeNull();
+  for (let i = 0; i < 2; i++) await act(async () => frames.splice(0).forEach((cb) => cb(0)));
+  expect(document.activeElement).toBe(editor);
+  expect(editor?.editor.state.selection.from).toBe(1);
+  await act(async () => { editor?.editor.commands.insertContent("My reply"); });
+  const caret = editor?.editor.state.selection.from;
   await act(async () => switchTo("Comment")?.click());
   const back = host.querySelector<HTMLButtonElement>("footer [role='radio'][aria-checked='false']");
   back?.focus();
   frames.length = 0;
   await act(async () => back?.click());
-  expect(back?.isConnected).toBe(false);
   await act(async () => frames.splice(0).forEach((cb) => cb(0)));
-  const editor = host.querySelector<HTMLElement>('[contenteditable="true"]');
-  expect(editor).not.toBeNull();
+  expect(host.querySelector('footer .tiptap[contenteditable="true"]')).toBe(editor);
   expect(document.activeElement).toBe(editor);
+  expect(editor?.editor.state.selection.from).toBe(caret);
+  expect(editor?.textContent).toMatch(/^My reply/);
 });
 
 it("sends the edited quote and keeps its reply target when more mail arrives", async () => {
   vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   vi.stubGlobal("requestAnimationFrame", vi.fn());
+  const typing = vi.spyOn(api.collab.threads, "typing").mockResolvedValue();
   const threadId = "reply-quote-thread";
   const original = {
     ...detail.messages[0], id: "original-message", thread_id: threadId,
@@ -188,6 +198,7 @@ it("sends the edited quote and keeps its reply target when more mail arrives", a
   await act(async () => cancel?.click());
   if (!editable) throw new Error("Missing mail editor");
   await act(async () => {
+    editable.focus();
     const edited = editable.editor.getHTML().replace("Second line.", "Trimmed quote.");
     editable.editor.commands.setContent("<p>My reply.</p>" + edited);
     detail = {
@@ -196,8 +207,22 @@ it("sends the edited quote and keeps its reply target when more mail arrives", a
     };
     qc.setQueryData(qk.mailThread(detail.thread.id), detail);
   });
+  expect(typing).toHaveBeenCalledWith(threadId, true);
+  await act(async () => {
+    detail = { ...detail, thread: { ...detail.thread, last_sent_id: "teammate-reply" } };
+    qc.setQueryData(qk.mailThread(threadId), detail);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  });
+  expect(sendButton?.disabled).toBe(true);
+  await act(async () => sendButton?.click());
+  expect(send).not.toHaveBeenCalled();
+  const reviewed = [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "I've reviewed the reply");
+  await act(async () => reviewed?.click());
   await act(async () => sendButton?.click());
   expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0][1]).toEqual({ reply_after: "teammate-reply" });
+  expect(typing).toHaveBeenLastCalledWith(threadId, false);
+  typing.mockRestore();
   const sent = send.mock.calls[0][0];
   expect(sent.message_id).toBe(original.id);
   expect(sent.body_html).toContain("My reply.");
@@ -208,7 +233,7 @@ it("sends the edited quote and keeps its reply target when more mail arrives", a
   loadThread.mockRestore();
 });
 
-it("asks for feedback on the AI draft open in the composer from the bar under it, right of Comment", async () => {
+it("keeps AI feedback beside the pinned composer mode switch", async () => {
   vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   vi.stubGlobal("requestAnimationFrame", vi.fn());
@@ -218,7 +243,7 @@ it("asks for feedback on the AI draft open in the composer from the bar under it
     messages: [
       received,
       {
-        ...received, id: "ai-draft-message", draft: true, outgoing: true, in_reply_to_id: received.id,
+        ...received, id: "ai-draft-message", draft: true, draft_version: "v1", outgoing: true, in_reply_to_id: received.id,
         from: { name: "", email: account.email }, to: [{ name: "Sender", email: "sender@example.com" }], cc: [],
         drafted_by_ai: "aidevops", ai_draft: { id: "ai-1", client: "aidevops", outcome: null, has_feedback: false },
       },
@@ -238,10 +263,9 @@ it("asks for feedback on the AI draft open in the composer from the bar under it
   expect(footerFeedback()).toBeUndefined();
   const row = [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.includes("AI draft by aidevops"));
   await act(async () => row?.click());
-  // Open in the composer: its row is hidden, the bar under it offers feedback after Comment.
+  // The footer takes over feedback while the draft row is hidden.
   expect(host.textContent).not.toContain("AI draft by aidevops");
-  const footerButtons = [...host.querySelectorAll<HTMLButtonElement>("footer button")].map((b) => b.getAttribute("aria-label") ?? b.textContent);
-  expect(footerButtons).toEqual(["Comment", "Give feedback"]);
+  expect(host.querySelector("footer [role='radiogroup']")?.parentElement?.parentElement?.contains(footerFeedback()!)).toBe(true);
   await act(async () => footerFeedback()?.click());
   expect(document.querySelector("[role=dialog]")?.textContent).toContain("Feedback on this AI draft");
 });
@@ -258,7 +282,7 @@ it("keeps an unread conversation unread while its AI draft is reviewed and disca
     messages: [
       { ...received, unread: true },
       {
-        ...received, id: "ai-draft-message", draft: true, outgoing: true, unread: false, in_reply_to_id: received.id,
+        ...received, id: "ai-draft-message", draft: true, draft_version: "v1", outgoing: true, unread: false, in_reply_to_id: received.id,
         from: { name: "", email: account.email }, to: [{ name: "Sender", email: "sender@example.com" }], cc: [],
         drafted_by_ai: "aidevops", ai_draft: { id: "ai-1", client: "aidevops", outcome: null, has_feedback: false },
       },
@@ -281,7 +305,7 @@ it("keeps an unread conversation unread while its AI draft is reviewed and disca
   await act(async () => host?.querySelector<HTMLButtonElement>("button[aria-label='Discard']")?.click());
   const confirm = [...document.querySelectorAll<HTMLButtonElement>("[role=alertdialog] button, [role=dialog] button")].find((b) => b.textContent === "Discard");
   await act(async () => confirm?.click());
-  expect(remove).toHaveBeenCalledWith("ai-draft-message");
+  expect(remove).toHaveBeenCalledWith("ai-draft-message", "v1");
   // Discarded: still unread, and the feedback form is open with "Should not have answered" chosen.
   expect(onAction).not.toHaveBeenCalled();
   const dialog = [...document.querySelectorAll("[role=dialog]")].find((d) => d.textContent?.includes("Feedback on this AI draft"));

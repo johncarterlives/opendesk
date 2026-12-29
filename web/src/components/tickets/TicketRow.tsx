@@ -85,9 +85,9 @@ function NoteLine({ note }: { note: TicketLastNote }) {
     <Tooltip content={<NoteTip note={note} />} align="start">
       <div className="mt-1 flex min-w-0 items-center gap-1.5 rounded-sm bg-note px-1.5 py-px text-xs">
         <Lock aria-hidden className={cn("size-3 shrink-0", tone.amber.text)} />
-        <span className="min-w-0 truncate text-fg-3" data-ph-mask>
-          <span className="sr-only">{tr("row.note")}: </span>
-          <span className="font-medium text-fg-2">{tr("row.noteBy", { name: noteAuthor(note) })} </span>
+        <span className="min-w-0 truncate text-fg-3" dir="auto" data-ph-mask>
+          <bdi className="sr-only">{tr("row.note")}: </bdi>
+          <bdi className="font-medium text-fg-2">{tr("row.noteBy", { name: noteAuthor(note) })}</bdi>{" "}
           {note.preview}
         </span>
       </div>
@@ -141,9 +141,9 @@ const Row = forwardRef<HTMLAnchorElement, RowProps>(function TicketRow(
   const display = useDisplay();
   const note = useOllieNote();
   const teams = useTeamsCtx();
-  const wait = useChatWait(t);
+  const { wait, alert } = useChatWait(t);
   // A visitor waiting in live chat with nobody on it: the row washes red.
-  const urgent = wait?.state === "urgent" && !t.assignee;
+  const urgent = alert?.state === "urgent" && !t.assignee;
   const unread = awaitingReply(t) || !!wait;
   // A waiting visitor's row says what it is about and how much they wrote; other rows
   // show the count once it is more than one message.
@@ -165,7 +165,7 @@ const Row = forwardRef<HTMLAnchorElement, RowProps>(function TicketRow(
   const named = !hideAssignee && assigneeMode === "name";
   const assignee = !hideAssignee && assigneeMode !== "none" && t.assignee;
   // A handled chat's wait pill already says who is on it: the live mark keeps to its avatars.
-  const handledLive = wait?.handler?.how === "viewing" || wait?.handler?.how === "replying";
+  const handledLive = alert?.handler?.how === "viewing" || alert?.handler?.how === "replying";
   const motionProps = rowMotion(reduced);
   const initial = fresh && !reduced ? { ...motionProps.initial, backgroundColor: "var(--tone-blue-soft)" } : motionProps.initial;
   const animate = fresh && !reduced ? { ...motionProps.animate, backgroundColor: "rgba(0,0,0,0)" } : motionProps.animate;
@@ -218,7 +218,7 @@ const Row = forwardRef<HTMLAnchorElement, RowProps>(function TicketRow(
     <Tooltip content={aiSet ? `${tr("row.priority", { priority: display.priority(t.priority) })} · ${note(t, "priority")}` : tr("row.priority", { priority: display.priority(t.priority) })}>
       <span className="relative flex size-4 shrink-0 items-center justify-center">
         <PriorityIcon priority={t.priority} />
-        {aiSet && <SetByOllie size={10} className="absolute -right-1.5 -top-1.5 ring-1 ring-surface" />}
+        {aiSet && <SetByOllie size={10} className="absolute -end-1.5 -top-1.5 ring-1 ring-surface" />}
       </span>
     </Tooltip>
   );
@@ -234,7 +234,7 @@ const Row = forwardRef<HTMLAnchorElement, RowProps>(function TicketRow(
 
   // Which address an email came in on, once there is more than one to write to.
   const received = teams.multiAddress && t.channel === "email" && t.received_at ? (
-    <span className="mono min-w-0 shrink truncate text-[10.5px] text-fg-4" title={tr("row.receivedAt", { address: t.received_at })} data-ph-mask>
+    <span dir="ltr" className="mono min-w-0 shrink truncate text-[10.5px] text-fg-4" title={tr("row.receivedAt", { address: t.received_at })} data-ph-mask>
       {t.received_at}
     </span>
   ) : null;
@@ -257,14 +257,14 @@ const Row = forwardRef<HTMLAnchorElement, RowProps>(function TicketRow(
     <span className={cn("relative flex shrink-0 items-center justify-end", compact ? (named ? "h-4 min-w-[60px]" : "h-4 w-[60px]") : named ? "h-6 w-[148px]" : "h-6 w-[84px]")}>
       <span className={cn("flex items-center gap-2 transition-opacity duration-100", onQuick && "md:group-hover:opacity-0 md:group-focus-within:opacity-0")}>
         {assignee && <AssigneeMark assignee={assignee} mode={assigneeMode} compact={compact} />}
-        <span className={cn("mono text-right tabular-nums", compact ? "whitespace-nowrap text-[10.5px] text-fg-4" : "min-w-9 whitespace-nowrap text-[11px] text-fg-3")} title={fullDate(t.last_message_at)}>
+        <span className={cn("mono text-end tabular-nums", compact ? "whitespace-nowrap text-[10.5px] text-fg-4" : "min-w-9 whitespace-nowrap text-[11px] text-fg-3")} title={fullDate(t.last_message_at)}>
           {relShort(t.last_message_at)}
         </span>
       </span>
       {onQuick && (
         <span
           className={cn(
-            "absolute inset-y-0 right-0 hidden items-center gap-0.5 opacity-0 transition-opacity duration-100 md:flex",
+            "absolute inset-y-0 end-0 hidden items-center gap-0.5 opacity-0 transition-opacity duration-100 md:flex",
             "pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100",
             compact && "-my-1",
           )}
@@ -313,7 +313,7 @@ const Row = forwardRef<HTMLAnchorElement, RowProps>(function TicketRow(
       {compact ? (
         <div
           className={cn(
-            "group relative flex cursor-pointer gap-2.5 border-b border-line-soft py-2.5 pl-3.5 pr-3 transition-colors duration-100",
+            "group relative flex cursor-pointer gap-2.5 border-b border-line-soft py-2.5 ps-3.5 pe-3 transition-colors duration-100",
             urgent ? cn(urgentWash, active && "shadow-[inset_0_0_0_1px_var(--tone-red-line)]") : active ? "bg-active" : selected ? "bg-hover" : "hover:bg-sunken/70",
           )}
         >
@@ -324,11 +324,11 @@ const Row = forwardRef<HTMLAnchorElement, RowProps>(function TicketRow(
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
-              <span className={cn("min-w-[72px] shrink-[0.25] truncate text-[12.5px]", unread ? "font-medium text-fg" : "text-fg-2")} data-ph-mask>
+              <span className={cn("min-w-[72px] shrink-[0.25] truncate text-[12.5px]", unread ? "font-medium text-fg" : "text-fg-2")} dir="auto" data-ph-mask>
                 {contactName}
               </span>
               {channel}
-              <TicketTeamChips t={t} ctx={teams} plain className="ml-0.5 shrink" />
+              <TicketTeamChips t={t} ctx={teams} plain className="ms-0.5 shrink" />
               <Viewers ticketId={t.id} bare />
               <AIWorkingMark ticket={t} />
               <span className="flex-1" />
@@ -336,19 +336,23 @@ const Row = forwardRef<HTMLAnchorElement, RowProps>(function TicketRow(
             </div>
             <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
               {severity}
-              <span className={cn("min-w-0 truncate text-[12.5px]", unread ? "font-medium text-fg" : "text-fg")} data-ph-mask>
+              <span className={cn("min-w-0 truncate text-[12.5px]", unread ? "font-medium text-fg" : "text-fg")} dir="auto" data-ph-mask>
                 {subject}
               </span>
-              {wait && <Labels labels={t.tags} className="ml-auto pl-1" />}
+              {wait && <Labels labels={t.tags} className="ms-auto ps-1" />}
             </div>
             <div className="mt-1 flex items-center gap-1.5">
-              <span className={cn("min-w-0 flex-1 truncate text-xs", urgent ? "text-fg-2" : "text-fg-3")} data-ph-mask>
-                {botLast && <span className="font-medium text-tone-violet">{tr("waiting.botSaid", { name: bot })} </span>}
+              <span className={cn("min-w-0 flex-1 truncate text-xs", urgent ? "text-fg-2" : "text-fg-3")} dir="auto" data-ph-mask>
+                {botLast && (
+                  <>
+                    <bdi className="font-medium text-tone-violet">{tr("waiting.botSaid", { name: bot })}</bdi>{" "}
+                  </>
+                )}
                 {t.last_message_preview}
               </span>
               {received}
               <NewCount count={newCount} urgent={urgent} />
-              {wait ? <WaitPill wait={wait} compact /> : <SlaIfAtRisk ticket={t} />}
+              {alert ? <WaitPill wait={alert} compact /> : <SlaIfAtRisk ticket={t} />}
             </div>
             {lastNote && <NoteLine note={lastNote} />}
           </div>
@@ -356,7 +360,7 @@ const Row = forwardRef<HTMLAnchorElement, RowProps>(function TicketRow(
       ) : (
         <div
           className={cn(
-            "group relative flex h-11 cursor-pointer items-center gap-3 border-b border-line-soft pl-3.5 pr-4 transition-colors duration-100",
+            "group relative flex h-11 cursor-pointer items-center gap-3 border-b border-line-soft ps-3.5 pe-4 transition-colors duration-100",
             urgent ? cn(urgentWash, active && "shadow-[inset_0_0_0_1px_var(--tone-red-line)]") : active ? "bg-active" : selected ? "bg-hover" : "hover:bg-sunken/70",
           )}
         >
@@ -364,14 +368,14 @@ const Row = forwardRef<HTMLAnchorElement, RowProps>(function TicketRow(
           {statusSlot}
           {prioritySlot}
           <span className="flex w-[180px] shrink-0 items-center gap-1.5">
-            <span className={cn("min-w-0 truncate text-[13px]", unread ? "font-medium text-fg" : "text-fg-2")} data-ph-mask>
+            <span className={cn("min-w-0 truncate text-[13px]", unread ? "font-medium text-fg" : "text-fg-2")} dir="auto" data-ph-mask>
               {contactName}
             </span>
             {channel}
           </span>
           <span className="flex min-w-0 flex-1 items-center gap-2">
             {severity}
-            <span className={cn("max-w-[60%] shrink-0 truncate text-[13px]", unread ? "font-medium text-fg" : "text-fg-2")} data-ph-mask>
+            <span className={cn("max-w-[60%] shrink-0 truncate text-[13px]", unread ? "font-medium text-fg" : "text-fg-2")} dir="auto" data-ph-mask>
               {subject}
             </span>
             {wait && <Labels labels={t.tags} className="shrink-0" />}
@@ -379,10 +383,14 @@ const Row = forwardRef<HTMLAnchorElement, RowProps>(function TicketRow(
             <Viewers ticketId={t.id} bare={handledLive} />
             <AIWorkingMark ticket={t} />
             <NewCount count={newCount} urgent={urgent} />
-            {wait ? <WaitPill wait={wait} /> : <SlaIfAtRisk ticket={t} />}
+            {alert ? <WaitPill wait={alert} /> : <SlaIfAtRisk ticket={t} />}
             {lastNote && <NoteMark note={lastNote} />}
-            <span className={cn("min-w-0 flex-1 truncate text-[12.5px]", urgent ? "text-fg-3" : "text-fg-4")} data-ph-mask>
-              {botLast && <span className="font-medium text-tone-violet">{tr("waiting.botSaid", { name: bot })} </span>}
+            <span className={cn("min-w-0 flex-1 truncate text-[12.5px]", urgent ? "text-fg-3" : "text-fg-4")} dir="auto" data-ph-mask>
+              {botLast && (
+                <>
+                  <bdi className="font-medium text-tone-violet">{tr("waiting.botSaid", { name: bot })}</bdi>{" "}
+                </>
+              )}
               {t.last_message_preview}
             </span>
             {received && <span className="flex max-w-[180px] shrink-0">{received}</span>}

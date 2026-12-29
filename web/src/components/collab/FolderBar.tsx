@@ -7,6 +7,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ChevronLeft, ChevronRight, Pin, SlidersHorizontal, X } from "lucide-react";
 import { forwardRef, Fragment, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { i18n } from "@/i18n";
 import {
   ContextMenu,
   ContextMenuChoice,
@@ -170,7 +171,7 @@ function PinAsTab({ label, onPin, disabled }: { label: string; onPin: () => void
   const { t } = useTranslation("collab");
   if (disabled) return null;
   return (
-    <Tooltip content={t("bar.pin", { name: label })} side="right">
+    <Tooltip content={t("bar.pin", { name: label })} side={i18n.dir() === "rtl" ? "left" : "right"}>
       <button
         type="button"
         tabIndex={-1}
@@ -181,7 +182,7 @@ function PinAsTab({ label, onPin, disabled }: { label: string; onPin: () => void
           e.stopPropagation();
           onPin();
         }}
-        className="-mr-1 flex size-5 shrink-0 items-center justify-center rounded text-fg-4 opacity-0 transition-opacity hover:bg-active hover:text-fg group-data-[highlighted]/item:opacity-100 motion-reduce:transition-none [&_svg]:!size-3"
+        className="-me-1 flex size-5 shrink-0 items-center justify-center rounded text-fg-4 opacity-0 transition-opacity hover:bg-active hover:text-fg group-data-[highlighted]/item:opacity-100 motion-reduce:transition-none [&_svg]:!size-3"
       >
         <Pin />
       </button>
@@ -251,7 +252,7 @@ export function FolderBar({
   const folderItems = (list: MailFolder[] | undefined, accountId: string, pinnable: boolean) =>
     flattenWithout(buildFolderTree(list ?? []), (f) => pinnable && isTab(prefs, tabId.folder(f.id))).map(({ folder: f, depth, label, key }) => (
       <MenuItem key={key} icon={<FolderGlyph folder={f} />} onSelect={() => go("folder", f.id, accountId)}>
-        <span className="flex items-center gap-2" style={depth ? { paddingLeft: depth * 12 } : undefined}>
+        <span className="flex items-center gap-2" style={depth ? { paddingInlineStart: depth * 12 } : undefined}>
           <span className="min-w-0 flex-1 truncate">{label}</span>
           {pinnable && <PinAsTab label={f.name} disabled={full} onPin={() => pin(tabId.folder(f.id))} />}
         </span>
@@ -284,6 +285,7 @@ export function FolderBar({
   // or many tabs): arrows show while there is more on that side, the wheel scrolls too, and
   // the open tab is kept in view. More and the customize button stay put at the end.
   const scrollRef = useRef<HTMLDivElement>(null);
+  const rtl = i18n.dir() === "rtl";
   const EDGE = 44;
   const [edges, setEdges] = useState({ left: false, right: false });
   const itemsKey = items.map((x) => `${x.id}:${x.label}:${x.count ?? ""}`).join("|");
@@ -291,7 +293,12 @@ export function FolderBar({
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const update = () => setEdges({ left: el.scrollLeft > 1, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
+    const update = () => {
+      // scrollLeft is zero at the right edge in RTL and decreases to the left.
+      const range = el.scrollWidth - el.clientWidth;
+      const left = rtl ? range + el.scrollLeft : el.scrollLeft;
+      setEdges({ left: left > 1, right: left < range - 1 });
+    };
     update();
     el.addEventListener("scroll", update, { passive: true });
     const ro = new ResizeObserver(update);
@@ -300,7 +307,7 @@ export function FolderBar({
       el.removeEventListener("scroll", update);
       ro.disconnect();
     };
-  }, [itemsKey]);
+  }, [itemsKey, rtl]);
   // Keep the open tab fully in view, clear of the faded edges, when it or the set of tabs
   // changes. Never on scrolling: browsing with the arrows or the wheel stays where it went.
   const tabsKey = items.map((x) => `${x.id}:${x.label}`).join("|");
@@ -309,10 +316,11 @@ export function FolderBar({
     const tab = el?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!el || !tab) return;
     const pad = EDGE + 4;
-    const left = tab.offsetLeft - el.offsetLeft;
-    if (left - pad < el.scrollLeft) el.scrollLeft = Math.max(0, left - pad);
-    else if (left + tab.offsetWidth + pad > el.scrollLeft + el.clientWidth) el.scrollLeft = left + tab.offsetWidth + pad - el.clientWidth;
-  }, [activeId, tabsKey]);
+    const bounds = el.getBoundingClientRect();
+    const item = tab.getBoundingClientRect();
+    if (item.left < bounds.left + pad) el.scrollLeft += item.left - bounds.left - pad;
+    else if (item.right > bounds.right - pad) el.scrollLeft += item.right - bounds.right + pad;
+  }, [activeId, tabsKey, rtl]);
   const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const scrollBy = (dir: -1 | 1) => {
     const el = scrollRef.current;
@@ -346,7 +354,7 @@ export function FolderBar({
             ref={scrollRef}
             onWheel={(e) => {
               const el = scrollRef.current;
-              if (el && Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) el.scrollLeft += e.deltaY;
+              if (el && Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) el.scrollLeft += rtl ? -e.deltaY : e.deltaY;
             }}
             className={cn(
               "flex min-w-0 shrink items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
@@ -436,7 +444,7 @@ export function FolderBar({
             type="button"
             aria-label={t("bar.customize")}
             onClick={() => setCustomizing(true)}
-            className="ml-auto flex size-6 shrink-0 items-center justify-center rounded-md text-fg-4 opacity-0 outline-none transition-[opacity,color,background-color] hover:bg-hover hover:text-fg-2 focus-visible:opacity-100 focus-visible:shadow-[0_0_0_2px_var(--focus)] group-hover/bar:opacity-100 motion-reduce:transition-none"
+            className="ms-auto flex size-6 shrink-0 items-center justify-center rounded-md text-fg-4 opacity-0 outline-none transition-[opacity,color,background-color] hover:bg-hover hover:text-fg-2 focus-visible:opacity-100 focus-visible:shadow-[0_0_0_2px_var(--focus)] group-hover/bar:opacity-100 motion-reduce:transition-none"
           >
             <SlidersHorizontal className="size-3.5" />
           </button>

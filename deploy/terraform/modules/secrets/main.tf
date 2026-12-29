@@ -8,6 +8,7 @@
 #
 # Operator-supplied secrets (OAuth client secrets, Turnstile, PostHog, Stripe
 # keys and price ids, the OpenRouter, Anthropic and Voyage API keys, the APNs key, the
+# Sign in with Apple key, the
 # Cloudflare for SaaS token, integration app secrets) are
 # created empty. Set them with
 #   scripts/put-secret.sh <KEY>
@@ -58,6 +59,8 @@ locals {
     "ANTHROPIC_API_KEY",
     "VOYAGE_API_KEY",
     "APNS_KEY",
+    # Signs Sign in with Apple client secrets (the web flow and revoking grants).
+    "APPLE_KEY",
     # Adds help center custom domains to the Cloudflare for SaaS zone: SSL and
     # Certificates edit on that zone only.
     "CLOUDFLARE_SAAS_TOKEN",

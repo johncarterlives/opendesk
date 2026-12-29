@@ -24,8 +24,8 @@ import (
 	"github.com/useopendesk/opendesk/internal/httpx"
 )
 
-// InboundSignatureHeader authenticates a message posted by the Cloudflare Email Worker
-// (or another relay): "t=<unix seconds>,v1=<hex HMAC-SHA256>" over
+// InboundSignatureHeader authenticates a message posted by a mail relay (the
+// inbound email Lambda, the Cloudflare Email Worker or your own): "t=<unix seconds>,v1=<hex HMAC-SHA256>" over
 // "<t>.<to>.<envelope from>." followed by the raw message, keyed with INBOUND_SECRET.
 // A signature older than inboundSignatureTolerance is refused (CASA 7.2).
 const InboundSignatureHeader = "OD-Inbound-Signature"
@@ -151,14 +151,14 @@ func (b *smtpBackend) NewSession(c *smtp.Conn) (smtp.Session, error) {
 	}
 	via := viaDirect
 	if b.s.relayed(c.Conn().RemoteAddr()) {
-		via = viaForward
+		via = viaRelay
 	}
 	return &smtpSession{s: b.s, via: via}, nil
 }
 
 type smtpSession struct {
 	s       *service
-	via     string // viaForward from a listed relay (INBOUND_SMTP_RELAYS), else viaDirect
+	via     string // viaRelay from a listed relay (INBOUND_SMTP_RELAYS), else viaDirect
 	envFrom string
 	rcpts   []string
 	boxes   []*mailboxRow

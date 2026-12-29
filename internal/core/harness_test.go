@@ -44,7 +44,8 @@ type testEnv struct {
 
 var migrateOnce sync.Once
 
-func newEnv(t *testing.T) *testEnv {
+// newEnv starts the API; opts adjust its configuration before the routes are built.
+func newEnv(t *testing.T, opts ...func(*config.Config)) *testEnv {
 	t.Helper()
 	url := testdb.URL()
 	if url == "" {
@@ -67,7 +68,10 @@ func newEnv(t *testing.T) *testEnv {
 	}
 	box, _ := crypto.NewBox([]byte("development-only-credentials-key"))
 	cfg := &config.Config{Env: "development", APIURL: "http://api.test", AppURL: "http://app.test", ServeWeb: true, GatewayURL: "ws://gw.test/socket",
-		AuthSecret: []byte("test-auth-secret-test-auth-secret-0000"), SignupEnabled: true}
+		AuthSecret: []byte("test-auth-secret-test-auth-secret-0000"), SignupEnabled: true, MemberDirectAdd: true}
+	for _, o := range opts {
+		o(cfg)
+	}
 	d := &deps.Deps{Cfg: cfg, Log: log, DB: database, NATS: nc, Mailer: nil, Analytics: analytics.New("", "", log), Box: box,
 		Tokens: auth.NewTokens(cfg.AuthSecret), Captcha: captcha.NewTurnstileFromConfig(captcha.TurnstileConfig{Disabled: true}),
 		Limiter: httpx.NewLimiter()}

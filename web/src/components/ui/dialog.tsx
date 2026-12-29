@@ -40,6 +40,14 @@ export function Dialog({
           aria-modal="true"
           onEscapeKeyDown={onEscapeKeyDown}
           onInteractOutside={onInteractOutside}
+          onOpenAutoFocus={(e) => {
+            // On a touch screen the panel takes focus, not its first button: that popped the
+            // button's tooltip (New ticket's "Open full page") the moment the dialog opened.
+            if (!window.matchMedia?.("(pointer: coarse)").matches) return;
+            e.preventDefault();
+            (e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
+          }}
+          tabIndex={-1}
           className={cn(
             "fixed left-1/2 top-[12vh] z-50 flex max-h-[76vh] w-[calc(100vw-32px)] -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-line bg-raised shadow-float outline-none data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-out",
             w,
@@ -55,7 +63,7 @@ export function Dialog({
                 <D.Description className="sr-only">{typeof title === "string" ? title : "Dialog"}</D.Description>
               )}
             </div>
-            <div className="-mr-2 -mt-1 flex shrink-0 items-center gap-0.5">
+            <div className="-me-2 -mt-1 flex shrink-0 items-center gap-0.5">
               {actions}
               <D.Close
                 aria-label={ui("close")}
@@ -73,7 +81,7 @@ export function Dialog({
   );
 }
 
-/** Side sheet for record details: slides in from the right, Escape and backdrop close it. */
+/** Side sheet for record details: slides in from the inline end, Escape and backdrop close it. */
 export function Drawer({
   open,
   onOpenChange,
@@ -110,7 +118,7 @@ export function Drawer({
             (el?.querySelector<HTMLElement>("[data-autofocus]") ?? el)?.focus({ preventScroll: true });
           }}
           tabIndex={-1}
-          className="fixed inset-y-2 right-2 z-40 flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-float outline-none data-[state=open]:animate-slide-in-right data-[state=closed]:animate-slide-out-right max-sm:inset-0 max-sm:rounded-none"
+          className="fixed inset-y-2 end-2 z-40 flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-float outline-none data-[state=open]:animate-slide-in-end data-[state=closed]:animate-slide-out-end max-sm:inset-0 max-sm:rounded-none"
         >
           <D.Title className="sr-only">{title}</D.Title>
           <D.Description className="sr-only">{title}</D.Description>

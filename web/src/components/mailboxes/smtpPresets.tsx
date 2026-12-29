@@ -42,7 +42,7 @@ export function SmtpPresets({ host, onPick }: { host: string | undefined; onPick
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-xs text-fg-3">{t("smtpPresets.label")}</span>
+        <span className="me-1 text-xs text-fg-3">{t("smtpPresets.label")}</span>
         {SMTP_PRESETS.map((p) => (
           <button
             key={p.id}

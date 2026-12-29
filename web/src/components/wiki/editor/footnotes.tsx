@@ -184,7 +184,7 @@ export function FootnoteRefView({ node, editor }: NodeViewProps) {
         </H.Trigger>
         <H.Portal>
           <H.Content side="top" align="start" sideOffset={6} collisionPadding={12} className={cn(floatingPanel, "z-[70] max-w-[320px] px-3 py-2 text-[12.5px] leading-[18px] text-fg-2")}>
-            <span className="mr-1.5 font-medium text-fg-3">{n}.</span>
+            <span className="me-1.5 font-medium text-fg-3">{n}.</span>
             {text || <span className="text-fg-4">{t("editor.footnote.empty")}</span>}
           </H.Content>
         </H.Portal>

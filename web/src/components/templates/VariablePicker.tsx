@@ -81,7 +81,7 @@ export function VariableList({
                   key={r.key}
                   type="button"
                   onClick={() => pick(r.key)}
-                  className="group flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left outline-none transition-colors hover:bg-hover focus-visible:bg-hover"
+                  className="group flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-start outline-none transition-colors hover:bg-hover focus-visible:bg-hover"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5 text-[12.5px] text-fg">
@@ -132,7 +132,7 @@ function LogicList({ onInsert }: { onInsert: (code: string, select?: string) => 
             onClick={() => onInsert(sn.code, sn.select)}
             onMouseEnter={() => setHover(sn.id)}
             onFocus={() => setHover(sn.id)}
-            className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left outline-none transition-colors hover:bg-hover focus-visible:bg-hover"
+            className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-start outline-none transition-colors hover:bg-hover focus-visible:bg-hover"
           >
             <GitBranch className="mt-0.5 size-3.5 shrink-0 text-tone-violet" />
             <span className="min-w-0 flex-1">
@@ -176,7 +176,7 @@ function HelperList({ onInsert }: { onInsert: (code: string, select?: string) =>
                     key={f.name}
                     type="button"
                     onClick={() => onInsert(f.example, arg)}
-                    className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left outline-none transition-colors hover:bg-hover focus-visible:bg-hover"
+                    className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-start outline-none transition-colors hover:bg-hover focus-visible:bg-hover"
                   >
                     <Wand2 className="mt-0.5 size-3.5 shrink-0 text-tone-blue" />
                     <span className="min-w-0 flex-1">
@@ -255,7 +255,7 @@ export function VariablePicker({
             size="xs"
             value={tab}
             onChange={setTab}
-            className="w-full [&>button]:flex-1 [&>button]:justify-center"
+            className="w-full [&_[role=radio]]:flex-1 [&_[role=radio]]:justify-center"
             options={[
               { value: "variables", label: ui("variables") },
               { value: "logic", label: ui("logic") },

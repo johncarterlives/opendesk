@@ -80,8 +80,8 @@ export const SpaceRowMenu = forwardRef<HTMLElement, SpaceRowMenuProps>(function 
       </K.Item>
     );
     const choice = (key: string, checked: boolean, text: ReactNode, onSelect: () => void, hint?: ReactNode) => (
-      <K.CheckboxItem key={key} checked={checked} onSelect={onSelect} className={cn(menuItemCls, "pl-[30px]")}>
-        <K.Indicator className="absolute left-2 flex">
+      <K.CheckboxItem key={key} checked={checked} onSelect={onSelect} className={cn(menuItemCls, "ps-[30px]")}>
+        <K.Indicator className="absolute start-2 flex">
           <Check className="!text-fg" />
         </K.Indicator>
         <span className="flex-1 truncate">{text}</span>
@@ -93,7 +93,7 @@ export const SpaceRowMenu = forwardRef<HTMLElement, SpaceRowMenuProps>(function 
         <K.SubTrigger className={cn(menuItemCls, "data-[state=open]:bg-hover")}>
           {icon}
           <span className="flex-1 truncate">{text}</span>
-          <ChevronRight />
+          <ChevronRight className="rtl:-scale-x-100" />
         </K.SubTrigger>
         <K.Portal>
           <K.SubContent sideOffset={6} collisionPadding={8} className={cn(floatingPanel, "max-h-[min(360px,calc(var(--radix-popper-available-height)/var(--od-zoom,1)))] min-w-[180px] overflow-y-auto p-1")}>
@@ -189,7 +189,7 @@ export const SpaceRowMenu = forwardRef<HTMLElement, SpaceRowMenuProps>(function 
             type="button"
             data-row-more=""
             aria-label={t("row.more", { name: label })}
-            className="absolute right-3.5 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded text-fg-3 outline-none transition-[opacity,color,background-color] duration-100 hover:bg-chrome-active hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)] data-[state=open]:bg-chrome-active data-[state=open]:text-fg motion-reduce:transition-none"
+            className="absolute end-3.5 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded text-fg-3 outline-none transition-[opacity,color,background-color] duration-100 hover:bg-chrome-active hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)] data-[state=open]:bg-chrome-active data-[state=open]:text-fg motion-reduce:transition-none"
           >
             <Ellipsis className="size-3.5" />
           </button>

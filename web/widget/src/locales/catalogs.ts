@@ -10,6 +10,7 @@ import cs from "./cs.json";
 import de from "./de.json";
 import es from "./es.json";
 import fr from "./fr.json";
+import he from "./he.json";
 import it from "./it.json";
 import ja from "./ja.json";
 import ko from "./ko.json";
@@ -19,4 +20,4 @@ import pt from "./pt.json";
 import tr from "./tr.json";
 import zhCN from "./zh-CN.json";
 
-export const catalogs = { en, es, fr, de, pt, it, nl, pl, cs, ja, "zh-CN": zhCN, ko, tr, az, ar } satisfies Record<Locale, Dict>;
+export const catalogs = { en, es, fr, de, pt, it, nl, pl, cs, ja, "zh-CN": zhCN, ko, tr, az, ar, he } satisfies Record<Locale, Dict>;

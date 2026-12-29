@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MailFolder } from "../api/types";
-import { buildFolderTree, flattenTree, flattenWithout, mailListQuery } from "./boxes";
+import { accountsForTeam, buildFolderTree, flattenTree, flattenWithout, mailListQuery } from "./boxes";
 import { applyAction, inverseAction, leavesList } from "./actions";
 
 const f = (id: string, path: string, role: MailFolder["role"] = null): MailFolder => ({
@@ -86,5 +86,21 @@ describe("actions", () => {
     expect(inverseAction("spam", inbox)).toEqual({ action: "not_spam" });
     expect(inverseAction("move", { box: null, folderId: "f1", folderRole: null })).toEqual({ action: "move", folderId: "f1" });
     expect(inverseAction("move", inbox)).toEqual({ action: "inbox" });
+  });
+});
+
+describe("team mail", () => {
+  it("keeps the team filter during search and when returning to the inbox", () => {
+    expect(mailListQuery("inbox", { q: "hello" }, "mine")).toEqual({ box: "all", q: "hello", team_id: "mine" });
+    expect(mailListQuery("inbox", {}, "admin")).toEqual({ box: "inbox", team_id: "admin" });
+  });
+
+  it("uses explicit team shares among visible accounts, once across My teams", () => {
+    const shared = (id: string, ...team_ids: string[]) => ({ id, visibility: "shared" as const, shared_with: { team_ids, user_ids: [], everyone: !team_ids.length } });
+    const accounts = [shared("admin", "a"), shared("both", "a", "b"), shared("clinical", "b"), shared("all"), { ...shared("personal", "a"), visibility: "private" as const }];
+    const mine = new Set(["a", "b"]);
+    expect(accountsForTeam(accounts, "a", mine).map((a) => a.id)).toEqual(["admin", "both"]);
+    expect(accountsForTeam(accounts, "mine", mine).map((a) => a.id)).toEqual(["admin", "both", "clinical"]);
+    expect(accountsForTeam([], "a", mine)).toEqual([]);
   });
 });

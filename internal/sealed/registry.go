@@ -16,6 +16,7 @@ type Column struct {
 var Columns = []Column{
 	{"brands", "id", "portal_oidc_client_secret_enc"},        // customer portal OIDC client secrets
 	{"users", "id", "totp_secret_enc"},                       // TOTP secrets
+	{"identities", "id", "refresh_token_enc"},                // provider refresh tokens kept for revocation (Sign in with Apple)
 	{"workspaces", "id", "widget_secret_enc"},                // the first widget's identity secret, from before widgets had rows
 	{"widgets", "id", "secret_enc"},                          // widget identity secrets
 	{"mailboxes", "id", "credentials_enc"},                   // SMTP/IMAP passwords and OAuth tokens

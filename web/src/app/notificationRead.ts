@@ -2,13 +2,17 @@
 // a ticket marks its notifications read, so nobody is emailed about a ticket they
 // are already looking at.
 
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient, type Query } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { inWorkspace } from "@/lib/api/client";
 import { api } from "@/lib/api/endpoints";
-import type { Notification } from "@/lib/api/types";
-import { q, qk } from "@/lib/queries";
-import { mergeByActivity, useWorkspaces } from "@/lib/workspaces";
+import type { Membership, Notification } from "@/lib/api/types";
+import { isDesktop } from "@/lib/desktop";
+import { productsOf } from "@/lib/products";
+import { keyBody, keyWorkspace, q, qk } from "@/lib/queries";
+import { useRealtime } from "@/lib/realtime/store";
+import { useSession } from "@/lib/session";
+import { mergeByActivity, useWorkspaces, type Tagged } from "@/lib/workspaces";
 
 export type ReadBody = { ids?: string[]; all?: boolean };
 
@@ -42,25 +46,100 @@ export function useMarkNotificationsRead() {
 }
 
 /**
+ * What the bell lists, newest first: every row but a ticket notification of a workspace with
+ * Tickets off, which opens nothing. The bell's unread count and the desktop badge count these
+ * rows alone, so the badge never shows a number the bell has nothing behind.
+ */
+export function bellItems(lists: { workspaceId: string; rows: Notification[] }[], memberships: Membership[]): Tagged<Notification>[] {
+  const ws = (wid: string) => memberships.find((m) => m.workspace.id === wid)?.workspace;
+  const listed = lists.map((l) => {
+    const tickets = productsOf(ws(l.workspaceId)).tickets;
+    return { workspaceId: l.workspaceId, rows: tickets ? l.rows : l.rows.filter((n) => !n.ticket) };
+  });
+  return mergeByActivity(listed, (n) => n.created_at);
+}
+
+export const unreadCount = (items: Tagged<Notification>[]) => items.filter((x) => !x.row.read_at).length;
+
+/**
  * The bell's notifications: every shown workspace's for someone in several, newest first, each
  * tagged with its workspace; the focus workspace's alone otherwise. One request per
- * workspace, each with that workspace's own access rules.
+ * workspace, each with that workspace's own access rules. The desktop app refetches them
+ * every few minutes, even in the background, since its badge shows while the window is hidden.
  */
 export function useBellNotifications() {
-  const { several: active, shown, focus } = useWorkspaces();
-  const wids = active ? shown.filter((m) => !m.suspended && !m.two_factor_required).map((m) => m.workspace.id) : focus ? [focus] : [];
-  const results = useQueries({ queries: wids.map((wid) => inWorkspace(wid, () => q.notifications())) });
-  const items = mergeByActivity(
+  const wids = useBellWorkspaces();
+  const memberships = useSession((s) => s.memberships);
+  const results = useQueries({
+    queries: wids.map((wid) => ({
+      ...inWorkspace(wid, () => q.notifications()),
+      refetchInterval: isDesktop ? BACKGROUND_REFRESH_MS : (false as const),
+      refetchIntervalInBackground: isDesktop,
+    })),
+  });
+  const items = bellItems(
     wids.map((wid, i) => ({ workspaceId: wid, rows: results[i]?.data ?? [] })),
-    (n) => n.created_at,
+    memberships,
   );
   return {
-    several: active && wids.length > 1,
+    several: wids.length > 1,
     items,
     isLoading: results.some((r) => r.isLoading),
-    unread: items.filter((x) => !x.row.read_at).length,
+    unread: unreadCount(items),
     hasAny: items.length > 0,
   };
+}
+
+const BACKGROUND_REFRESH_MS = 5 * 60_000;
+/** A list fetched this recently is current enough for a focus or a reconnect. */
+const RESYNC_AFTER_MS = 10_000;
+
+/** The workspaces whose notifications the bell shows. */
+function useBellWorkspaces(): string[] {
+  const { several, shown, focus } = useWorkspaces();
+  const wids = several ? shown.filter((m) => !m.suspended && !m.two_factor_required).map((m) => m.workspace.id) : focus ? [focus] : [];
+  const key = wids.join(",");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `wids`
+  return useMemo(() => wids, [key]);
+}
+
+/** Whether a cached query is one of the bell's lists, for `wids`, older than `now - RESYNC_AFTER_MS`. */
+export function needsResync(query: Pick<Query, "queryKey" | "state">, wids: string[], now: number): boolean {
+  const wid = keyWorkspace(query.queryKey);
+  const body = keyBody(query.queryKey);
+  return !!wid && wids.includes(wid) && body.length === 1 && body[0] === "notifications" && query.state.dataUpdatedAt < now - RESYNC_AFTER_MS;
+}
+
+/**
+ * Keeps the bell and the desktop badge equal to the server's: their lists are fetched again
+ * when the window gets the focus, when the page shows again, when the network comes back
+ * (after sleep, too) and when the realtime connection is live again, so an event missed while
+ * away never leaves a count behind. Mounted once, with the shell.
+ */
+export function useBellResync() {
+  const qc = useQueryClient();
+  const wids = useBellWorkspaces();
+  useEffect(() => {
+    const resync = () => {
+      const now = Date.now();
+      void qc.invalidateQueries({ predicate: (query) => needsResync(query, wids, now) });
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") resync();
+    };
+    window.addEventListener("focus", resync);
+    window.addEventListener("online", resync);
+    document.addEventListener("visibilitychange", onVisible);
+    const unsubscribe = useRealtime.subscribe((s, prev) => {
+      if (s.status === "live" && prev.status !== "live") resync();
+    });
+    return () => {
+      window.removeEventListener("focus", resync);
+      window.removeEventListener("online", resync);
+      document.removeEventListener("visibilitychange", onVisible);
+      unsubscribe();
+    };
+  }, [qc, wids]);
 }
 
 /** Mark read in workspace `wid`, whichever has the focus; applied first, rolled back on failure. */

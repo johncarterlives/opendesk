@@ -426,6 +426,16 @@ type PushBadgeArgs struct {
 
 func (PushBadgeArgs) Kind() string { return "push.badge" }
 
+// AppleRevokeArgs revokes a Sign in with Apple grant after its identity was unlinked or
+// its account deleted (contracts/api.md "Sign in with Apple"). Token is the refresh token
+// sealed with d.Box; ClientID is the client it was issued to. Owner: core.
+type AppleRevokeArgs struct {
+	ClientID string `json:"client_id"`
+	Token    []byte `json:"token"`
+}
+
+func (AppleRevokeArgs) Kind() string { return "auth.apple_revoke" }
+
 // HelpDomainCheckArgs checks a help center custom domain: its DNS records, then its
 // certificate (contracts/teams.md "Help center addresses"). Owner: helpdesk.
 type HelpDomainCheckArgs struct {

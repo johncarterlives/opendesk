@@ -46,8 +46,8 @@ export function ContextMenuItem({ children, icon, onSelect, disabled }: { childr
 /** One of several choices: the current one shows its check, and `hint` sits at the right (a count, a key). */
 export function ContextMenuChoice({ children, checked, onSelect, hint }: { children: ReactNode; checked: boolean; onSelect: () => void; hint?: ReactNode }) {
   return (
-    <CM.CheckboxItem checked={checked} onSelect={onSelect} className={cn(menuItemCls, "pl-[30px]")}>
-      <CM.ItemIndicator className="absolute left-2 flex">
+    <CM.CheckboxItem checked={checked} onSelect={onSelect} className={cn(menuItemCls, "ps-[30px]")}>
+      <CM.ItemIndicator className="absolute start-2 flex">
         <Check className="!text-fg" />
       </CM.ItemIndicator>
       <span className="flex-1 truncate">{children}</span>
@@ -70,7 +70,7 @@ export function ContextMenuSub({ label, icon, children }: { label: ReactNode; ic
       <CM.SubTrigger className={cn(menuItemCls, "data-[state=open]:bg-hover")}>
         {icon}
         <span className="flex-1">{label}</span>
-        <ChevronRight />
+        <ChevronRight className="rtl:-scale-x-100" />
       </CM.SubTrigger>
       <CM.Portal>
         <CM.SubContent sideOffset={6} collisionPadding={8} className={cn(floatingPanel, "min-w-[180px] origin-[var(--radix-context-menu-content-transform-origin)] p-1")}>

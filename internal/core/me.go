@@ -298,6 +298,10 @@ func (s *svc) deleteAccount(ctx context.Context, tx pgx.Tx, p *auth.Principal, u
 		disconnect = append(disconnect, lapsed...)
 	}
 	disconnect = append(disconnect, uid)
+	// Apple asks that its grants end with the account.
+	if err := s.revokeAppleGrants(ctx, tx, uid, uuid.Nil); err != nil {
+		return nil, nil, err
+	}
 	_, err = tx.Exec(ctx, `DELETE FROM users WHERE id = $1`, uid)
 	return disconnect, keys, err
 }

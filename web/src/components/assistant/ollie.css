@@ -173,7 +173,7 @@
   content: "";
   position: absolute;
   top: -5px;
-  right: var(--ollie-tip-x, 14px);
+  inset-inline-end: var(--ollie-tip-x, 14px);
   width: 9px;
   height: 9px;
   rotate: 45deg;

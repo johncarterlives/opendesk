@@ -19,8 +19,10 @@ deploy/
   install/
     install.sh(.sha256)        the one-command installer, published at opendesk.sh/install.sh
     stage-assets.sh            packages what the installer downloads from a release
+  aws/
+    inbound-email/             Lambda: in.opendesk.sh mail from SES -> POST /v1/inbound/email
   cloudflare/
-    email-worker/              in.opendesk.sh mail -> POST /v1/inbound/email
+    email-worker/              the same from Cloudflare Email Routing (see "Inbound mail")
     help-worker/               <slug>.opendeskhelp.com and custom domains -> the API's help centers
     pages/                     _headers, runtime config (config.js, config.json, apple-app-site-association)
                                and notes for the three Pages projects
@@ -42,10 +44,10 @@ docker-compose.yml             (repo root) the self-host stack the installer run
   mail to *@in.opendesk.sh                                ┌──── AWS us-east-1, one VPC, public subnets ────┐
         │                                                 │                                                 │
         ▼                                                 │   ALB (ACM cert, Cloudflare IPs only,           │
-  Email Routing catch-all                                 │        idle timeout 600s for WebSockets)        │
+  SES receipt rule ─ S3 + queue                           │        idle timeout 600s for WebSockets)        │
         │                                                 │      │ host api.*          │ host gateway.*     │
         ▼                                                 │      ▼                     ▼                    │
-  Email Worker ── POST /v1/inbound/email?to=… ──────────► │   ECS opendesk-api      ECS opendesk-gateway   │
+  Lambda ──────── POST /v1/inbound/email?to=… ──────────► │   ECS opendesk-api      ECS opendesk-gateway   │
   (OD-Inbound-Signature)                                  │   (Go, role=api) ×1-3   (Elixir) ×1-2          │
                                                           │      │                     │  Erlang dist,      │
                                                           │      │   ECS opendesk-worker  Presence across  │
@@ -221,8 +223,8 @@ Microsoft 365, or SMTP through its mail server or a sending service it verified
 its domain with), never SES: the cloud runs with `MAILBOX_SYSTEM_SEND=false`
 (Terraform `mailbox_system_send`), so the API refuses sending through opendesk
 and a mailbox still set to it sends nothing until it connects a way to send.
-Mail comes in by forwarding, through the email
-worker: the cloud runs with `MAILBOX_IMAP=false` (Terraform `mailbox_imap`), so
+Mail comes in by forwarding, through SES
+receiving ("Inbound mail" below): the cloud runs with `MAILBOX_IMAP=false` (Terraform `mailbox_imap`), so
 Google and Microsoft never sync over IMAP and connect send-only. Workspaces with
 Collab are the exception: their mailboxes can read the inbox directly through
 the Gmail API or Microsoft Graph with the Collab clients (step 7), or receive
@@ -236,7 +238,8 @@ Secrets Manager as `opendesk/production/<KEY>`. **Never regenerate
 `CREDENTIALS_KEY`** without the old key in `CREDENTIALS_KEY_PREVIOUS` first: it
 encrypts every stored mailbox credential (`terraform/README.md`).
 
-Give the email worker the inbound secret, and the help worker the help proxy
+The inbound email Lambda reads `INBOUND_SECRET` itself. Give the email worker the same
+secret, and the help worker the help proxy
 secret:
 
 ```sh
@@ -488,7 +491,7 @@ search uses; the first migration creates it.
 The desktop app needs nothing from the Cloud: it loads app.opendesk.sh and
 finds the API in `https://app.opendesk.sh/config.json`, which
 `write-config.mjs` writes next to `config.js` on every Pages deploy. The iPhone
-app (`sh.opendesk.app`) needs three things (`contracts/native.md`):
+app (`sh.opendesk.app`) needs four things (`contracts/native.md`):
 
 1. **Push (APNs).** In the Apple Developer account that signs the App Store
    app: Certificates, Identifiers & Profiles > Keys > create a key with Apple
@@ -520,6 +523,29 @@ app (`sh.opendesk.app`) needs three things (`contracts/native.md`):
    by `_headers`). Check it with
    `curl -sI https://app.opendesk.sh/.well-known/apple-app-site-association`;
    Apple's CDN fetches it when the app is installed and caches it for a while.
+4. **Sign in with Apple** (App Store guideline 4.8, `contracts/api.md` "Sign in
+   with Apple"). In the Apple Developer account: turn on Sign in with Apple for
+   the `sh.opendesk.app` App ID (as a primary App ID); create a Services ID for
+   the web (for example `sh.opendesk.signin`), grouped with that App ID, with
+   the domain `api.opendesk.sh` and the return URL
+   `https://api.opendesk.sh/v1/auth/oauth/apple/callback`; create a key with
+   Sign in with Apple enabled for that App ID and download its `.p8`. Store it:
+
+   ```sh
+   scripts/put-secret.sh APPLE_KEY < AuthKey_<key id>.p8
+   ```
+
+   In `terraform.tfvars` set `apple_bundle_ids = "sh.opendesk.app"`,
+   `apple_services_id`, `apple_team_id` and `apple_key_id`, add `APPLE_KEY` to
+   `optional_secrets`, and apply. The api and worker then get
+   `APPLE_BUNDLE_IDS`, `APPLE_SERVICES_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID` and
+   `APPLE_KEY`: the app shows its Apple button, the web and desktop list Apple
+   beside the other providers, and Apple grants are revoked when an account is
+   deleted or its Apple sign-in unlinked. `apple_bundle_ids` alone turns on the
+   app's button, without the web flow or revocation. For Hide My Email
+   addresses to receive platform mail, register the sending domain
+   (`opendesk.sh`, with SPF) and `noreply@opendesk.sh` under Sign in with Apple
+   for Email Communication.
 
 Then run the Deploy workflow (target `all`), so the api and worker pick up the
 new task definitions and the app project gets the association file.
@@ -656,6 +682,55 @@ setup):
 The first-time setup above applies from a machine with admin AWS credentials;
 once the infrastructure environments exist, every later `terraform apply` in
 this file means: change the settings or the code as above and let Deploy apply.
+
+## Inbound mail
+
+Mail to `<token>@in.opendesk.sh` is nearly all forwarded by a customer's own provider.
+Forwarding breaks SPF, and often DKIM and DMARC with it, so whoever receives it must not
+refuse on those checks. Terraform sets up two receivers, and the MX record picks one:
+
+- **SES** takes every message, stores it in `opendesk-production-inbound-email-<account>`
+  and queues a notification; the Lambda (`deploy/aws/inbound-email`) posts the message to the
+  API with SES's verdicts on top, and deletes it. The API verifies the ARC chain of mail that
+  failed DMARC, so mail Google or Microsoft forwarded still has a verified sender.
+- **Cloudflare Email Routing** and the email worker refuse mail that fails both SPF and DKIM,
+  or DMARC, with `550 5.7.1`, and have no setting for it. A new instance starts here, since
+  Email Routing adds its own MX records.
+
+### Moving the MX to SES
+
+1. **Release first.** The release creates the SES side and rolls out the API that trusts its
+   results and verifies ARC, which must be running before any mail arrives through SES. One
+   receipt rule set is active per account and region: before that release,
+   `aws ses describe-active-receipt-rule-set` must be empty.
+2. **Try it.** SES accepts mail for the hostname whatever its MX says. From a machine that can
+   reach port 25, send to a mailbox of your own workspace, as a sender whose DMARC cannot pass:
+
+   ```sh
+   swaks --server inbound-smtp.us-east-1.amazonaws.com --tls-optional \
+     --from someone@example.com --to <token>@in.opendesk.sh --header "Subject: SES receiving"
+   ```
+
+   The ticket opens (as spam: nothing vouches for this sender), the function logs
+   `inbound delivered` in `/aws/lambda/opendesk-production-inbound-email`, and the bucket is
+   empty again.
+3. **Move the MX:** `CLOUDFLARE_API_TOKEN=<token> scripts/inbound-mx.sh ses`. The records change
+   in one batch, so the hostname always has an MX, and senders with the old ones cached (five
+   minutes) still reach Email Routing. It prints where it saved the old records.
+4. **Check** `dig +short MX in.opendesk.sh`, then forward a message from Gmail or Google
+   Workspace: its ticket is not spam and its sender is not marked unverified.
+
+To go back: `scripts/inbound-mx.sh restore <the saved file>`.
+
+### When mail does not arrive
+
+- A message the API did not take is tried every 12 minutes for about 20 hours, then moves to
+  `opendesk-production-inbound-email-dead`; the message itself stays in the bucket for 14
+  days. Once the cause is fixed, start a redrive of that queue (SQS console, or
+  `aws sqs start-message-move-task`).
+- Mail to an address no mailbox has is dropped (`inbound rejected`, status 404). SES has
+  already accepted it by then, and answering would send mail to forged senders.
+- A message over the API's 30 MB is logged with status 413 and stays in the bucket for 14 days.
 
 ## Self-hosting operations
 

@@ -11,7 +11,7 @@ extension DemoBackend {
 
     /// Sign-in, refresh and sign-out for both people, and `GET /v1/me` for Theo; nil for everything else.
     func accountsRoutes(_ call: Call) throws -> Data?? {
-        for route in ["auth/login", "auth/register", "auth/mfa", "auth/oauth/exchange", "auth/oauth/link", "auth/passkey/login/finish", "auth/refresh"] where call.match("POST", route) != nil {
+        for route in ["auth/login", "auth/register", "auth/mfa", "auth/oauth/exchange", "auth/oauth/link", "auth/passkey/login/finish", "auth/apple/native", "auth/refresh"] where call.match("POST", route) != nil {
             let person = signingIn(call, refresh: route == "auth/refresh")
             signedIn.insert(person)
             let second = person == .theo

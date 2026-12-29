@@ -91,12 +91,32 @@ const settle = () => act(() => new Promise((r) => setTimeout(r, 20)));
 const rowOf = (name: string) => [...document.querySelectorAll(".group")].find((r) => r.querySelector("span.truncate")?.textContent === name) as HTMLElement | undefined;
 
 describe("groupScopes", () => {
+  it("shows note grants separately from reading, drafting and sending", () => {
+    expect(groupScopes(["tickets:notes", "collab:notes"])).toEqual([
+      { resource: "tickets", level: "notes" },
+      { resource: "collab", level: "notes" },
+    ]);
+    expect(groupScopes(["tickets:read", "tickets:notes", "collab:notes", "collab:organize"])).toEqual([
+      { resource: "tickets", level: "read" },
+      { resource: "tickets", level: "notes" },
+      { resource: "collab", level: "organize" },
+      { resource: "collab", level: "notes" },
+    ]);
+  });
+
   it("gives one entry per resource with the permissions granted", () => {
     expect(groupScopes(["tickets:read", "tickets:write", "contacts:read", "realtime", "collab:draft"])).toEqual([
       { resource: "tickets", level: "readWrite" },
       { resource: "contacts", level: "read" },
       { resource: "realtime", level: "subscribe" },
       { resource: "collab", level: "draft" },
+    ]);
+  });
+
+  it("shows managing members beside the settings it is separate from", () => {
+    expect(groupScopes(["members:write", "settings:read"])).toEqual([
+      { resource: "settings", level: "read" },
+      { resource: "members", level: "write" },
     ]);
   });
 });
@@ -122,6 +142,21 @@ describe("The API keys list", () => {
     expect(eye).toContain("text-tone-violet");
     expect(pencil).toContain("text-tone-amber");
     expect(icons(chip("Soon", "Tickets : lecture seule")!)).toHaveLength(1);
+  });
+
+  it("can pick only the note grant without leaving the default reads enabled", async () => {
+    await render();
+    await act(async () => rowOf("Reader")!.querySelector<HTMLButtonElement>('button[aria-label="Voir et modifier les autorisations: Reader"]')!.click());
+    await settle();
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    const custom = [...dialog.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((b) => b.textContent === "Personnalisées")!;
+    const checked = () => [...dialog.querySelectorAll('[role="checkbox"][aria-checked="true"][aria-label]')].map((c) => c.getAttribute("aria-label"));
+    expect(checked().length).toBeGreaterThan(1);
+    await act(async () => custom.click());
+    expect(checked()).toEqual([]);
+    await act(async () => dialog.querySelector<HTMLButtonElement>('[aria-label="Tickets ajouter des notes"]')!.click());
+    await act(async () => custom.click());
+    expect(checked()).toEqual(["Tickets ajouter des notes"]);
   });
 
   it("opens the key's permissions from anywhere in the rights cell, +N included", async () => {

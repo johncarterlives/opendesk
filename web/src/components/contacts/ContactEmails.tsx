@@ -54,7 +54,7 @@ export function ContactEmails({ c }: { c: Contact }) {
           {c.emails.length > 0 && (
             <ul className="flex flex-col divide-y divide-line-soft rounded-md border border-line">
               {c.emails.map((value) => (
-                <li key={value} className="flex min-h-9 items-center gap-2 py-1 pl-3 pr-1.5">
+                <li key={value} className="flex min-h-9 items-center gap-2 py-1 ps-3 pe-1.5">
                   <span className="mono min-w-0 flex-1 truncate text-[12.5px]" data-ph-mask>
                     {value}
                   </span>
