@@ -425,7 +425,7 @@ export function Chat({
 function VisitorBubble({ text }: { text: string }) {
   return (
     <div className="flex justify-end">
-      <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-inverse px-3.5 py-2 text-[13px] leading-5 text-inverse-fg" data-ph-mask>
+      <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl rounded-ee-md bg-inverse px-3.5 py-2 text-[13px] leading-5 text-inverse-fg" data-ph-mask>
         {text}
       </div>
     </div>
@@ -499,19 +499,19 @@ function AgentBubble({
           </div>
         )}
         {waiting ? (
-          <div className={cn("inline-flex h-9 w-14 items-center justify-center gap-1 rounded-2xl rounded-tl-md border", tone[AI_TONE].soft, tone[AI_TONE].line)} aria-label={t("playground.thinking")}>
+          <div className={cn("inline-flex h-9 w-14 items-center justify-center gap-1 rounded-2xl rounded-ss-md border", tone[AI_TONE].soft, tone[AI_TONE].line)} aria-label={t("playground.thinking")}>
             {[0, 1, 2].map((i) => (
               <span key={i} className={cn("size-1.5 rounded-full animate-pulse-soft motion-reduce:animate-none", tone[AI_TONE].solid)} style={{ animationDelay: `${i * 160}ms` }} />
             ))}
           </div>
         ) : shown || turn.html ? (
-          <div className={cn("rounded-2xl rounded-tl-md border px-3.5 py-2 text-[13px] leading-5 text-fg", tone[AI_TONE].soft, tone[AI_TONE].line)} data-ph-mask>
+          <div className={cn("rounded-2xl rounded-ss-md border px-3.5 py-2 text-[13px] leading-5 text-fg", tone[AI_TONE].soft, tone[AI_TONE].line)} data-ph-mask>
             {turn.html && !turn.streaming ? (
-              <div className="prose-od text-[13px] leading-5 [&_li]:my-0.5 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_p]:my-1.5 [&_ul]:my-1 [&_ul]:pl-4" dangerouslySetInnerHTML={{ __html: sanitizeHtml(turn.html) }} />
+              <div className="prose-od text-[13px] leading-5 [&_li]:my-0.5 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_p]:my-1.5 [&_ul]:my-1 [&_ul]:ps-4" dangerouslySetInnerHTML={{ __html: sanitizeHtml(turn.html) }} />
             ) : (
               <span className="whitespace-pre-wrap break-words">
                 {shown}
-                {turn.streaming && <span className={cn("ml-0.5 inline-block h-3 w-0.5 translate-y-0.5 rounded-xs animate-pulse-soft motion-reduce:animate-none", tone[AI_TONE].solid)} aria-hidden />}
+                {turn.streaming && <span className={cn("ms-0.5 inline-block h-3 w-0.5 translate-y-0.5 rounded-xs animate-pulse-soft motion-reduce:animate-none", tone[AI_TONE].solid)} aria-hidden />}
               </span>
             )}
           </div>
@@ -557,7 +557,7 @@ function AgentBubble({
               );
             })}
             {turn.usd !== null && (
-              <span className="mono ml-auto text-[10.5px] tabular-nums text-fg-4">{t("playground.replyCost", { cost: formatUsd(turn.usd, { precise: true }) })}</span>
+              <span className="mono ms-auto text-[10.5px] tabular-nums text-fg-4">{t("playground.replyCost", { cost: formatUsd(turn.usd, { precise: true }) })}</span>
             )}
           </div>
         )}
@@ -619,7 +619,7 @@ function ActionCard({
       )}
       <div className="flex items-center gap-2 border-t border-line-soft bg-sunken px-3 py-1.5 text-[11.5px] text-fg-3">
         <span className="mono truncate">{action.tool}</span>
-        <span className="ml-auto text-right">{note}</span>
+        <span className="ms-auto text-end">{note}</span>
       </div>
     </div>
   );

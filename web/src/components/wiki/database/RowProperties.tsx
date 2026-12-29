@@ -44,7 +44,7 @@ export function RowProperties({ page, canEdit }: { page: WikiPage; canEdit: bool
               canEdit={canEdit}
               onSave={(next) => void act.saveSchema(next)}
               trigger={
-                <button type="button" className="flex h-8 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-left text-[13px] text-fg-3 transition-colors hover:bg-hover hover:text-fg-2">
+                <button type="button" className="flex h-8 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-start text-[13px] text-fg-3 transition-colors hover:bg-hover hover:text-fg-2">
                   <PropIcon type={p.type} />
                   <span className="truncate">{p.name}</span>
                 </button>

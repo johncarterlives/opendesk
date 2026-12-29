@@ -88,7 +88,7 @@ function Setup({ account, open, onOpenChange }: { account: MailAccount; open: bo
   const footer = (
     <>
       {admin && (
-        <Button asChild variant="link" size="sm" className="mr-auto text-fg-3 hover:text-fg">
+        <Button asChild variant="link" size="sm" className="me-auto text-fg-3 hover:text-fg">
           <Link to="/settings/mail-categories" onClick={close}>
             {t("setup.everyone")}
           </Link>

@@ -28,10 +28,11 @@ export function Slider({ value, min, max, step, onChange, onCommit, disabled, va
     return Math.min(max, Math.max(min, Number(snapped.toFixed(6))));
   };
   const frac = (value - min) / (max - min || 1);
+  const rtl = () => !!track.current && getComputedStyle(track.current).direction === "rtl";
   const fromPointer = (clientX: number) => {
     const r = track.current?.getBoundingClientRect();
     if (!r || r.width === 0) return value;
-    return clamp(min + ((clientX - r.left) / r.width) * (max - min));
+    return clamp(min + ((rtl() ? r.right - clientX : clientX - r.left) / r.width) * (max - min));
   };
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
@@ -51,9 +52,12 @@ export function Slider({ value, min, max, step, onChange, onCommit, disabled, va
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
     const big = step * 10;
+    const horizontal = rtl() ? -step : step;
     const next =
-      e.key === "ArrowRight" || e.key === "ArrowUp" ? value + step
-      : e.key === "ArrowLeft" || e.key === "ArrowDown" ? value - step
+      e.key === "ArrowRight" ? value + horizontal
+      : e.key === "ArrowLeft" ? value - horizontal
+      : e.key === "ArrowUp" ? value + step
+      : e.key === "ArrowDown" ? value - step
       : e.key === "PageUp" ? value + big
       : e.key === "PageDown" ? value - big
       : e.key === "Home" ? min
@@ -91,14 +95,14 @@ export function Slider({ value, min, max, step, onChange, onCommit, disabled, va
       )}
     >
       <span className="absolute inset-x-0 h-1 rounded-full bg-line" />
-      <span className="absolute left-0 h-1 rounded-full bg-fg" style={{ width: `${frac * 100}%` }} />
+      <span className="absolute start-0 h-1 rounded-full bg-fg" style={{ width: `${frac * 100}%` }} />
       <span
         className={cn(
-          "absolute size-3.5 -translate-x-1/2 rounded-full border border-line-strong bg-surface shadow-xs transition-[transform,box-shadow] duration-150",
+          "absolute size-3.5 -translate-x-1/2 rtl:translate-x-1/2 rounded-full border border-line-strong bg-surface shadow-xs transition-[transform,box-shadow] duration-150",
           "group-focus-visible:shadow-[0_0_0_3px_var(--focus)]",
           dragging ? "scale-110" : "group-hover:scale-105",
         )}
-        style={{ left: `${frac * 100}%` }}
+        style={{ insetInlineStart: `${frac * 100}%` }}
       />
     </div>
   );

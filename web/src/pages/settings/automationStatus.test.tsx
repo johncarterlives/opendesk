@@ -22,6 +22,7 @@ vi.mock("@tanstack/react-router", async (load) => ({
   ),
   useNavigate: () => vi.fn(),
   useParams: () => ({ automationId: "a1" }),
+  useSearch: () => ({}),
 }));
 vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value() {} });

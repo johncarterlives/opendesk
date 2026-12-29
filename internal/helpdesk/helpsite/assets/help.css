@@ -32,8 +32,8 @@
   --line-strong: #d6d6d6;
   --fg: #0a0a0a;
   --fg-2: #4a4a4a;
-  --fg-3: #737373;
-  --fg-4: #a3a3a3;
+  --fg-3: #5c5c5c;
+  --fg-4: #6b6b6b;
   --focus: rgb(10 10 10 / 0.14);
   --shadow-xs: 0 1px 2px rgb(10 10 10 / 0.04);
   --shadow-pop: 0 4px 12px -2px rgb(10 10 10 / 0.08), 0 2px 4px rgb(10 10 10 / 0.04);
@@ -66,8 +66,8 @@
   --line-strong: #3c3d42;
   --fg: #f7f7f7;
   --fg-2: #c4c4c4;
-  --fg-3: #8f8f8f;
-  --fg-4: #5f5f5f;
+  --fg-3: #ababab;
+  --fg-4: #959595;
   --focus: rgb(255 255 255 / 0.16);
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-pop: 0 4px 12px -2px rgb(0 0 0 / 0.5), 0 2px 4px rgb(0 0 0 / 0.3);
@@ -682,11 +682,12 @@ img.glyph { object-fit: contain; }
 :root:lang(zh-CN) body { font-family: "Geist Variable", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
 :root:lang(ko) body { font-family: "Geist Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; }
 :root:lang(ar) body { font-family: "Geist Variable", "SF Arabic", "Geeza Pro", "Segoe UI", "Noto Sans Arabic", Tahoma, system-ui, sans-serif; }
-/* Negative tracking breaks Arabic joining and crowds CJK; they read better a touch looser. */
-:root:is(:lang(ar), :lang(ja), :lang(zh-CN), :lang(ko)) body * { letter-spacing: 0 !important; }
-:root:is(:lang(ar), :lang(ja), :lang(zh-CN), :lang(ko)) body { line-height: 1.6; }
+:root:lang(he) body { font-family: "Geist Variable", "SF Hebrew", "Arial Hebrew", "Segoe UI", "Noto Sans Hebrew", Arial, system-ui, sans-serif; }
+/* Negative tracking breaks Arabic joining and crowds Hebrew and CJK; they read better a touch looser. */
+:root:is(:lang(ar), :lang(he), :lang(ja), :lang(zh-CN), :lang(ko)) body * { letter-spacing: 0 !important; }
+:root:is(:lang(ar), :lang(he), :lang(ja), :lang(zh-CN), :lang(ko)) body { line-height: 1.6; }
 :root:lang(ar) h1 { line-height: 1.35; }
-:root:is(:lang(ar), :lang(ja), :lang(zh-CN), :lang(ko)) .label-caps { font-size: 12px; text-transform: none; }
+:root:is(:lang(ar), :lang(he), :lang(ja), :lang(zh-CN), :lang(ko)) .label-caps { font-size: 12px; text-transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }

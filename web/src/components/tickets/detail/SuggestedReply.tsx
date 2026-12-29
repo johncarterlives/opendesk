@@ -87,7 +87,7 @@ export function SuggestedReplyCard({ ticket, hasDraft, onEdit }: { ticket: Ticke
             <span className="hidden shrink-0 text-[11.5px] text-fg-3 sm:inline">{t("suggested.hint")}</span>
           </header>
           <div className="max-h-56 overflow-y-auto px-3 py-2.5">
-            <div className="prose-od ph-no-capture text-[13px]" data-ph-mask dangerouslySetInnerHTML={{ __html: sanitizeHtml(s.body_html) }} />
+            <div dir="auto" className="prose-od ph-no-capture text-[13px]" data-ph-mask dangerouslySetInnerHTML={{ __html: sanitizeHtml(s.body_html) }} />
           </div>
           {links.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 border-t border-line-soft px-3 py-1.5 text-[11.5px] text-fg-3">
@@ -113,7 +113,7 @@ export function SuggestedReplyCard({ ticket, hasDraft, onEdit }: { ticket: Ticke
             <Button size="sm" icon={<PenLine className="size-3.5" />} disabled={send.isPending} onClick={() => edit(s)}>
               {t("suggested.edit")}
             </Button>
-            <Button size="sm" variant="ghost" icon={<X className="size-3.5" />} disabled={send.isPending} onClick={() => discard.mutate(s)} className="ml-auto">
+            <Button size="sm" variant="ghost" icon={<X className="size-3.5" />} disabled={send.isPending} onClick={() => discard.mutate(s)} className="ms-auto">
               {t("suggested.discard")}
             </Button>
           </footer>

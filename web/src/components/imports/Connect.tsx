@@ -118,8 +118,8 @@ export function CredentialsForm({
                   placeholder={replacing ? t("connect.same") : f.placeholder}
                   value={value[f.key] ?? ""}
                   onChange={(e) => set(f.key, e.target.value)}
-                  trailing={f.suffix ? <span className="mono pointer-events-none pr-1 text-[12px] text-fg-4">{f.suffix}</span> : undefined}
-                  className={f.suffix ? "[&_input]:pr-[118px]" : undefined}
+                  trailing={f.suffix ? <span className="mono pointer-events-none pe-1 text-[12px] text-fg-4">{f.suffix}</span> : undefined}
+                  className={f.suffix ? "[&_input]:pe-[118px]" : undefined}
                 />
               )
             }

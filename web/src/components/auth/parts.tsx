@@ -151,7 +151,7 @@ export function StrengthMeter({ password, userInputs }: { password: string; user
             </span>
           ))}
         </div>
-        <span className="mono shrink-0 whitespace-nowrap text-right text-[11px] text-fg-3">{label}</span>
+        <span className="mono shrink-0 whitespace-nowrap text-end text-[11px] text-fg-3">{label}</span>
       </div>
       {warning && !short && score < 3 && <p className="text-[11.5px] leading-4 text-fg-3">{warningKey ? a(warningKey) : warning}</p>}
     </div>
@@ -170,9 +170,15 @@ export function FieldError({ message }: { message?: string }) {
 
 // ─── Providers ─────────────────────────────────────────────────────────────
 
-function ProviderGlyph({ id }: { id: AuthProvider["id"] }) {
+export function ProviderGlyph({ id }: { id: AuthProvider["id"] }) {
   const cls = "size-4 shrink-0";
   switch (id) {
+    case "apple":
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden fill="currentColor">
+          <path d="M16.37 12.77c-.02-2.2 1.8-3.26 1.88-3.31-1.02-1.5-2.62-1.7-3.19-1.73-1.36-.14-2.65.8-3.34.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.11 8.79.73 1.06 1.6 2.25 2.75 2.21 1.1-.04 1.52-.71 2.85-.71 1.33 0 1.71.71 2.88.69 1.19-.02 1.94-1.08 2.67-2.14.84-1.23 1.19-2.42 1.21-2.48-.03-.01-2.31-.89-2.33-3.55Zm-2.2-6.47c.61-.74 1.02-1.76.91-2.78-.88.04-1.94.59-2.57 1.32-.56.65-1.06 1.69-.93 2.69.98.08 1.98-.5 2.59-1.23Z" />
+        </svg>
+      );
     case "google":
       return (
         <svg viewBox="0 0 24 24" className={cls} aria-hidden fill="currentColor">
@@ -317,7 +323,7 @@ export function ProviderButtons({ next, verb }: { next?: string | null; verb?: "
         <Skeleton className="h-10 rounded-md" />
       </div>
     );
-  const providers = data?.providers ?? [];
+  const providers = withAppleFirst(data?.providers ?? []);
   if (!providers.length) return null;
   // The desktop app keeps sign-in compact: providers side by side, named only.
   const grid = !!desktop && providers.length > 1;
@@ -331,7 +337,7 @@ export function ProviderButtons({ next, verb }: { next?: string | null; verb?: "
               key={p.id}
               variant="secondary"
               size="md"
-              className={cn("w-full", providers.length % 2 === 1 && i === providers.length - 1 && "col-span-2")}
+              className={cn("w-full", providers.length % 2 === 1 && i === providers.length - 1 && "col-span-2", p.id === "apple" && appleButton)}
               loading={pending === p.id}
               icon={<ProviderGlyph id={p.id} />}
               onClick={() => void start(p.id)}
@@ -345,7 +351,7 @@ export function ProviderButtons({ next, verb }: { next?: string | null; verb?: "
           key={p.id}
           variant="secondary"
           size="lg"
-          className="w-full"
+          className={cn("w-full", p.id === "apple" && appleButton)}
           loading={pending === p.id}
           icon={<ProviderGlyph id={p.id} />}
           onClick={() => void start(p.id)}
@@ -382,7 +388,16 @@ export function ProviderButtons({ next, verb }: { next?: string | null; verb?: "
 }
 
 export function providerName(id: string | undefined): string {
-  return { google: "Google", microsoft: "Microsoft", github: "GitHub", oidc: "SSO" }[id ?? ""] ?? i18n.t("auth:yourProvider");
+  return { google: "Google", microsoft: "Microsoft", github: "GitHub", oidc: "SSO", apple: "Apple" }[id ?? ""] ?? i18n.t("auth:yourProvider");
+}
+
+/** Apple's button is black on light pages and white on dark ones, as Apple's guidelines ask. */
+export const appleButton =
+  "border-transparent bg-black text-white hover:border-transparent hover:bg-[#1d1d1f] dark:bg-white dark:text-black dark:hover:bg-[#e8e8ed]";
+
+/** Apple's guidelines put Sign in with Apple first among the providers. */
+export function withAppleFirst<P extends { id: string }>(providers: P[]): P[] {
+  return [...providers.filter((p) => p.id === "apple"), ...providers.filter((p) => p.id !== "apple")];
 }
 
 const oauthErrors = {

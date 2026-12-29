@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div className={cn("w-full overflow-x-auto", className)}>
-      <table className="w-full border-collapse text-left text-[12.5px]">{children}</table>
+      <table className="w-full border-collapse text-start text-[12.5px]">{children}</table>
     </div>
   );
 }
@@ -26,7 +26,7 @@ export function THead({ children }: { children: ReactNode }) {
 
 export function TH({ children, className, align }: { children?: ReactNode; className?: string; align?: "right" }) {
   return (
-    <th scope="col" className={cn("h-8 whitespace-nowrap px-3 text-[11px] font-medium text-fg-3 first:pl-4 last:pr-4 md:first:pl-6 md:last:pr-6", align === "right" && "text-right", className)}>
+    <th scope="col" className={cn("h-8 whitespace-nowrap px-3 text-[11px] font-medium text-fg-3 first:ps-4 last:pe-4 md:first:ps-6 md:last:pe-6", align === "right" ? "text-end" : "text-start", className)}>
       {children}
     </th>
   );
@@ -34,7 +34,7 @@ export function TH({ children, className, align }: { children?: ReactNode; class
 
 export function TD({ children, className, align, mono }: { children?: ReactNode; className?: string; align?: "right"; mono?: boolean }) {
   return (
-    <td className={cn("h-11 px-3 align-middle first:pl-4 last:pr-4 md:first:pl-6 md:last:pr-6", align === "right" && "text-right", mono && "mono tabular-nums", className)}>{children}</td>
+    <td className={cn("h-11 px-3 align-middle first:ps-4 last:pe-4 md:first:ps-6 md:last:pe-6", align === "right" && "text-end", mono && "mono tabular-nums", className)}>{children}</td>
   );
 }
 

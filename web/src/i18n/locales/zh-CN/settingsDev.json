@@ -162,10 +162,11 @@
       "save": "保存",
       "error": "无法修改密钥的机器人"
     },
+    "notes": "添加备注",
     "organize": {
       "label": "整理邮件",
       "accounts": "邮件帐户",
-      "hint": "请选择此密钥可归档对话以及将对话移动到现有文件夹的邮件帐户。",
+      "hint": "选择此密钥可添加备注或整理邮件的账户。仅授予添加备注的权限无法读取或发送邮件。",
       "required": "请至少选择一个邮件帐户。",
       "noAccounts": "没有可用的邮件帐户。",
       "loadError": "无法加载邮件帐户。",
@@ -187,6 +188,7 @@
         "changelog": "更新日志",
         "wiki": "Wiki",
         "settings": "设置",
+        "members": "成员",
         "realtime": "实时",
         "collab": "Collab"
       },
@@ -198,12 +200,14 @@
         "subscribe": "实时事件（订阅）",
         "draft": "以你的身份起草回复",
         "organize": "整理邮件",
+        "notes": "添加内部备注",
         "draftOrganize": "起草回复并整理邮件"
       },
       "word": {
         "subscribe": "订阅",
         "draft": "以你的身份起草",
         "organize": "整理",
+        "notes": "添加备注",
         "draftOrganize": "起草和整理"
       },
       "full": "完全访问",
@@ -682,6 +686,22 @@
     "nameHint": "工单会在面板返回的内容上方显示它。",
     "nameRequired": "请输入名称。",
     "renamed": "已重命名为 {{name}}",
+    "nameAndIcon": "名称和图标",
+    "nameAndIconTitle": "{{name}} 的名称和图标",
+    "saved": "已保存 {{name}}",
+    "icon": {
+      "label": "图标",
+      "hint": "工单会在面板名称旁显示它。",
+      "change": "更改",
+      "default": "默认",
+      "searchEmoji": "搜索表情",
+      "searchIcon": "搜索图标",
+      "noMatch": "没有匹配项。",
+      "tabs": {
+        "emoji": "表情",
+        "icon": "图标"
+      }
+    },
     "rotateSecret": "新建签名密钥",
     "remove": "移除",
     "removeTitle": "移除 {{name}}？",

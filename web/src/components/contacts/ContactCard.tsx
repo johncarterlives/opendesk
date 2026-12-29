@@ -139,7 +139,7 @@ export function ContactCard({ contactId, compact, excludeTicketId }: { contactId
                 >
                   <StatusIcon status={t.status} />
                   <span className="min-w-0 flex-1" data-ph-mask>
-                    <span className="block truncate text-fg-2">{t.subject}</span>
+                    <span className="block truncate text-fg-2" dir="auto">{t.subject}</span>
                     {t.via && (
                       <span className="mono block truncate text-[10.5px] leading-4 text-fg-4" title={t.via}>
                         {t.via}

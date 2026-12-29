@@ -35,6 +35,7 @@ export function OtpInput({
   const { t } = useTranslation("auth");
   return (
     <OTPInput
+      dir="ltr"
       autoFocus={autoFocus}
       maxLength={6}
       value={value}
@@ -48,7 +49,7 @@ export function OtpInput({
       aria-invalid={invalid || undefined}
       containerClassName={cn("flex items-center", invalid && "animate-shake motion-reduce:animate-none")}
       render={({ slots }) => (
-        <div className="flex w-full items-center gap-2">
+        <div dir="ltr" className="flex w-full items-center gap-2">
           {slots.map((s, i) => (
             <div
               key={i}
@@ -107,6 +108,7 @@ export function CodeField({
           className="mono tracking-[0.04em]"
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          dir="ltr"
           placeholder="xxxx-xxxx-xxxx-xxxx"
           aria-label={t("code.recoveryLabel")}
           autoComplete="off"

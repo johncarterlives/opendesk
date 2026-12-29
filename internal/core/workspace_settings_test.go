@@ -55,6 +55,31 @@ func TestWorkspaceProductSettingsDefaultAndPatch(t *testing.T) {
 	}
 }
 
+func TestChatWaitingAlertsSetting(t *testing.T) {
+	e := newEnv(t)
+	c, _ := e.signup("chatalerts")
+	c.newWorkspace("Chat alerts")
+	check := func(r resp, want any) {
+		t.Helper()
+		settings, _ := r.Body["settings"].(map[string]any)
+		if r.Status != 200 || settings["chat_waiting_alerts"] != want {
+			t.Fatalf("status %d, chat_waiting_alerts = %v, want %v", r.Status, settings["chat_waiting_alerts"], want)
+		}
+	}
+	patch := func(mode string) resp {
+		return c.do("PATCH", "/v1/workspace", map[string]any{"settings": map[string]any{"chat_waiting_alerts": mode}})
+	}
+	check(c.do("GET", "/v1/workspace", nil), nil)
+	check(patch("off"), "off")
+	check(c.do("PATCH", "/v1/workspace", map[string]any{"settings": map[string]any{"csat_enabled": true}}), "off")
+	check(patch("except_handoffs"), "except_handoffs")
+	if r := patch("sometimes"); r.Status != 422 {
+		t.Fatalf("unknown chat waiting alerts mode: %d", r.Status)
+	}
+	check(c.do("GET", "/v1/workspace", nil), "except_handoffs")
+	check(patch("all"), "all")
+}
+
 // TestUndoSendSeconds checks both undo windows (email and chat) take only the offered
 // lengths, off included.
 func TestUndoSendSeconds(t *testing.T) {

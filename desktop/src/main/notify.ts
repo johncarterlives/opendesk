@@ -70,6 +70,21 @@ export function setBadge(count: number, win: BrowserWindow | null) {
   app.setBadgeCount(count);
 }
 
+/**
+ * The badge is the count of the page that set it, so it goes with that page: cleared when the
+ * window starts loading another document (a reload, the offline page, a sign-out), when its
+ * page crashes and when the window closes, until the next page sets its own. Without this a
+ * window closed on macOS, where the app stays in the Dock, would keep its last number.
+ */
+export function badgeFollowsPage(win: BrowserWindow) {
+  const clear = () => setBadge(0, win.isDestroyed() ? null : win);
+  win.webContents.on("did-start-navigation", (e) => {
+    if (e.isMainFrame && !e.isSameDocument) clear();
+  });
+  win.webContents.on("render-process-gone", clear);
+  win.on("closed", clear);
+}
+
 export function clearNotifications() {
   for (const n of live.values()) n.close();
   live.clear();

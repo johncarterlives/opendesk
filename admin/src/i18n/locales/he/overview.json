@@ -1,0 +1,44 @@
+{
+  "title": "סקירה כללית",
+  "subtitle": "מצב ההתקנה במבט מהיר",
+  "last30": "30 הימים האחרונים",
+  "series": {
+    "signups": "הרשמות",
+    "workspaces": "סביבות עבודה חדשות",
+    "ai": "חיובים על AI"
+  },
+  "tiles": {
+    "users": "משתמשים",
+    "growth": "נוספו {{week}} השבוע ו־{{month}} ב־30 הימים האחרונים",
+    "activeUsers": "משתמשים פעילים ב־7 ימים",
+    "ofAllUsers": "{{percent}} מכלל המשתמשים",
+    "seenInApp": "נצפו ביישום",
+    "workspaces": "סביבות עבודה",
+    "activeWorkspaces": "סביבות עבודה פעילות ב־7 ימים",
+    "suspended_one": "מושעות: {{n}}",
+    "suspended_two": "{{n}} מושעות",
+    "suspended_other": "{{n}} מושעות",
+    "noneSuspended": "אין סביבות מושעות",
+    "paidWorkspaces": "סביבות עבודה בתשלום",
+    "pastDue_one": "{{n}} בפיגור בתשלום",
+    "pastDue_two": "{{n}} בפיגור בתשלום",
+    "pastDue_other": "{{n}} בפיגור בתשלום",
+    "nonePastDue": "אין פיגורים בתשלום",
+    "billedSeats": "מושבים לחיוב",
+    "aiCharged": "חיובים על AI החודש",
+    "calls_one": "קריאות: {{n}}",
+    "calls_two": "{{n}} קריאות",
+    "calls_other": "{{n}} קריאות",
+    "aiCost": "עלות ספק ה־AI החודש",
+    "aboveCost": "{{amount}} מעל העלות",
+    "belowCost": "{{amount}} מתחת לעלות",
+    "providerBilled": "הסכום שבו הספק חייב את ההתקנה הזו"
+  },
+  "health": {
+    "title": "תקינות המערכת",
+    "error": "טעינת בדיקות התקינות נכשלה",
+    "allPass_one": "הבדיקה עברה בהצלחה",
+    "allPass_two": "שתי הבדיקות עברו בהצלחה",
+    "allPass_other": "כל {{count}} הבדיקות עברו בהצלחה"
+  }
+}

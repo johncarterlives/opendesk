@@ -277,7 +277,7 @@ function LinkPopover({ editor, open, onOpenChange, findPages, title = (s) => s }
         <div className="mt-1.5 border-t border-line pt-1">
           <div className="label-caps px-2 pb-1 pt-1">{t("editor.linkToPage")}</div>
           {pages.map((n) => (
-            <button key={n.id} type="button" onClick={() => linkPage(n)} className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[12.5px] hover:bg-hover">
+            <button key={n.id} type="button" onClick={() => linkPage(n)} className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-start text-[12.5px] hover:bg-hover">
               {n.icon ? <PageIcon icon={n.icon} /> : <FileText className="size-3.5 text-fg-4" />}
               <span className="truncate">{title(n.title)}</span>
             </button>

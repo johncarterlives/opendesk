@@ -10,11 +10,11 @@ import (
 )
 
 // supported are the web app's SUPPORTED locales (web/src/i18n/index.ts), in its order.
-var supported = []string{"en", "es", "fr", "de", "pt", "it", "nl", "pl", "cs", "ja", "zh-CN", "ko", "tr", "az", "ar"}
+var supported = []string{"en", "es", "fr", "de", "pt", "it", "nl", "pl", "cs", "ja", "zh-CN", "ko", "tr", "az", "ar", "he"}
 
 // localeNames are the native names language pickers show.
 var localeNames = map[string]string{"en": "English", "es": "Español", "fr": "Français", "de": "Deutsch", "pt": "Português",
-	"it": "Italiano", "nl": "Nederlands", "pl": "Polski", "cs": "Čeština", "ja": "日本語", "zh-CN": "简体中文", "ko": "한국어", "tr": "Türkçe", "az": "Azərbaycan dili", "ar": "العربية"}
+	"it": "Italiano", "nl": "Nederlands", "pl": "Polski", "cs": "Čeština", "ja": "日本語", "zh-CN": "简体中文", "ko": "한국어", "tr": "Türkçe", "az": "Azərbaycan dili", "ar": "العربية", "he": "עברית"}
 
 // catalog is one locale's public.json, flattened to dotted keys.
 type catalog map[string]string
@@ -170,6 +170,14 @@ func pluralCategory(lang string, n int) string {
 			return "few"
 		}
 		return "other"
+	case "he":
+		switch n {
+		case 1:
+			return "one"
+		case 2:
+			return "two"
+		}
+		return "other"
 	case "ar":
 		switch {
 		case n == 0:
@@ -193,7 +201,7 @@ func pluralCategory(lang string, n int) string {
 
 // dir is the writing direction of a locale.
 func dir(lang string) string {
-	if lang == "ar" {
+	if lang == "ar" || lang == "he" {
 		return "rtl"
 	}
 	return "ltr"

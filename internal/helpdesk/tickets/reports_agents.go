@@ -22,12 +22,12 @@ import (
 type ReportAgentRow struct {
 	User                    domain.UserRef `json:"user"`
 	Assigned                int            `json:"assigned" doc:"Tickets assigned to them in the range, or created in it assigned to them"`
-	Solved                  int            `json:"solved" doc:"Tickets solved in the range that are assigned to them"`
+	Solved                  int            `json:"solved" doc:"Tickets first solved in the range that are assigned to them"`
 	Replies                 int            `json:"replies" doc:"Public replies they sent in the range"`
 	Notes                   int            `json:"notes" doc:"Internal notes they wrote in the range"`
 	RepliesPerSolved        *float64       `json:"replies_per_solved" doc:"Their public replies on the tickets they solved, per ticket; null without solved tickets"`
 	FirstResponseP50Minutes *float64       `json:"first_response_p50_minutes" doc:"Median first response of their tickets created in the range"`
-	HandleP50Minutes        *float64       `json:"handle_p50_minutes" doc:"Median time from the last assignment to them until solved, over their solved tickets"`
+	HandleP50Minutes        *float64       `json:"handle_p50_minutes" doc:"Median time from the last assignment to them until first solve, over their solved tickets"`
 	OnlineMinutes           *float64       `json:"online_minutes" doc:"Time in the app with availability online in the range; null when online_time is none or off"`
 }
 
@@ -153,10 +153,10 @@ func agentsReport(ctx context.Context, q db.Querier, wid uuid.UUID, fromS, toS s
 			SELECT c.assignee_id AS uid, percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM c.first_responded_at - c.created_at) / 60) AS p50
 			FROM c WHERE c.assignee_id IS NOT NULL AND c.first_responded_at IS NOT NULL
 			GROUP BY c.assignee_id),
-		-- Solved: tickets solved in the range and assigned to them.
+		-- Solved: tickets first solved in the range and assigned to them.
 		s AS MATERIALIZED (
-			SELECT t.id, t.assignee_id AS uid, t.created_at, t.solved_at FROM tickets t
-			WHERE `+live+` AND t.assignee_id IS NOT NULL AND t.solved_at >= $2 AND t.solved_at < $3),
+			SELECT t.id, t.assignee_id AS uid, t.created_at, t.first_solved_at AS solved_at FROM tickets t
+			WHERE `+live+` AND t.assignee_id IS NOT NULL AND t.first_solved_at >= $2 AND t.first_solved_at < $3),
 		-- Their last assignment to the assignee before the solve.
 		last_asg AS (
 			SELECT a.ticket_id, max(a.created_at) AS at

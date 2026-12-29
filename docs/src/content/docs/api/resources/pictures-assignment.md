@@ -60,6 +60,7 @@ type Assignment = {
   auto_away_minutes: number; // 0 = off, else 10..1440
   new_ticket_notify: "auto" | "everyone" | "leads" | "off"; // who hears about a new unassigned ticket, default auto
   followup_keeps_assignee: boolean; // a customer's follow-up of a closed ticket goes to that ticket's assignee, default false
+  alert_quotes_message: boolean; // new-ticket, customer-reply and thread-reply alerts quote the message, up to 1000 characters with its line breaks, instead of a 140-character excerpt, default false
   chat_mode: AssignMode; // live chats' own rule, default none (chats follow the rules above)
   chat_skill_id: string | null; // the skill a member must hold to be given a chat; null for anyone in the pool
 };

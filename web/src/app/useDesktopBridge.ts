@@ -16,7 +16,7 @@ import { wantsDesktop } from "@/lib/notificationPrefs";
 import { q, qk } from "@/lib/queries";
 import { queryClient } from "@/lib/queryClient";
 import { describe, notificationPath } from "./Notifications";
-import { useBellNotifications } from "./notificationRead";
+import { useBellNotifications, useBellResync } from "./notificationRead";
 import { inWorkspace } from "@/lib/api/client";
 import { withWorkspaceParam } from "@/lib/workspaceParam";
 
@@ -32,8 +32,13 @@ export function useDesktopNavigation() {
   }, [router]);
 }
 
-/** Keeps the badge equal to the unread notification count: every shown workspace's for someone in several. */
+/**
+ * Keeps the badge equal to the bell's unread count (every shown workspace's for someone in
+ * several), which is fetched again from the server on focus, wake and reconnect: the badge is
+ * always a count of rows the bell lists, never a number kept up by increments.
+ */
 export function useDesktopBadge() {
+  useBellResync();
   const bell = useBellNotifications();
   const unread = bell.isLoading && !bell.hasAny ? undefined : bell.unread;
   useEffect(() => {

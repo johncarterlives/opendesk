@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/components/ErrorState";
 import { Banner, KV, PageBody, PageColumn, PageHeader, Section } from "@/components/layout";
-import { CheckPill } from "@/components/pills";
+import { CheckName, CheckPill } from "@/components/pills";
 import { Table, TD, TH, THead, TR } from "@/components/table";
 import { Time } from "@/components/Time";
 import { Badge, Dot } from "@/components/ui/badge";
@@ -98,8 +98,8 @@ function HealthView({ h, stale }: { h: AdminHealth; stale: boolean }) {
                 <CheckPill status={c.status} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[12.5px] font-medium text-fg">{c.name}</span>
-                {c.detail && <span className="block text-[12px] leading-[18px] text-fg-3">{c.detail}</span>}
+                <span className="block text-[12.5px] font-medium text-fg"><CheckName name={c.name} /></span>
+                {c.detail && <span dir="auto" className="block text-[12px] leading-[18px] text-fg-3">{c.detail}</span>}
               </span>
             </li>
           ))}
@@ -231,7 +231,7 @@ function UpgradeCommand({ version }: { version: string }) {
   const { t } = useTranslation("health");
   return (
     <span className="mt-1.5 flex w-fit items-center gap-1.5 rounded-md bg-surface px-2 py-1 shadow-[inset_0_0_0_1px_var(--line)]">
-      <code className="mono text-[12px] text-fg">{command(version)}</code>
+      <code dir="ltr" className="mono text-[12px] text-fg">{command(version)}</code>
       <CopyButton value={command(version)} label={t("update.copyCommand")} />
     </span>
   );

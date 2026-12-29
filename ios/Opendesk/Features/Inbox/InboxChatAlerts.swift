@@ -1,6 +1,19 @@
 import AudioToolbox
 import SwiftUI
 
+@MainActor
+extension AppEnvironment {
+    var chatWaitingAlerts: ChatWaitingAlerts {
+        guard let workspace = session.workspace?.workspace, workspace.ticketsOn else { return .off }
+        return workspace.settings?.chatWaitingAlerts ?? .all
+    }
+
+    func isWaitingChat(_ ticket: Ticket, now: Date = AppClock.now) -> Bool {
+        ticket.assignee == nil && chatWaitingAlerts.includes(ticket)
+            && ChatWait.of(ticket, agentOn: directory.ai.widgetAgentOn, now: now)?.state == .urgent
+    }
+}
+
 /// Live chat alerts (the web's `useWaitingAlerts`): when a visitor starts waiting for a
 /// person while the app is in front, a short chime, a haptic and a gentle banner; while
 /// anyone still waits, a softer reminder once a minute. Chats waiting when the app
@@ -22,6 +35,7 @@ final class InboxChatAlerts {
     @ObservationIgnored private var seeded = false
     @ObservationIgnored private var lastChime: Date?
     @ObservationIgnored private var api: APIClient?
+    @ObservationIgnored private var key: String?
     @ObservationIgnored private var listener: UUID?
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var hideTask: Task<Void, Never>?
@@ -33,13 +47,13 @@ final class InboxChatAlerts {
     }
 
     func start(env: AppEnvironment) {
-        guard self.env == nil || api !== env.session.api else { return }
+        let key = "\(env.session.workspace?.id ?? "")/\(env.chatWaitingAlerts.rawValue)"
+        guard key != self.key || api !== env.session.api else { return }
         stop()
+        guard env.chatWaitingAlerts != .off else { return }
+        self.key = key
         self.env = env
         api = env.session.api
-        seeded = false
-        chats = [:]
-        alerted = []
         listener = env.realtime.subscribe { [weak self] update in self?.handle(update) }
         Task { await load() }
         ticker = Task { [weak self] in
@@ -56,19 +70,28 @@ final class InboxChatAlerts {
         listener = nil
         ticker?.cancel()
         ticker = nil
-        banner = nil
+        key = nil
+        api = nil
+        env = nil
+        hideBanner()
+        seeded = false
+        chats = [:]
+        alerted = []
+        lastChime = nil
         waiting = []
     }
 
     private func load() async {
-        guard let api else { return }
+        guard let api, let key else { return }
         let query = [
             URLQueryItem(name: "channel", value: "chat"),
             URLQueryItem(name: "status", value: "open,pending"),
             URLQueryItem(name: "assignee", value: "none"),
             URLQueryItem(name: "limit", value: "50"),
         ]
-        guard let page: Page<Ticket> = try? await api.get("v1/tickets", query: query) else {
+        let page: Page<Ticket>? = try? await api.get("v1/tickets", query: query)
+        guard key == self.key, api === self.api else { return }
+        guard let page else {
             seeded = true
             return
         }
@@ -100,10 +123,9 @@ final class InboxChatAlerts {
     /// Who waits for a person right now, and whether that's news.
     private func evaluate() {
         guard let env else { return }
-        let agentOn = env.directory.ai.widgetAgentOn
         let now = AppClock.now
         let urgent = chats.values
-            .filter { $0.assignee == nil && !$0.spam && !$0.status.isDone && ChatWait.of($0, agentOn: agentOn, now: now)?.state == .urgent }
+            .filter { env.isWaitingChat($0, now: now) }
             .sorted { ($0.waitingSince ?? now) < ($1.waitingSince ?? now) }
         waiting = urgent
         let ids = Set(urgent.map(\.id))
@@ -154,7 +176,7 @@ final class InboxChatAlerts {
     /// `/demo/chat-alert`: the banner for the longest wait, as a new chat would bring it.
     func preview() {
         evaluate()
-        guard let first = waiting.first ?? chats.values.first(where: { $0.assignee == nil }) else { return }
+        guard let first = waiting.first ?? chats.values.first(where: { $0.assignee == nil && env?.chatWaitingAlerts.includes($0) == true }) else { return }
         Haptics.warning()
         show(first)
     }

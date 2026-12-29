@@ -53,14 +53,14 @@ export default function Trash() {
   return (
     <SettingsPage wide title={t("trash.title")} description={t("trash.description")}>
       <div className="-mb-3 flex items-center">
-        <SearchInput value={term} onChange={setTerm} placeholder={t("trash.search")} className="ml-auto w-full sm:w-[260px]" />
+        <SearchInput value={term} onChange={setTerm} placeholder={t("trash.search")} className="ms-auto w-full sm:w-[260px]" />
       </div>
       {list.isLoading ? (
         <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-xs">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="flex h-12 items-center gap-3 border-b border-line-soft px-4 last:border-0">
               <div className="skeleton h-2.5" style={{ width: `${30 + ((i * 17) % 35)}%` }} />
-              <div className="skeleton ml-auto h-6 w-20 rounded-md" />
+              <div className="skeleton ms-auto h-6 w-20 rounded-md" />
             </div>
           ))}
         </div>

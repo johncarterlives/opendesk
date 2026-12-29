@@ -180,7 +180,7 @@ function EmailResult({ result: r, mailboxName, bots }: { result: PlaygroundEmail
               {t(`playground.email.outcome.${r.outcome}`)}
             </span>
             <span className="text-[12.5px] font-medium text-fg">{r.bot.name}</span>
-            {r.usd > 0 && <span className="mono ml-auto text-[10.5px] tabular-nums text-fg-4">{formatUsd(r.usd, { precise: true })}</span>}
+            {r.usd > 0 && <span className="mono ms-auto text-[10.5px] tabular-nums text-fg-4">{formatUsd(r.usd, { precise: true })}</span>}
           </div>
           <p className="mt-1 text-[12.5px] leading-[18px] text-fg-2" data-ph-mask>
             {why}

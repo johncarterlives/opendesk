@@ -36,7 +36,7 @@ export function PhoneNumber({ phone, className, inLink }: { phone: string; class
   const href = telHref(phone);
   if (!href) {
     return (
-      <span className={className} data-ph-mask>
+      <span className={className} dir="ltr" data-ph-mask>
         {phone}
       </span>
     );
@@ -52,7 +52,7 @@ export function PhoneNumber({ phone, className, inLink }: { phone: string; class
     };
     return (
       <Tooltip content={tip}>
-        <span role="link" tabIndex={0} className={cn("cursor-pointer", look)} onClick={call} onKeyDown={(e) => e.key === "Enter" && call(e)} data-ph-mask>
+        <span role="link" tabIndex={0} className={cn("cursor-pointer", look)} onClick={call} onKeyDown={(e) => e.key === "Enter" && call(e)} dir="ltr" data-ph-mask>
           {phone}
         </span>
       </Tooltip>
@@ -60,7 +60,7 @@ export function PhoneNumber({ phone, className, inLink }: { phone: string; class
   }
   return (
     <Tooltip content={tip}>
-      <a href={href} className={look} data-ph-mask>
+      <a href={href} className={look} dir="ltr" data-ph-mask>
         {phone}
       </a>
     </Tooltip>

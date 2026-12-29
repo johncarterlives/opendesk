@@ -18,6 +18,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/useopendesk/opendesk/internal/crypto"
 )
 
 // MinAuthSecretLength is the hard floor for AUTH_SECRET; the realtime gateway enforces the same.
@@ -157,6 +159,11 @@ type Config struct {
 	// sends through the platform mailer sends nothing until it connects one. opendesk
 	// Cloud turns it off.
 	MailboxSystemSend bool
+	// MemberDirectAdd lets an admin, or an API key with members:write, add a member by email
+	// without an invitation they accept (MEMBER_DIRECT_ADD). On by default where one
+	// organization runs the instance, off with billing configured: accounts are then shared by
+	// customers who do not know each other, and joining a workspace is the person's own choice.
+	MemberDirectAdd bool
 	// Collab (contracts/collab.md): members' own mail accounts. COLLAB (default on) makes it
 	// exist on this instance; with billing it is on the Pro and Premium plans. The OAuth
 	// clients default to the mailbox clients; COLLAB_IMAP (default on) offers IMAP accounts.
@@ -188,6 +195,15 @@ type Config struct {
 	APNsKeyID  string
 	APNsTeamID string
 	APNsTopic  string
+	// Sign in with Apple (contracts/api.md "Sign in with Apple"). AppleBundleIDs are the app
+	// bundle ids whose identity tokens POST /v1/auth/apple/native accepts; AppleServicesID is
+	// the web flow's client id. The key (team id, key id, .p8) signs the client secret that
+	// redeems codes and revokes tokens.
+	AppleBundleIDs  []string
+	AppleServicesID string
+	AppleTeamID     string
+	AppleKeyID      string
+	AppleKey        string // the .p8 key, PEM or base64
 	// PushRelayURL is the relay origin used without an APNs key (push = relay).
 	PushRelayURL string
 	// PushRelayServe serves /v1/push/relay/* for other instances (needs an APNs key).
@@ -400,6 +416,8 @@ type NotifyEmail struct {
 	// with what happened in the sender's display name, so clients that match subjects
 	// (Gmail) thread them per ticket.
 	ThreadSubject bool
+	// PerTicket: with instant cadence, each ticket gets its own email instead of one list.
+	PerTicket bool
 }
 
 // NotifyEmailDefaults are the pacing defaults: strict for opendesk Cloud, relaxed for
@@ -442,6 +460,7 @@ func loadNotifyEmail(billing bool) (NotifyEmail, error) {
 	n.InstancePerMinute = envInt("NOTIFY_EMAIL_INSTANCE_PER_MINUTE", n.InstancePerMinute)
 	n.ActiveWindow = envDuration("NOTIFY_EMAIL_ACTIVE_WINDOW", n.ActiveWindow)
 	n.ThreadSubject = envBool("NOTIFY_EMAIL_THREAD_SUBJECT", false)
+	n.PerTicket = envBool("NOTIFY_EMAIL_PER_TICKET", false)
 	return n, n.Validate()
 }
 
@@ -538,6 +557,11 @@ func Load() (*Config, error) {
 		APNsKeyID:            env("APNS_KEY_ID", ""),
 		APNsTeamID:           env("APNS_TEAM_ID", ""),
 		APNsTopic:            env("APNS_TOPIC", "sh.opendesk.app"),
+		AppleBundleIDs:       envList("APPLE_BUNDLE_IDS"),
+		AppleServicesID:      env("APPLE_SERVICES_ID", ""),
+		AppleTeamID:          env("APPLE_TEAM_ID", ""),
+		AppleKeyID:           env("APPLE_KEY_ID", ""),
+		AppleKey:             os.Getenv("APPLE_KEY"),
 		PushRelayURL:         strings.TrimRight(env("PUSH_RELAY_URL", ""), "/"),
 		PushRelayServe:       envBool("PUSH_RELAY_SERVE", false),
 		PosthogKey:           env("POSTHOG_KEY", ""),
@@ -681,6 +705,7 @@ func Load() (*Config, error) {
 	c.MailhostISPDB = envBool("MAILHOST_ISPDB", c.BillingEnabled())
 	c.MailboxIMAP = envBool("MAILBOX_IMAP", true)
 	c.MailboxSystemSend = envBool("MAILBOX_SYSTEM_SEND", true)
+	c.MemberDirectAdd = envBool("MEMBER_DIRECT_ADD", !c.BillingEnabled())
 	c.Collab = envBool("COLLAB", true)
 	c.CollabIMAP = envBool("COLLAB_IMAP", true)
 	c.CollabGoogleClientID, c.CollabGoogleClientSecret = env("COLLAB_GOOGLE_CLIENT_ID", ""), env("COLLAB_GOOGLE_CLIENT_SECRET", "")
@@ -804,6 +829,17 @@ func Load() (*Config, error) {
 	}
 	if (c.APNsKey != "" || c.APNsKeyID != "" || c.APNsTeamID != "") && (strings.TrimSpace(c.APNsKey) == "" || c.APNsKeyID == "" || c.APNsTeamID == "") {
 		return nil, errors.New("APNS_KEY, APNS_KEY_ID and APNS_TEAM_ID are required together")
+	}
+	if c.AppleKey != "" || c.AppleKeyID != "" || c.AppleTeamID != "" {
+		if c.AppleKeyID == "" || c.AppleTeamID == "" {
+			return nil, errors.New("APPLE_KEY, APPLE_KEY_ID and APPLE_TEAM_ID are required together")
+		}
+		if _, err := crypto.ParseP8("APPLE_KEY", c.AppleKey); err != nil {
+			return nil, err
+		}
+	}
+	if c.AppleServicesID != "" && c.AppleKey == "" {
+		return nil, errors.New("APPLE_SERVICES_ID needs the Sign in with Apple key (APPLE_KEY, APPLE_KEY_ID, APPLE_TEAM_ID)")
 	}
 	if c.PushRelayServe && c.APNsKey == "" {
 		return nil, errors.New("PUSH_RELAY_SERVE needs an APNs key (APNS_KEY, APNS_KEY_ID, APNS_TEAM_ID)")

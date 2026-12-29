@@ -64,7 +64,10 @@ export function AppHeader() {
   const { t } = useTranslation("shell");
   const collab = useCollab();
   const { tickets: ticketsOn } = useProducts();
-  const onMailPage = useRouterState({ select: (s) => s.location.pathname.split("/")[1] === "mail" });
+  const onMailPage = useRouterState({ select: (s) => {
+    const [, area, , tab] = s.location.pathname.split("/");
+    return area === "mail" || (area === "teams" && tab === "mail");
+  } });
   // Mail pages, and a workspace that keeps mail but not tickets, write mail first (GH#430).
   const primary: "mail" | "tickets" | "page" = collab.enabled && (onMailPage || !ticketsOn) ? "mail" : ticketsOn ? "tickets" : "page";
   const primaryLabel = primary === "mail" ? t("compose") : primary === "tickets" ? t("newTicket") : t("newPage");
@@ -73,12 +76,12 @@ export function AppHeader() {
   return (
     // In the desktop app the header is the window's title bar: it drags the
     // window, and keeps clear of the window controls.
-    <header className="window-drag flex h-12 shrink-0 items-center pr-(--window-inset-right)">
+    <header className="window-drag @container/appbar flex h-12 shrink-0 items-center pr-(--window-inset-right) desktop-mac:rtl:pl-(--window-inset-left)">
       <button
         type="button"
         aria-label={t("nav.open")}
         onClick={() => shell.sidebar(true)}
-        className="ml-1.5 flex size-8 shrink-0 items-center justify-center rounded-md text-fg-2 hover:bg-chrome-hover md:hidden"
+        className="ms-1.5 flex size-8 shrink-0 items-center justify-center rounded-md text-fg-2 hover:bg-chrome-hover md:hidden"
       >
         <MenuIcon className="size-4" />
       </button>
@@ -91,7 +94,7 @@ export function AppHeader() {
         params={{ folder: "unassigned", ticketId: undefined }}
         aria-label="opendesk"
         className={cn(
-          "group flex h-full shrink-0 items-center gap-2 pl-2 pr-3 outline-none md:transition-[width,padding] md:duration-200 md:ease-out",
+          "group flex h-full shrink-0 items-center gap-2 ps-2 pe-3 outline-none @max-[310px]/appbar:hidden @max-[380px]/appbar:px-1 md:transition-[width,padding] md:duration-200 md:ease-out",
           collapsed ? "md:w-14 md:justify-center md:px-0" : "md:w-[var(--pane-nav-live,var(--pane-nav,15rem))] md:px-[18px]",
           desktop?.platform === "darwin" && "hidden window-full:flex!",
         )}
@@ -100,14 +103,14 @@ export function AppHeader() {
         <span className={cn("text-[15px] font-semibold tracking-[-0.035em] text-fg", collapsed ? "hidden" : "hidden md:inline")}>opendesk</span>
       </Link>
 
-      <div className="flex min-w-0 flex-1 items-center gap-1.5 pr-2">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 pe-2">
         <WorkspaceSwitcher />
         <nav aria-label={t("breadcrumb")} className="hidden min-w-0 md:block">
           <ol className="flex min-w-0 items-center gap-1.5">
             {space && ws && (
               <>
                 <li aria-hidden>
-                  <ChevronRight className="size-3.5 shrink-0 text-fg-4" />
+                  <ChevronRight className="size-3.5 shrink-0 text-fg-4 rtl:-scale-x-100" />
                 </li>
                 <li className="flex min-w-0 items-center gap-1.5 animate-label-in motion-reduce:animate-none">
                   <WorkspaceBadge name={ws.name} logo={ws.avatar_url} size="sm" decorative />
@@ -121,7 +124,7 @@ export function AppHeader() {
                 return (
                   <Fragment key={`fold-${i}`}>
                     <li aria-hidden>
-                      <ChevronRight className="size-3.5 shrink-0 text-fg-4" />
+                      <ChevronRight className="size-3.5 shrink-0 text-fg-4 rtl:-scale-x-100" />
                     </li>
                     <li className="shrink-0">
                       <FoldedCrumbs crumbs={c.fold} />
@@ -131,7 +134,7 @@ export function AppHeader() {
               return (
                 <Fragment key={`${c.label}-${i}`}>
                   <li aria-hidden>
-                    <ChevronRight className="size-3.5 shrink-0 text-fg-4" />
+                    <ChevronRight className="size-3.5 shrink-0 text-fg-4 rtl:-scale-x-100" />
                   </li>
                   <li className="min-w-0 animate-label-in motion-reduce:animate-none">
                     {last || !c.to ? (
@@ -162,7 +165,7 @@ export function AppHeader() {
         </nav>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1 px-2 sm:px-3">
+      <div className="flex shrink-0 items-center gap-1 px-2 @max-[380px]/appbar:gap-0 @max-[380px]/appbar:px-1 sm:px-3">
         <ConnectionIndicator />
         <NotificationsButton />
         <OllieButton />
@@ -179,14 +182,14 @@ export function AppHeader() {
         {atLeast(role, "agent") && (
           // The page's own "new" (Compose on the mail pages or without Tickets, else New ticket),
           // and beside it what else can be made in place: a ticket or email, a page and an import.
-          <div className="ml-1 flex h-7 items-stretch rounded-md bg-inverse text-inverse-fg">
+          <div className="ms-1 flex h-7 items-stretch rounded-md bg-inverse text-inverse-fg">
             {/* c makes a ticket or an email; without either there is no shortcut to show. */}
             <Tooltip content={primaryLabel} shortcut={primary !== "page" ? "c" : undefined}>
               <button
                 type="button"
                 aria-label={primaryLabel}
                 onClick={createPrimary}
-                className="flex items-center gap-1.5 rounded-l-md pl-2.5 pr-2 text-[12.5px] font-medium transition-[background-color,transform] hover:bg-inverse-hover active:scale-[0.97] max-sm:w-7 max-sm:justify-center max-sm:px-0"
+                className="flex items-center gap-1.5 rounded-s-md ps-2.5 pe-2 text-[12.5px] font-medium transition-[background-color,transform] hover:bg-inverse-hover active:scale-[0.97] max-sm:w-7 max-sm:justify-center max-sm:px-0"
               >
                 <SquarePen className="size-3.5" />
                 <span className="hidden sm:inline">{primaryLabel}</span>
@@ -198,7 +201,7 @@ export function AppHeader() {
                   <button
                     type="button"
                     aria-label={t("newMore")}
-                    className="flex w-6 items-center justify-center rounded-r-md border-l border-inverse-fg/15 transition-colors hover:bg-inverse-hover data-[state=open]:bg-inverse-hover"
+                    className="flex w-6 items-center justify-center rounded-e-md border-s border-inverse-fg/15 transition-colors hover:bg-inverse-hover data-[state=open]:bg-inverse-hover"
                   >
                     <ChevronDown className="size-3.5" />
                   </button>

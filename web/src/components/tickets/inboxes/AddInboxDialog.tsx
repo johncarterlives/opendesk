@@ -120,7 +120,7 @@ function FromAccount({ account, onCancel, onDone }: { account: MailAccount; onCa
         <Button variant="ghost" onClick={onCancel} disabled={hand.isPending}>
           {t("inboxes.dialog.cancel")}
         </Button>
-        <Button variant="primary" loading={hand.isPending} onClick={() => hand.mutate()} iconRight={<ArrowRight className="size-3.5" />}>
+        <Button variant="primary" loading={hand.isPending} onClick={() => hand.mutate()} iconRight={<ArrowRight className="size-3.5 rtl:-scale-x-100" />}>
           {t("inboxes.dialog.useForTickets")}
         </Button>
       </div>
@@ -168,7 +168,7 @@ function Replies({ mailbox, handedOver, onDone }: { mailbox: Mailbox; handedOver
       {handedOver && <p className="rounded-md bg-sunken px-3 py-2 text-xs text-fg-2">{t("inboxes.dialog.handedOver", { email: mailbox.email })}</p>}
       <Toggle label={t("inboxes.dialog.autoReply")} hint={t("inboxes.dialog.autoReplyHint")} checked={autoReply} onChange={setAutoReply} />
       {autoReply && (
-        <div className="-mt-2 flex flex-col gap-3 border-l-2 border-line pl-3">
+        <div className="-mt-2 flex flex-col gap-3 border-s-2 border-line ps-3">
           <Field label={t("inboxes.dialog.autoReplySubject")}>{({ id }) => <TextInput id={id} value={subject} onChange={(e) => setSubject(e.target.value)} />}</Field>
           <Field label={t("inboxes.dialog.autoReplyMessage")}>{({ id }) => <Textarea id={id} rows={3} value={message} onChange={(e) => setMessage(e.target.value)} />}</Field>
         </div>

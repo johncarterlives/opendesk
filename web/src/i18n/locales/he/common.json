@@ -1,0 +1,13 @@
+{
+  "actions": {
+    "cancel": "ביטול",
+    "save": "שמירה",
+    "close": "סגירה",
+    "retry": "ניסיון חוזר",
+    "apply": "החלה",
+    "copy": "העתקה",
+    "back": "חזרה",
+    "continue": "המשך"
+  },
+  "aboutCost": "בערך {{cost}}"
+}

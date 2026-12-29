@@ -225,12 +225,10 @@ struct MailBodyView: View {
         } else {
             VStack(alignment: .leading, spacing: 11) {
                 ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
-                    Text(MailHTML.linked(paragraph))
+                    DirectionalText(MailHTML.linked(paragraph), lineSpacing: 3.5)
                         .font(ODFont.sans(15.5))
                         .foregroundStyle(Theme.fg)
-                        .lineSpacing(3.5)
                         .tint(Tone.blue.solid)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .textSelection(.enabled)

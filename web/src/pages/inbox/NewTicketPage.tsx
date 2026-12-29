@@ -131,7 +131,7 @@ export default function NewTicketPage() {
             aria-label={indicatorText("tickets.toggleDetails")}
             aria-pressed={panel}
             onClick={togglePanel}
-            icon={<PanelRight className="size-4" />}
+            icon={<PanelRight className="size-4 rtl:-scale-x-100" />}
             className={cn("hidden lg:inline-flex", panel && "text-fg")}
           />
         </Tooltip>
@@ -170,7 +170,7 @@ export default function NewTicketPage() {
                       type="button"
                       onClick={() => set({ showCc: !draft.showCc })}
                       aria-expanded={draft.showCc}
-                      className={cn("ml-auto shrink-0 rounded-sm px-1.5 py-0.5 text-xs text-fg-3 transition-colors hover:bg-hover hover:text-fg", draft.showCc && "bg-hover text-fg")}
+                      className={cn("ms-auto shrink-0 rounded-sm px-1.5 py-0.5 text-xs text-fg-3 transition-colors hover:bg-hover hover:text-fg", draft.showCc && "bg-hover text-fg")}
                     >
                       {tr("composer.ccBcc")}
                     </button>
@@ -211,7 +211,7 @@ export default function NewTicketPage() {
         </div>
         <aside
           aria-label={indicatorText("tickets.ticketDetails")}
-          className={cn("shrink-0 border-t border-line lg:w-[300px] lg:overflow-y-auto lg:border-l lg:border-t-0", !panel && "lg:hidden")}
+          className={cn("shrink-0 border-t border-line lg:w-[300px] lg:overflow-y-auto lg:border-s lg:border-t-0", !panel && "lg:hidden")}
         >
           <NewTicketProperties s={s} />
         </aside>

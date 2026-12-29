@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
-import type { Ticket, TicketStatus } from "@/lib/api/types";
+import type { ChatWaitingAlerts, Ticket, TicketStatus, Workspace } from "@/lib/api/types";
 import { api } from "@/lib/api/endpoints";
 import { useSession } from "@/lib/session";
 import { qk } from "@/lib/queries";
@@ -31,7 +31,10 @@ vi.mock("@/lib/session", async (original) => ({ ...await original<typeof import(
 vi.mock("@/app/RootLayout", () => ({ useDocumentTitle: () => {} }));
 vi.mock("@/components/tickets/ListToolbar", () => ({ ListToolbar: () => null }));
 vi.mock("@/components/tickets/BulkBar", () => ({ BulkBar: () => null }));
-vi.mock("@/components/tickets/TicketRow", () => ({ TicketRow: () => null, awaitingReply: () => false }));
+vi.mock("@/components/tickets/TicketRow", () => ({
+  TicketRow: ({ ticket }: { ticket: Ticket }) => <span data-row={ticket.id} />,
+  awaitingReply: () => false,
+}));
 
 const a = ticket({ id: "a" });
 const b = ticket({ id: "b" });
@@ -44,7 +47,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function setup() {
+async function renderInbox(path: string) {
   vi.stubGlobal("scrollTo", () => {});
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
@@ -59,7 +62,7 @@ async function setup() {
   const rootRoute = createRootRoute({ component: Outlet });
   const inbox = createRoute({ getParentRoute: () => rootRoute, path: "/inbox/$folder/{-$ticketId}", component: InboxPage });
   const other = createRoute({ getParentRoute: () => rootRoute, path: "/other", component: () => <p>Other page</p> });
-  const router = createRouter({ routeTree: rootRoute.addChildren([inbox, other]), history: createMemoryHistory({ initialEntries: ["/inbox/open/a"] }), defaultPendingMinMs: 0 });
+  const router = createRouter({ routeTree: rootRoute.addChildren([inbox, other]), history: createMemoryHistory({ initialEntries: [path] }), defaultPendingMinMs: 0 });
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -72,14 +75,36 @@ async function setup() {
     expect(button, text).toBeDefined();
     await act(async () => button?.click());
   };
-  await click("Send and mark pending");
-  expect(list).toHaveBeenCalledWith(expect.objectContaining({ cursor: "next" }));
-  expect(router.state.location.pathname).toBe("/inbox/open/a");
   const release = async (data: Ticket[] = [b]) => {
     await act(async () => { resolvePage({ data, next_cursor: null }); await page; });
   };
-  return { router, host, click, release, unmount };
+  return { router, host, click, release, unmount, list };
 }
+
+async function setup() {
+  const inbox = await renderInbox("/inbox/open/a");
+  await inbox.click("Send and mark pending");
+  expect(inbox.list).toHaveBeenCalledWith(expect.objectContaining({ cursor: "next" }));
+  expect(inbox.router.state.location.pathname).toBe("/inbox/open/a");
+  return inbox;
+}
+
+it("pins only chats with waiting alerts in Unassigned and keeps all tickets in the list", async () => {
+  const { host, release } = await renderInbox("/inbox/unassigned");
+  const direct = ticket({ id: "direct", channel: "chat", waiting_since: "2026-10-12T10:00:00Z" });
+  const handoff = ticket({ id: "handoff", channel: "chat", custom: { ai_handoff: true, ai_handoff_at: "2026-10-12T09:50:00Z" } });
+  const order = () => [...host.querySelectorAll<HTMLElement>("[data-row]")].map((row) => row.dataset.row);
+  const change = (mode: ChatWaitingAlerts) => {
+    const workspace = { id: "w1", settings: { chat_waiting_alerts: mode } } as Workspace;
+    act(() => useSession.setState({ memberships: [{ workspace, role: "agent" }] }));
+  };
+  await release([a, direct, b, handoff]);
+  await vi.waitFor(() => expect(order()).toEqual(["handoff", "direct", "a", "b"]));
+  change("except_handoffs");
+  expect(order()).toEqual(["direct", "a", "b", "handoff"]);
+  change("off");
+  expect(order()).toEqual(["a", "direct", "b", "handoff"]);
+});
 
 it("keeps Undo's restored reply visible after a delayed next page arrives", async () => {
   const { router, host, click, release } = await setup();

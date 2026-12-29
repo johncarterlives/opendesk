@@ -86,3 +86,52 @@ describe("setBadge on Windows", () => {
     expect(createFromBitmap).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("badgeFollowsPage", () => {
+  function pageWindow() {
+    const listeners = new Map<string, (...a: unknown[]) => void>();
+    const page = new Map<string, (...a: unknown[]) => void>();
+    let destroyed = false;
+    const win = {
+      setOverlayIcon: vi.fn(),
+      isDestroyed: () => destroyed,
+      on: (ev: string, cb: (...a: unknown[]) => void) => listeners.set(ev, cb),
+      webContents: { on: (ev: string, cb: (...a: unknown[]) => void) => page.set(ev, cb) },
+    };
+    return {
+      win: win as unknown as BrowserWindow,
+      navigate: (isMainFrame: boolean, isSameDocument: boolean) => page.get("did-start-navigation")?.({ isMainFrame, isSameDocument }),
+      crash: () => page.get("render-process-gone")?.({}, { reason: "crashed" }),
+      close: () => {
+        destroyed = true;
+        listeners.get("closed")?.();
+      },
+    };
+  }
+
+  it("clears the badge when the page loads another document", async () => {
+    Object.defineProperty(process, "platform", { value: "darwin" });
+    const { setBadge, badgeFollowsPage } = await freshNotify();
+    const p = pageWindow();
+    badgeFollowsPage(p.win);
+    setBadge(15, p.win);
+    p.navigate(true, true);
+    p.navigate(false, false);
+    expect(setBadgeCount).toHaveBeenLastCalledWith(15);
+    p.navigate(true, false);
+    expect(setBadgeCount).toHaveBeenLastCalledWith(0);
+  });
+
+  it("clears the badge when the page crashes or the window closes", async () => {
+    Object.defineProperty(process, "platform", { value: "darwin" });
+    const { setBadge, badgeFollowsPage } = await freshNotify();
+    const p = pageWindow();
+    badgeFollowsPage(p.win);
+    setBadge(4, p.win);
+    p.crash();
+    expect(setBadgeCount).toHaveBeenLastCalledWith(0);
+    setBadge(2, p.win);
+    p.close();
+    expect(setBadgeCount).toHaveBeenLastCalledWith(0);
+  });
+});

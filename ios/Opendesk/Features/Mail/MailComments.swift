@@ -54,10 +54,9 @@ struct MailCommentRow: View {
                     Spacer(minLength: 0)
                 }
                 MailCommentParentQuote(comment: comment)
-                Text(MailCommentText.attributed(comment.bodyHTML))
+                DirectionalText(MailCommentText.attributed(comment.bodyHTML), gap: 17)
                     .font(ODFont.sans(14))
                     .foregroundStyle(Theme.fg)
-                    .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
             }
             if mine {

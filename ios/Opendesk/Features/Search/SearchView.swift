@@ -452,7 +452,7 @@ struct SearchArticleRow: View {
                     }
                 }
                 if !article.excerpt.isEmpty {
-                    Text(article.excerpt).font(ODFont.sans(13)).foregroundStyle(Theme.fg3).lineLimit(2)
+                    Text(article.excerpt).font(ODFont.sans(13)).foregroundStyle(Theme.fg3).lineLimit(2).alignsByWritingDirection()
                 }
             }
             Spacer(minLength: 0)
@@ -483,7 +483,7 @@ struct SearchWikiRow: View {
                         .lineLimit(1)
                 }
                 if !page.snippet.isEmpty {
-                    Text(page.snippet).font(ODFont.sans(13)).foregroundStyle(Theme.fg3).lineLimit(2)
+                    Text(page.snippet).font(ODFont.sans(13)).foregroundStyle(Theme.fg3).lineLimit(2).alignsByWritingDirection()
                 }
             }
             Spacer(minLength: 0)

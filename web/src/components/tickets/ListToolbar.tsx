@@ -34,7 +34,7 @@ function Chip({ children, onRemove, label }: { children: ReactNode; onRemove: ()
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.96 }}
       transition={{ duration: 0.14 }}
-      className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-sm bg-hover pl-2 pr-0.5 text-xs text-fg-2 [&_svg]:size-3"
+      className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-sm bg-hover ps-2 pe-0.5 text-xs text-fg-2 [&_svg]:size-3"
     >
       {children}
       <button
@@ -197,14 +197,14 @@ export function ListToolbar({
 
   return (
     <div className="shrink-0 border-b border-line">
-      <div className="flex h-12 items-center gap-1.5 pl-4 pr-2.5">
+      <div className="flex h-12 items-center gap-1.5 ps-4 pe-2.5">
         <span className="flex text-fg-3 [&_svg]:size-4">{icon}</span>
         {searchOpen ? (
           <motion.div
             initial={reduced ? false : { opacity: 0, x: -4 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.16 }}
-            className="ml-1 flex min-w-0 flex-1 items-center gap-1.5"
+            className="ms-1 flex min-w-0 flex-1 items-center gap-1.5"
           >
             <input
               ref={searchRef}
@@ -224,7 +224,7 @@ export function ListToolbar({
             <Button variant="ghost" size="sm" square aria-label={t("toolbar.closeSearch")} icon={<X className="size-3.5" />} onClick={closeSearch} />
           </motion.div>
         ) : (
-          <div className="ml-1 flex min-w-0 flex-1 items-center gap-2">
+          <div className="ms-1 flex min-w-0 flex-1 items-center gap-2">
             <h1 className="truncate text-[14px] font-semibold leading-5 tracking-[-0.01em]" {...(dragItem ? sidebarDragProps(dragItem) : {})}>
               {title}
             </h1>
@@ -419,7 +419,7 @@ export function ListToolbar({
             const mailbox = to ? undefined : v;
             onSearch({ ...search, mailbox: mailbox && search.mailbox !== mailbox ? mailbox : undefined, to: to && search.to !== to ? to : undefined });
           }}
-          trigger={<span aria-hidden className="pointer-events-none -ml-1.5 h-7 w-0" />}
+          trigger={<span aria-hidden className="pointer-events-none -ms-1.5 h-7 w-0" />}
         />
         <Menu>
           <Tooltip content={t("toolbar.sort")}>
@@ -544,7 +544,7 @@ export function ListToolbar({
                 ))}
                 {brandSel && (
                   <Chip key="brand" label={t("filter.remove")} onRemove={() => onSearch({ ...search, brand: undefined })}>
-                    <BrandChip brand={brandSel} className="-ml-1.5 h-5 bg-transparent shadow-none" />
+                    <BrandChip brand={brandSel} className="-ms-1.5 h-5 bg-transparent shadow-none" />
                   </Chip>
                 )}
               </AnimatePresence>

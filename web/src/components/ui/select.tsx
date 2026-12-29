@@ -35,7 +35,7 @@ export function Select<V extends string>({
         id={id}
         aria-label={ariaLabel}
         className={cn(
-          "group inline-flex w-full min-w-0 items-center justify-between gap-2 rounded-md border border-line bg-surface px-2.5 text-left text-fg shadow-[0_1px_1px_rgb(0_0_0/0.02)] outline-none transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus-visible:border-fg-3 focus-visible:shadow-[0_0_0_3px_var(--focus)] disabled:opacity-60 data-[placeholder]:text-fg-4 [&_svg]:size-3.5",
+          "group inline-flex w-full min-w-0 items-center justify-between gap-2 rounded-md border border-line bg-surface px-2.5 text-start text-fg shadow-[0_1px_1px_rgb(0_0_0/0.02)] outline-none transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus-visible:border-fg-3 focus-visible:shadow-[0_0_0_3px_var(--focus)] disabled:opacity-60 data-[placeholder]:text-fg-4 [&_svg]:size-3.5",
           size === "sm" ? "h-7 text-[12.5px]" : "h-8 text-sm",
           className,
         )}
@@ -54,12 +54,12 @@ export function Select<V extends string>({
               <S.Item
                 key={o.value}
                 value={o.value}
-                className="relative flex h-7 cursor-default select-none items-center gap-2 rounded-md pl-2 pr-7 text-[12.5px] text-fg outline-none data-[highlighted]:bg-hover [&_svg]:size-3.5 [&_svg]:shrink-0"
+                className="relative flex h-7 cursor-default select-none items-center gap-2 rounded-md ps-2 pe-7 text-[12.5px] text-fg outline-none data-[highlighted]:bg-hover [&_svg]:size-3.5 [&_svg]:shrink-0"
               >
                 {o.icon}
                 <S.ItemText>{o.label}</S.ItemText>
-                {o.hint && <span className="ml-auto text-[11px] text-fg-4">{o.hint}</span>}
-                <S.ItemIndicator className="absolute right-2">
+                {o.hint && <span className="ms-auto text-[11px] text-fg-4">{o.hint}</span>}
+                <S.ItemIndicator className="absolute end-2">
                   <Check />
                 </S.ItemIndicator>
               </S.Item>

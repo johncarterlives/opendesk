@@ -212,7 +212,7 @@ export function TicketsBlockView({ node, updateAttributes, selected, editor }: N
         <div contentEditable={false} className={cn("my-1 rounded-lg", ring)}>
           {editable ? (
             picker(
-              <button type="button" className="flex h-11 w-full items-center gap-2.5 rounded-lg bg-hover px-3 text-left text-[13px] text-fg-3 transition-colors hover:bg-active hover:text-fg-2">
+              <button type="button" className="flex h-11 w-full items-center gap-2.5 rounded-lg bg-hover px-3 text-start text-[13px] text-fg-3 transition-colors hover:bg-active hover:text-fg-2">
                 <Layers className="size-4" />
                 {id ? t("desk.viewGone") : t("desk.pickView")}
               </button>,
@@ -230,7 +230,7 @@ export function TicketsBlockView({ node, updateAttributes, selected, editor }: N
   return (
     <NodeViewWrapper>
       <div contentEditable={false} className={cn("wiki-tickets my-2 overflow-hidden rounded-lg border border-line bg-surface", ring)}>
-        <div className="flex h-10 items-center gap-1.5 border-b border-line-soft pl-2 pr-1.5">
+        <div className="flex h-10 items-center gap-1.5 border-b border-line-soft ps-2 pe-1.5">
           {view && editable ? (
             picker(
               <button type="button" className="flex h-7 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-[13px] font-medium text-fg transition-colors hover:bg-hover">
@@ -245,7 +245,7 @@ export function TicketsBlockView({ node, updateAttributes, selected, editor }: N
               <span className="truncate">{view.name}</span>
             </span>
           ) : (
-            <Skeleton className="ml-1.5 h-4 w-32" />
+            <Skeleton className="ms-1.5 h-4 w-32" />
           )}
           <span className="flex-1" />
           {view && (
@@ -346,7 +346,7 @@ function BlockRow({ row, viewId }: { row: TicketRow; viewId: string }) {
             </Tooltip>
           )}
         </span>
-        <span className="w-12 shrink-0 text-right text-[11.5px] tabular-nums text-fg-4">
+        <span className="w-12 shrink-0 text-end text-[11.5px] tabular-nums text-fg-4">
           <Ago iso={row.updatedAt} />
         </span>
       </Link>

@@ -96,31 +96,33 @@ func (s *Service) autoTriage(ctx context.Context, wid, tid uuid.UUID) (err error
 }
 
 // triageAction is the hd.AIHooks.Triage hook for the ai_triage automation action. It
-// reads and writes through the trigger's transaction.
-func (s *Service) triageAction(ctx context.Context, tx pgx.Tx, wid, tid uuid.UUID) ([]string, error) {
+// triages the ticket as committed, outside any transaction, and returns how to write the
+// result in the trigger's.
+func (s *Service) triageAction(ctx context.Context, wid, tid uuid.UUID) (func(context.Context, pgx.Tx) ([]string, error), error) {
 	if !s.canTriage() {
 		return nil, nil
 	}
-	res, c, err := s.triage(ctx, tx, wid, nil, tid)
+	res, c, err := s.triage(ctx, s.d.DB.Pool, wid, nil, tid)
 	if err != nil {
+		if isNotFound(err) {
+			return nil, nil
+		}
 		if skippable(err) {
 			s.d.Log.Info("ai_triage skipped", "ticket_id", tid, "reason", errReason(err))
 			return nil, nil
 		}
 		return nil, err
 	}
-	changes, err := applyTriage(ctx, tx, wid, tid, res, false, "automation")
-	if err != nil {
-		return nil, err
-	}
 	c.charge(ctx)
-	return changes, nil
+	return func(ctx context.Context, tx pgx.Tx) ([]string, error) {
+		return applyTriage(ctx, tx, wid, tid, res, false, "automation")
+	}, nil
 }
 
 // decideConditions is the hd.AIHooks.Decide hook for ai_decide automation conditions:
-// every question in one decision call about the ticket, inside the trigger's
+// every question in one decision call about the ticket as committed, outside any
 // transaction. A skipped call answers nothing, so those conditions do not hold.
-func (s *Service) decideConditions(ctx context.Context, tx pgx.Tx, wid, tid uuid.UUID, questions []string) (map[string]float64, error) {
+func (s *Service) decideConditions(ctx context.Context, wid, tid uuid.UUID, questions []string) (map[string]float64, error) {
 	if len(questions) == 0 {
 		return nil, nil
 	}
@@ -130,7 +132,7 @@ func (s *Service) decideConditions(ctx context.Context, tx pgx.Tx, wid, tid uuid
 	if dr, err := s.decisionsFor(ctx, wid, nil); err != nil || dr.dc == nil {
 		return nil, err
 	}
-	tc, err := s.loadTicketCtx(ctx, tx, wid, tid, true)
+	tc, err := s.loadTicketCtx(ctx, s.d.DB.Pool, wid, tid, true)
 	if err != nil {
 		if isNotFound(err) {
 			return nil, nil

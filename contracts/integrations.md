@@ -227,6 +227,7 @@ interface TicketPanel { id: string; kind: "shopify" | "http"; name: string;
   fields: ShopifyField[] /* shopify: what tickets show, in catalogue order; the defaults until an admin chooses. http: [] */;
   orders_shown?: number /* shopify: how many of the last orders show, 1 to 5, default 5 */;
   reference_pattern?: string /* http: the RE2 pattern that finds ticket.references ("The http request"); "" finds none */;
+  icon?: string /* http: one emoji or "lucide:<name>" of PanelIcons; absent wears the globe. A shopify panel shows Shopify's logo */;
   enabled: boolean; position: number; status: "connected" | "error" /* error: the last lookup found the credentials refused */;
   last_error: string; created_at: string; updated_at: string }
 interface TicketPanelData { panel_id: string; kind: "shopify" | "http";
@@ -268,8 +269,8 @@ into the same section.
 | method | path | role | body → response |
 | --- | --- | --- | --- |
 | GET | `/v1/ticket-panels` | viewer, `tickets:read` | → `{data: TicketPanel[]}` in `position` order |
-| POST | `/v1/ticket-panels` | admin user | `{kind, name?, shop? /* shopify: domain, handle or admin URL */, client_id?, client_secret? /* shopify: an app */, token? /* shopify: in place of the app */, fields?, orders_shown? /* shopify; 422 on http */, url?, reference_pattern? /* http; 422 on shopify */}` → 201 `{panel, secret? /* http: the signing secret, shown once */}`, `Cache-Control: no-store` |
-| PATCH | `/v1/ticket-panels/{id}` | admin user | `{name? /* trimmed, 1 to 64 characters, internal/displayname's rules: 422 invalid_name */, enabled?, position?, client_secret?, client_id? /* shopify: a new secret keeps the client ID */, token? /* shopify */, fields? /* shopify: the whole list; an unknown field, or line_prices without line_items: 422 */, orders_shown? /* shopify, 1 to 5 */, url?, reference_pattern? /* http: the default pattern stores the default, "" none; 422 when it does not compile, compiles to more than 64 instructions or matches an empty text */}` → `TicketPanel` |
+| POST | `/v1/ticket-panels` | admin user | `{kind, name?, shop? /* shopify: domain, handle or admin URL */, client_id?, client_secret? /* shopify: an app */, token? /* shopify: in place of the app */, fields?, orders_shown? /* shopify; 422 on http */, url?, reference_pattern?, icon? /* http; 422 on shopify */}` → 201 `{panel, secret? /* http: the signing secret, shown once */}`, `Cache-Control: no-store` |
+| PATCH | `/v1/ticket-panels/{id}` | admin user | `{name? /* trimmed, 1 to 64 characters, internal/displayname's rules: 422 invalid_name */, enabled?, position?, client_secret?, client_id? /* shopify: a new secret keeps the client ID */, token? /* shopify */, fields? /* shopify: the whole list; an unknown field, or line_prices without line_items: 422 */, orders_shown? /* shopify, 1 to 5 */, url?, reference_pattern? /* http: the default pattern stores the default, "" none; 422 when it does not compile, compiles to more than 64 instructions or matches an empty text */, icon? /* http: one emoji or "lucide:<name>" of PanelIcons, "" the globe; anything else, or on shopify, 422 */}` → `TicketPanel` |
 | POST | `/v1/ticket-panels/{id}/rotate-secret` | admin user | → `{panel, secret}` (http; the old secret stops at once) |
 | DELETE | `/v1/ticket-panels/{id}` | admin user | → 204 |
 | GET | `/v1/tickets/{id}/panels/{panelId}` | viewer, `tickets:read` | `?refresh=true` asks the product again; `?locale=fr`, the reader's interface language as a lowercase base language tag (`[a-z]{2,3}`, anything else ignored), is told to an http panel → `TicketPanelData`. A hidden or missing ticket, or a panel that is off or gone: `404` |
@@ -280,6 +281,13 @@ into the same section.
   becomes the panel's name unless one is given: `422 panel_failed` otherwise. An http URL passes the outbound
   URL rules: `422 invalid_url`. At most 10 panels per workspace (`409`), 30 new panels an hour (`429`).
 - API keys never connect (`403`): pasting another product's credentials needs a person.
+- An http panel's `icon` is one emoji (UTS #51, as a wiki page's) or `lucide:` and a name of
+  `PanelIcons` (`internal/integrations/panels/icon.go`, the app's copy `panelIcons.ts`, kept the same
+  by a test): `globe`, `bug`, `ticket`, `square-kanban`, `git-pull-request`, `credit-card`, `receipt`,
+  `wallet`, `shield-check`, `wrench`, `settings`, `terminal`, `book-open`, `file-text`, `database`,
+  `server`, `shopping-cart`, `store`, `package`, `truck`, `building-2`, `chart-line`, `life-buoy`,
+  `calendar`. The app draws it from its own list: nothing is fetched, and a name it does not know
+  shows the globe.
 - A lookup is one request within 3 s. Its answer is kept for a minute (a failure for 15 s; an http
   answer may choose 0 to 600 s with `cache_seconds`) per panel and contact (and ticket,
   references and `locale`, for http), and a changed panel never answers from before the change; `refresh` skips

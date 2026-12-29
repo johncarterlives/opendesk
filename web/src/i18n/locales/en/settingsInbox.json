@@ -323,6 +323,13 @@
     }
   },
   "edit": {
+    "like": {
+      "name": "Messages from {{sender}}",
+      "domain": "Match everyone at {{domain}}",
+      "sender": "Match only {{address}}",
+      "subject": "Also match the subject",
+      "noSubject": "Don't match the subject"
+    },
     "fallbackTitle": "Automation",
     "back": "Automations",
     "newTitle": "New automation",
@@ -642,6 +649,13 @@
       "label": "Give follow-ups to the closed ticket’s assignee",
       "on": "The follow-up goes to whoever had the closed ticket, if they can still take tickets and, when it goes to a private team, are on that team",
       "off": "Follow-ups arrive unassigned, like any new ticket"
+    },
+    "alertQuotesTitle": "Alert emails",
+    "alertQuotesHint": "New-ticket and reply alerts, in the app and by email.",
+    "alertQuotes": {
+      "label": "Quote the message in alerts",
+      "on": "Alerts carry what the customer wrote, up to 1,000 characters with its line breaks, so you can read it without opening the ticket",
+      "off": "Alerts show a one-line excerpt, and new-ticket alerts show who wrote and the subject"
     },
     "chat": {
       "title": "Live chats",

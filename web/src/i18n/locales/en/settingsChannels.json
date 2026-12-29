@@ -53,6 +53,8 @@
   "list": {
     "title": "Ticket mailboxes",
     "description": "Email addresses whose mail becomes tickets. Replies go out from the same address.",
+    "otherKind": "To read and answer your own mail in opendesk, connect it under <page>Mail accounts</page>.",
+    "alsoMailAccount": "Also a mail account",
     "add": "Add mailbox",
     "addFirst": "Add a mailbox",
     "count_one": "{{count}} mailbox",

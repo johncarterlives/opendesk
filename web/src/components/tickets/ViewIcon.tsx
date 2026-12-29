@@ -76,6 +76,7 @@ export function isOneEmoji(s: string): boolean {
   if (!s || new TextEncoder().encode(s).length > 64) return false;
   // A flag (two regional indicators) or a keycap.
   if (/^\p{Regional_Indicator}{2}$/u.test(s) || /^[0-9#*]️?⃣$/u.test(s)) return true;
-  if (!/^\p{Extended_Pictographic}/u.test(s) || /[\p{L}\p{N}\s<>]/u.test(s)) return false;
+  // A pictograph that Unicode files as a letter (ℹ️) is still one.
+  if (!/^\p{Extended_Pictographic}/u.test(s) || /(?!\p{Extended_Pictographic})[\p{L}\p{N}\s<>]/u.test(s)) return false;
   return [...new Intl.Segmenter().segment(s)].length === 1;
 }

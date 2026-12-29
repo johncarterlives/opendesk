@@ -61,11 +61,11 @@ export function Suggestions({ onPick, compact }: { onPick: (prompt: string) => v
           title={t(`prompts.${k}`)}
           onClick={() => onPick(t(`prompts.${k}`))}
           style={{ animationDelay: `${60 + i * 40}ms` }}
-          className="group animate-item-in flex w-full items-center gap-2.5 rounded-[6px] border border-line bg-surface px-3 py-2 text-left text-[13px] text-fg-2 shadow-xs transition-[border-color,color,background-color,transform] hover:border-[color-mix(in_srgb,var(--tone-violet-solid)_40%,var(--line))] hover:bg-tone-violet-soft hover:text-fg active:scale-[0.99] motion-reduce:animate-none"
+          className="group animate-item-in flex w-full items-center gap-2.5 rounded-[6px] border border-line bg-surface px-3 py-2 text-start text-[13px] text-fg-2 shadow-xs transition-[border-color,color,background-color,transform] hover:border-[color-mix(in_srgb,var(--tone-violet-solid)_40%,var(--line))] hover:bg-tone-violet-soft hover:text-fg active:scale-[0.99] motion-reduce:animate-none"
         >
           <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-tone-violet-solid opacity-60 transition-opacity group-hover:opacity-100" />
           <span className="min-w-0 flex-1 truncate">{t(`chips.${k}`)}</span>
-          <span aria-hidden className="shrink-0 text-fg-3 opacity-0 transition-[opacity,transform] group-hover:translate-x-0.5 group-hover:opacity-100">→</span>
+          <span aria-hidden className="shrink-0 text-fg-3 opacity-0 transition-[opacity,transform] group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 group-hover:opacity-100">→</span>
         </button>
       ))}
     </div>

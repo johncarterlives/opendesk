@@ -40,7 +40,7 @@ export default function WikiTemplatesPage() {
         <LayoutTemplate className="size-4 text-fg-3" />
         <h1 className="text-[13px] font-medium text-fg">{t("templatesPage.title")}</h1>
         {canEdit && (
-          <Button variant="primary" size="sm" className="ml-auto" icon={<Plus />} loading={create.isPending} onClick={() => create.mutate({ template: true })}>
+          <Button variant="primary" size="sm" className="ms-auto" icon={<Plus />} loading={create.isPending} onClick={() => create.mutate({ template: true })}>
             {t("templatesPage.new")}
           </Button>
         )}

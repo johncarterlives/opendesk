@@ -152,6 +152,7 @@ struct KBArticleScreen: View {
                     .tracking(-0.7)
                     .foregroundStyle(Theme.fg)
                     .fixedSize(horizontal: false, vertical: true)
+                    .readingDirection(of: article.displayTitle)
                 if !article.excerpt.isEmpty {
                     Text(article.excerpt)
                         .font(ODFont.sans(16.5, relativeTo: .title3))
@@ -159,6 +160,7 @@ struct KBArticleScreen: View {
                         .lineSpacing(2)
                         .padding(.top, 8)
                         .fixedSize(horizontal: false, vertical: true)
+                        .readingDirection(of: article.excerpt)
                 }
 
                 meta(article)

@@ -106,6 +106,7 @@ curl -X PATCH https://api.opendesk.sh/v1/api-keys/$KEY_ID   -H "Authorization: B
 
 - **Removing a scope** applies at once.
 - **Adding a scope** gives a live credential more access, so it asks for what creating a key asks for: a sign-in within the last 12 hours, and the second factor when it is on (`403 reauth_required` / `mfa_required`).
+- For [internal notes](/api/resources/messages/#add-a-note), choose **Add notes** under Tickets (`tickets:notes`) or Collab (`collab:notes`). Clear any read and write permissions the integration doesn't need. Select the Mail accounts the key can use in `mail_account_ids`. Mail notes and mail organization use the same account selection.
 - `collab:draft` drafts replies as the member who created the key: only that member can add it.
 - `collab:organize` archives conversations and moves them within selected mail accounts. The creator opts in and selects those accounts. Adding an account requires the same fresh sign-in as adding a scope. The key can organize only accounts the creator can still see with the agent role or above.
 - Each change is in the audit log as `api_key.scopes_changed`, with the scopes before and after, and what was added and removed.

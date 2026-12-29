@@ -79,7 +79,7 @@ export default function NewTicketDialog() {
       footer={
         <>
           {s.error && (
-            <p role="alert" className="mr-auto text-xs text-danger-fg animate-fade-in">
+            <p role="alert" className="me-auto text-xs text-danger-fg animate-fade-in">
               {s.error}
             </p>
           )}
@@ -94,7 +94,7 @@ export default function NewTicketDialog() {
     >
       <div className="flex flex-col gap-4">
         <NewTicketKind s={s} />
-        <div className="grid grid-cols-[1fr_240px] gap-3">
+        <div className="grid gap-3 sm:grid-cols-[1fr_240px]">
           <NewTicketTo s={s} />
           <NewTicketFrom s={s} />
         </div>
@@ -117,7 +117,7 @@ export default function NewTicketDialog() {
           />
           <UploadChips uploads={s.uploads} onRemove={s.removeUpload} />
         </FileDrop>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Picker
             items={priorityOrder.map((p) => ({ value: p, label: priorityLabel(p), icon: <PriorityIcon priority={p} /> }))}
             value={draft.priority}
@@ -190,7 +190,7 @@ export default function NewTicketDialog() {
             }
           />
           {more > 0 && (
-            <Button size="sm" variant="ghost" icon={<Maximize2 className="size-3 text-fg-3" />} onClick={expand} className="ml-auto">
+            <Button size="sm" variant="ghost" icon={<Maximize2 className="size-3 text-fg-3" />} onClick={expand} className="ms-auto">
               {tr("newTicket.moreOnPage", { count: more })}
             </Button>
           )}

@@ -141,7 +141,7 @@ export default function BusinessHours() {
       }
     >
       <UnsavedGuard when={dirty && !save.isPending} />
-      <fieldset disabled={!canEdit} className="flex flex-col gap-8">
+      <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-8">
         <Section>
           <Row label={t("hours.enabled")} description={draft.enabled ? t("hours.enabledOn") : t("hours.enabledOff")}>
             <Switch aria-label={t("hours.enabled")} checked={draft.enabled} disabled={!canEdit} onCheckedChange={(enabled) => setDraft({ ...draft, enabled })} />
@@ -155,8 +155,8 @@ export default function BusinessHours() {
               width={300}
               align="end"
               trigger={
-                <Button disabled={!canEdit} className="w-[280px] justify-between font-normal" icon={<Globe className="size-3.5 text-fg-3" />} iconRight={<ChevronDown className="size-3.5 text-fg-3" />}>
-                  <span className="flex-1 truncate text-left">{draft.timezone.replace(/_/g, " ")}</span>
+                <Button disabled={!canEdit} className="w-[280px] max-w-full justify-between font-normal" icon={<Globe className="size-3.5 text-fg-3" />} iconRight={<ChevronDown className="size-3.5 text-fg-3" />}>
+                  <span className="flex-1 truncate text-start">{draft.timezone.replace(/_/g, " ")}</span>
                 </Button>
               }
             />
@@ -229,8 +229,8 @@ export function DayRow({
   const dayName = t(`hours.days.${day}`);
 
   return (
-    <div className="flex flex-col gap-2 border-b border-line-soft px-4 py-3 last:border-0 sm:flex-row sm:items-start">
-      <div className="flex h-7 w-[150px] shrink-0 items-center gap-3">
+    <div className="flex flex-col gap-2 border-b border-line-soft px-4 py-3 last:border-0 @md/settings:flex-row @md/settings:items-start">
+      <div className="flex h-7 w-[150px] shrink-0 items-center gap-3 @md/settings:w-[118px] @2xl/settings:w-[150px]">
         <Switch
           aria-label={t("hours.openOn", { day: dayName })}
           checked={open}
@@ -252,7 +252,7 @@ export function DayRow({
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, transition: { duration: dur.fast } }}
                 transition={springs.row}
-                className="flex items-center gap-2"
+                className="flex flex-wrap items-center gap-2"
               >
                 <Select
                   size="sm"

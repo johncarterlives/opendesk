@@ -75,7 +75,7 @@ func pkceMatches(verifier, challenge string) bool {
 
 type oauthProvider struct {
 	id, name string
-	kind     string // oidc | github
+	kind     string // oidc | github | apple
 	issuer   string // discovery URL for oidc kinds
 	tenant   string // microsoft only
 	cfg      oauth2.Config
@@ -89,6 +89,9 @@ type oauthProviders struct {
 	list []*oauthProvider
 	byID map[string]*oauthProvider
 	http *http.Client
+	// apple verifies the iPhone app's identity tokens and revokes Apple grants; nil when
+	// Sign in with Apple is not configured.
+	apple *appleClient
 }
 
 func newOAuthProviders(cfg *config.Config) *oauthProviders {
@@ -123,6 +126,12 @@ func newOAuthProviders(cfg *config.Config) *oauthProviders {
 		add(&oauthProvider{id: "oidc", name: name, kind: "oidc", issuer: strings.TrimRight(cfg.OIDCIssuer, "/"),
 			cfg: oauth2.Config{ClientID: cfg.OIDCClientID, ClientSecret: cfg.OIDCClientSecret,
 				Scopes: []string{oidc.ScopeOpenID, "email", "profile"}}})
+	}
+	ps.apple = newAppleClient(cfg, ps.http)
+	if cfg.AppleServicesID != "" && ps.apple.canRedeem() {
+		add(&oauthProvider{id: "apple", name: "Apple", kind: "apple",
+			cfg: oauth2.Config{ClientID: cfg.AppleServicesID, Endpoint: oauth2.Endpoint{AuthURL: ps.apple.base + "/auth/authorize"},
+				Scopes: []string{"name", "email"}}})
 	}
 	return ps
 }
@@ -195,6 +204,8 @@ type fedIdentity struct {
 	EmailVerified bool
 	Name          string
 	AvatarURL     string
+	// Grant is Apple's refresh token, kept so the grant can be revoked.
+	Grant *appleGrant
 }
 
 type idClaims struct {
@@ -222,6 +233,9 @@ func truthy(v any) bool {
 
 // exchange trades the authorization code for a verified identity.
 func (ps *oauthProviders) exchange(ctx context.Context, p *oauthProvider, code, verifier, nonce string) (*fedIdentity, error) {
+	if p.kind == "apple" {
+		return ps.apple.webIdentity(ctx, code, nonce, p.cfg.RedirectURL)
+	}
 	cfg, err := ps.ensure(ctx, p)
 	if err != nil {
 		return nil, err
@@ -418,9 +432,15 @@ func (s *svc) oauthStart(w http.ResponseWriter, r *http.Request) {
 		s.oauthFail(w, r, native, popup, "server_error")
 		return
 	}
-	opts := []oauth2.AuthCodeOption{oauth2.S256ChallengeOption(verifier)}
-	if p.kind == "oidc" {
-		opts = append(opts, oauth2.SetAuthURLParam("nonce", nonce))
+	var opts []oauth2.AuthCodeOption
+	switch p.kind {
+	case "apple":
+		// Apple posts the result back (its name and email scopes need form_post).
+		opts = append(opts, oauth2.SetAuthURLParam("nonce", nonce), oauth2.SetAuthURLParam("response_mode", "form_post"))
+	case "oidc":
+		opts = append(opts, oauth2.S256ChallengeOption(verifier), oauth2.SetAuthURLParam("nonce", nonce))
+	default:
+		opts = append(opts, oauth2.S256ChallengeOption(verifier))
 	}
 	if p.id == "google" || p.id == "microsoft" {
 		opts = append(opts, oauth2.SetAuthURLParam("prompt", "select_account"))
@@ -501,6 +521,11 @@ func (s *svc) oauthCallback(w http.ResponseWriter, r *http.Request) {
 		s.oauthFail(w, r, native, popup, "provider_error")
 		return
 	}
+	if p.kind == "apple" && id.Name == "" {
+		if n := q.Get("name"); len(n) <= 200 {
+			id.Name = n
+		}
+	}
 	ri := s.readReqInfo(r)
 	codeChallenge := ""
 	if native {
@@ -512,6 +537,34 @@ func (s *svc) oauthCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.oauthDone(w, r, native, popup, "code", loginCode)
+}
+
+// oauthFormPost takes the result a provider posts back (Apple's response_mode=form_post)
+// and sends the browser on to the GET callback with the same values. The browser-binding
+// cookie is SameSite=Lax, so it comes back only on that top-level GET, never on the
+// cross-site POST. Of Apple's user member only the name is kept.
+func (s *svc) oauthFormPost(w http.ResponseWriter, r *http.Request) {
+	p := s.oauth.byID[chi.URLParam(r, "provider")]
+	if p == nil || p.kind != "apple" {
+		writeProblem(w, 404, "not_found", "Unknown sign-in provider.")
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+	if err := r.ParseForm(); err != nil {
+		s.oauthFail(w, r, false, "", "invalid_request")
+		return
+	}
+	q := url.Values{}
+	for _, k := range []string{"state", "code", "error"} {
+		if v := r.PostForm.Get(k); v != "" {
+			q.Set(k, v)
+		}
+	}
+	if n := appleFormName(r.PostForm.Get("user")); n != "" {
+		q.Set("name", n)
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	http.Redirect(w, r, r.URL.Path+"?"+q.Encode(), http.StatusSeeOther)
 }
 
 // resolveIdentity binds the identity to a user and returns a one-time login code, or an
@@ -526,13 +579,16 @@ func (s *svc) resolveIdentity(ctx context.Context, id *fedIdentity, redirectTo, 
 		if codeChallenge != "" {
 			data["cc"] = codeChallenge
 		}
-		var uid uuid.UUID
-		err := tx.QueryRow(ctx, `UPDATE identities SET email = $3 WHERE issuer = $1 AND subject = $2 RETURNING user_id`,
-			id.Issuer, id.Subject, id.Email).Scan(&uid)
+		var uid, identityID uuid.UUID
+		err := tx.QueryRow(ctx, `UPDATE identities SET email = COALESCE(NULLIF($3, ''), email) WHERE issuer = $1 AND subject = $2
+			RETURNING id, user_id`, id.Issuer, id.Subject, id.Email).Scan(&identityID, &uid)
 		if err != nil && !db.IsNotFound(err) {
 			return err
 		}
 		if err == nil {
+			if err := s.keepGrant(ctx, tx, identityID, id.Grant); err != nil {
+				return err
+			}
 			if err := s.providerPicture(ctx, tx, uid, id.AvatarURL); err != nil {
 				return err
 			}
@@ -549,11 +605,19 @@ func (s *svc) resolveIdentity(ctx context.Context, id *fedIdentity, redirectTo, 
 		case err == nil && hasPassword:
 			data["kind"] = "link"
 			data["provider"], data["issuer"], data["subject"] = id.Provider, id.Issuer, id.Subject
+			if id.Grant != nil {
+				if data["grant"], err = s.sealGrant(id.Grant); err != nil {
+					return err
+				}
+			}
 			code, err = createOneTime(ctx, tx, ottOAuthLogin, &uid, id.Email, data, oauthCodeTTL)
 			return err
 		case err == nil:
 			// A passwordless account whose address the provider verified.
-			if err := insertIdentity(ctx, tx, uid, id); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1`, uid); err != nil {
+				return err
+			}
+			if err := s.insertIdentity(ctx, tx, uid, id); err != nil {
 				return err
 			}
 			if _, err := auditUser(ctx, tx, userPrincipal(uid, ri), uid, "identity.linked", map[string]any{"provider": id.Provider}); err != nil {
@@ -580,7 +644,7 @@ func (s *svc) resolveIdentity(ctx context.Context, id *fedIdentity, redirectTo, 
 				uid, id.Email, name); err != nil {
 				return err
 			}
-			if err := insertIdentity(ctx, tx, uid, id); err != nil {
+			if err := s.insertIdentity(ctx, tx, uid, id); err != nil {
 				return err
 			}
 			newUser = uid
@@ -595,7 +659,11 @@ func (s *svc) resolveIdentity(ctx context.Context, id *fedIdentity, redirectTo, 
 	})
 	if err != nil {
 		s.d.Log.Error("oauth resolve identity", "provider", id.Provider, "err", err)
+		s.dropGrant(ctx, id.Grant)
 		return "", "server_error"
+	}
+	if errCode != "" {
+		s.dropGrant(ctx, id.Grant)
 	}
 	if newUser != uuid.Nil {
 		s.d.Analytics.Capture(newUser.String(), "", "user_signed_up", map[string]any{"method": id.Provider})
@@ -603,18 +671,42 @@ func (s *svc) resolveIdentity(ctx context.Context, id *fedIdentity, redirectTo, 
 	return code, errCode
 }
 
-func insertIdentity(ctx context.Context, tx pgx.Tx, uid uuid.UUID, id *fedIdentity) error {
-	_, err := tx.Exec(ctx, `INSERT INTO identities (id, user_id, provider, issuer, subject, email) VALUES ($1, $2, $3, $4, $5, $6)`,
-		ids.New(), uid, id.Provider, id.Issuer, id.Subject, id.Email)
+func (s *svc) insertIdentity(ctx context.Context, tx pgx.Tx, uid uuid.UUID, id *fedIdentity) error {
+	var sealed []byte
+	clientID := ""
+	if id.Grant != nil {
+		var err error
+		if sealed, err = s.d.Box.Seal([]byte(id.Grant.RefreshToken)); err != nil {
+			return err
+		}
+		clientID = id.Grant.ClientID
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO identities (id, user_id, provider, issuer, subject, email, refresh_token_enc, token_client_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		ids.New(), uid, id.Provider, id.Issuer, id.Subject, id.Email, sealed, clientID)
 	if db.IsUniqueViolation(err, "") {
 		return httpx.Conflict("This sign-in is already linked to another account.")
 	}
 	return err
 }
 
+// keepGrant stores the newest grant of an identity, sealed.
+func (s *svc) keepGrant(ctx context.Context, tx pgx.Tx, identityID uuid.UUID, g *appleGrant) error {
+	if g == nil {
+		return nil
+	}
+	sealed, err := s.d.Box.Seal([]byte(g.RefreshToken))
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `UPDATE identities SET refresh_token_enc = $2, token_client_id = $3 WHERE id = $1`, identityID, sealed, g.ClientID)
+	return err
+}
+
 func (s *svc) registerOAuth(api huma.API, r chi.Router) {
 	r.Get("/v1/auth/oauth/{provider}/start", s.oauthStart)
 	r.Get("/v1/auth/oauth/{provider}/callback", s.oauthCallback)
+	r.Post("/v1/auth/oauth/{provider}/callback", s.oauthFormPost)
 
 	register(s, api, huma.Operation{OperationID: "auth-oauth-exchange", Method: http.MethodPost, Path: "/v1/auth/oauth/exchange",
 		Summary: "Trade an OAuth callback code for a session", Tags: []string{"Auth"}, Security: []map[string][]string{}},
@@ -639,19 +731,7 @@ func (s *svc) registerOAuth(api huma.API, r chi.Router) {
 			if cc := o.Data["cc"]; cc != "" && !pkceMatches(in.Body.CodeVerifier, cc) {
 				return nil, httpx.E(400, "invalid_code", "This sign-in code is invalid or has expired.")
 			}
-			if o.Data["kind"] == "link" {
-				tok, err := createOneTime(ctx, s.d.DB.Pool, ottOAuthLink, o.UserID, o.Email, o.Data, oauthLinkTTL)
-				if err != nil {
-					return nil, httpx.Wrap(err)
-				}
-				return &authOut{CacheControl: "no-store", Body: CoreAuthResult{LinkRequired: true, LinkToken: tok, Email: o.Email,
-					RedirectTo: o.Data["rt"]}}, nil
-			}
-			var totp bool
-			if err := s.d.DB.Pool.QueryRow(ctx, `SELECT totp_enabled FROM users WHERE id = $1`, *o.UserID).Scan(&totp); err != nil {
-				return nil, httpx.Wrap(err)
-			}
-			return s.completeFirstFactor(ctx, *o.UserID, totp, o.Data["method"], o.Data["rt"], false, ri)
+			return s.finishLoginCode(ctx, o, ri)
 		})
 
 	register(s, api, huma.Operation{OperationID: "auth-oauth-link", Method: http.MethodPost, Path: "/v1/auth/oauth/link",
@@ -704,8 +784,9 @@ func (s *svc) registerOAuth(api huma.API, r chi.Router) {
 					return err
 				}
 				data = o.Data
-				id := &fedIdentity{Provider: o.Data["provider"], Issuer: o.Data["issuer"], Subject: o.Data["subject"], Email: o.Email}
-				if err := insertIdentity(ctx, tx, uid, id); err != nil {
+				id := &fedIdentity{Provider: o.Data["provider"], Issuer: o.Data["issuer"], Subject: o.Data["subject"], Email: o.Email,
+					Grant: s.openGrant(o.Data["grant"])}
+				if err := s.insertIdentity(ctx, tx, uid, id); err != nil {
 					return err
 				}
 				if _, err := auditUser(ctx, tx, userPrincipal(uid, ri), uid, "identity.linked", map[string]any{"provider": id.Provider}); err != nil {
@@ -718,4 +799,22 @@ func (s *svc) registerOAuth(api huma.API, r chi.Router) {
 			}
 			return s.completeFirstFactor(ctx, uid, totp, data["method"], data["rt"], false, ri)
 		})
+}
+
+// finishLoginCode answers a spent login code: a link token when the identity waits for the
+// account password, else tokens or the MFA step.
+func (s *svc) finishLoginCode(ctx context.Context, o *oneTime, ri reqInfo) (*authOut, error) {
+	if o.Data["kind"] == "link" {
+		tok, err := createOneTime(ctx, s.d.DB.Pool, ottOAuthLink, o.UserID, o.Email, o.Data, oauthLinkTTL)
+		if err != nil {
+			return nil, httpx.Wrap(err)
+		}
+		return &authOut{CacheControl: "no-store", Body: CoreAuthResult{LinkRequired: true, LinkToken: tok, Email: o.Email,
+			RedirectTo: o.Data["rt"]}}, nil
+	}
+	var totp bool
+	if err := s.d.DB.Pool.QueryRow(ctx, `SELECT totp_enabled FROM users WHERE id = $1`, *o.UserID).Scan(&totp); err != nil {
+		return nil, httpx.Wrap(err)
+	}
+	return s.completeFirstFactor(ctx, *o.UserID, totp, o.Data["method"], o.Data["rt"], false, ri)
 }

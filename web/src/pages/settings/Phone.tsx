@@ -296,7 +296,7 @@ export default function Phone() {
                   type="button"
                   disabled={!admin}
                   onClick={() => setConnecting(p)}
-                  className="rounded-lg border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong hover:bg-hover disabled:cursor-default disabled:opacity-60"
+                  className="rounded-lg border border-line bg-surface p-3 text-start transition-colors hover:border-line-strong hover:bg-hover disabled:cursor-default disabled:opacity-60"
                 >
                   <div className="flex items-center gap-2.5">
                     <AppMark app={p.key} name={p.name} size="sm" />
@@ -325,7 +325,7 @@ function WebhookSteps({ provider, className }: { provider: string; className?: s
     <ol className={className} data-testid="webhook-steps">
       {steps.map((step, i) => (
         <li key={i} className="flex gap-2 py-0.5 text-[12px] leading-[18px] text-fg-2">
-          <span className="mono w-4 shrink-0 text-right text-fg-4">{i + 1}.</span>
+          <span className="mono w-4 shrink-0 text-end text-fg-4">{i + 1}.</span>
           <span>{step}</span>
         </li>
       ))}

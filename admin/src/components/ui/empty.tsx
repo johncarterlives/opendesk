@@ -112,7 +112,7 @@ export function GhostList({ rows = 9, variant = "table", className }: { rows?: n
           <span className={cn("shrink-0 bg-hover", variant === "people" ? "size-6 rounded-sm" : "size-5 rounded-sm")} />
           <span className="h-2 w-24 shrink-0 rounded-sm bg-active" />
           <span className="h-2 rounded-sm bg-hover" style={{ width: `${widths[i % widths.length] * 0.6}%` }} />
-          <span className="ml-auto h-3.5 w-12 shrink-0 rounded-sm bg-hover" />
+          <span className="ms-auto h-3.5 w-12 shrink-0 rounded-sm bg-hover" />
           <span className="h-2 w-8 shrink-0 rounded-sm bg-hover" />
         </div>
       ))}

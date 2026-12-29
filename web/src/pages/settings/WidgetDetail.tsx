@@ -454,7 +454,7 @@ function WidgetEditor({ widget, brand, back }: { widget: Widget; brand: Brand | 
                 <div className="flex flex-wrap items-center gap-2">
                   <Stepper value={s.offset_x} onChange={(offset_x) => set({ offset_x })} min={0} max={200} step={4} suffix="px" aria-label={t("widget.offsetX")} className="w-[124px]" />
                   <span className="text-xs text-fg-3">{t("widget.offsetXShort")}</span>
-                  <Stepper value={s.offset_y} onChange={(offset_y) => set({ offset_y })} min={0} max={200} step={4} suffix="px" aria-label={t("widget.offsetY")} className="ml-2 w-[124px]" />
+                  <Stepper value={s.offset_y} onChange={(offset_y) => set({ offset_y })} min={0} max={200} step={4} suffix="px" aria-label={t("widget.offsetY")} className="ms-2 w-[124px]" />
                   <span className="text-xs text-fg-3">{t("widget.offsetYShort")}</span>
                 </div>
               </Row>
@@ -643,7 +643,7 @@ function WidgetEditor({ widget, brand, back }: { widget: Widget; brand: Brand | 
                         <button
                           type="button"
                           aria-label={t("widget.pickFileTypes")}
-                          className="group inline-flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-line bg-surface px-2.5 text-left text-sm text-fg shadow-[0_1px_1px_rgb(0_0_0/0.02)] outline-none transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus-visible:border-fg-3 focus-visible:shadow-[0_0_0_3px_var(--focus)] [&_svg]:size-3.5"
+                          className="group inline-flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-line bg-surface px-2.5 text-start text-sm text-fg shadow-[0_1px_1px_rgb(0_0_0/0.02)] outline-none transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus-visible:border-fg-3 focus-visible:shadow-[0_0_0_3px_var(--focus)] [&_svg]:size-3.5"
                         >
                           <span className={cn("min-w-0 truncate", s.attachment_types.length === 0 && "text-fg-4")}>
                             {s.attachment_types.length === ALL_FILE_TYPES.length
@@ -782,7 +782,7 @@ function AgentLink({ on }: { on: boolean }) {
           <span className="block text-[12.5px] font-medium text-fg">{on ? t("widget.agentOn") : t("widget.agentOff")}</span>
           <span className="block text-[12px] text-fg-3">{t("widget.agentHint")}</span>
         </span>
-        <ArrowRight className="size-3.5 text-fg-3 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+        <ArrowRight className="size-3.5 text-fg-3 transition-transform duration-150 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 motion-reduce:transition-none" />
       </Link>
     </div>
   );

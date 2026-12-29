@@ -106,6 +106,11 @@ function accountOut(u: User): Account {
 }
 
 let pendingMfa: string | null = null;
+// The demo account's linked sign-ins (Settings > Security).
+let identities = [
+  { id: "id-apple", provider: "apple" as const, email: "k7wq2m9x4d@privaterelay.appleid.com", created_at: "2026-09-02T09:14:00Z" },
+  { id: "id-google", provider: "google" as const, email: "maya@margin.app", created_at: "2026-06-18T16:40:00Z" },
+];
 
 function byEmail(email: string): User | undefined {
   return db.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
@@ -133,6 +138,7 @@ export function registerAuth() {
       { id: "microsoft", name: "Microsoft" },
       { id: "github", name: "GitHub" },
       { id: "oidc", name: "SSO" },
+      { id: "apple", name: "Apple" },
     ],
     password_login: true,
     signup_enabled: true,
@@ -284,6 +290,12 @@ export function registerAuth() {
   post("/v1/me/password", (ctx) => {
     if ((s(ctx, "current_password") ?? "") === "wrong") throw new HttpError(401, "invalid_credentials", "Current password is incorrect");
     checkPassword(s(ctx, "new_password"));
+    return respond(204);
+  });
+  get("/v1/me/identities", () => identities);
+  del("/v1/me/identities/:id", (ctx) => {
+    if (!identities.some((x) => x.id === ctx.params.id)) throw new HttpError(404, "not_found", "Sign-in not found");
+    identities = identities.filter((x) => x.id !== ctx.params.id);
     return respond(204);
   });
   get("/v1/me/sessions", () => ({ data: db.sessions, next_cursor: null }));

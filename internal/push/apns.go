@@ -7,11 +7,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/x509"
-	"encoding/base64"
 	"encoding/json"
-	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
@@ -24,6 +20,8 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+
+	"github.com/useopendesk/opendesk/internal/crypto"
 )
 
 // ErrUnregistered means APNs no longer accepts the device token (app removed, token
@@ -86,33 +84,11 @@ func NewAPNs(key, keyID, teamID, topic string) (*APNs, error) {
 		ProductionURL: hostProduction, SandboxURL: hostSandbox}, nil
 }
 
-// ParseKey reads an Apple .p8 signing key in whichever form it was pasted.
+// ParseKey reads the APNs .p8 signing key in whichever form it was pasted.
 func ParseKey(value string) (*ecdsa.PrivateKey, error) {
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return nil, errors.New("push: APNS_KEY is empty")
-	}
-	var pemBytes []byte
-	if strings.Contains(value, "-----BEGIN") {
-		pemBytes = []byte(strings.ReplaceAll(value, `\n`, "\n"))
-	} else {
-		decoded, err := base64.StdEncoding.DecodeString(strings.Join(strings.Fields(value), ""))
-		if err != nil {
-			return nil, errors.New("push: APNS_KEY is neither PEM nor base64-encoded PEM")
-		}
-		pemBytes = decoded
-	}
-	block, _ := pem.Decode(pemBytes)
-	if block == nil {
-		return nil, errors.New("push: APNS_KEY is not PEM encoded")
-	}
-	parsed, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+	k, err := crypto.ParseP8("APNS_KEY", value)
 	if err != nil {
-		return nil, errors.New("push: APNS_KEY is not a PKCS#8 private key")
-	}
-	k, ok := parsed.(*ecdsa.PrivateKey)
-	if !ok || k.Curve != elliptic.P256() {
-		return nil, errors.New("push: APNS_KEY is not a P-256 key (an Apple .p8 key)")
+		return nil, fmt.Errorf("push: %w", err)
 	}
 	return k, nil
 }

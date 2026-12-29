@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"testing"
@@ -161,5 +162,49 @@ func TestSignInboundMatchesWorker(t *testing.T) {
 	}
 	if inboundSignatureOK(got, "s3cret", "other@in.opendesk.sh", "sender@example.com", []byte("Subject: hi\r\n\r\nhello"), time.Unix(1700000060, 0)) {
 		t.Fatal("signature accepted for another recipient")
+	}
+}
+
+// TestSMTPReceiverRecordsRoute: the built-in receiver records mail from a listed relay
+// as relay and mail from any other address as direct, so the route each copy took stays
+// visible after INBOUND_SMTP_RELAYS trusts a relay.
+func TestSMTPReceiverRecordsRoute(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		relays []netip.Prefix
+		want   string
+	}{
+		{"listed relay", []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8")}, viaRelay},
+		{"unlisted sender", nil, viaDirect},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.d.Cfg.InboundSMTPRelays = c.relays
+			m := w.mailbox(InboundForwarding, OutboundSystem, nil)
+			srv := w.s.newSMTPServer("127.0.0.1:0")
+			l, err := net.Listen("tcp", "127.0.0.1:0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			go func() { _ = srv.Serve(l) }()
+			t.Cleanup(func() { _ = srv.Close() })
+			raw := strings.ReplaceAll(rawMail(customer(), m.Email, "Route", ""), "\r\n", "\n")
+			sc, err := smtp.Dial(l.Addr().String())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer sc.Close()
+			if err := sc.SendMail("sender@customer.test", []string{w.forwardAddr(m, "")}, strings.NewReader(strings.ReplaceAll(raw, "\n", "\r\n"))); err != nil {
+				t.Fatal(err)
+			}
+			_ = sc.Quit()
+			var via string
+			if err := w.d.DB.Pool.QueryRow(w.ctx, `SELECT via FROM inbound_emails WHERE mailbox_id = $1`, m.ID).Scan(&via); err != nil {
+				t.Fatal(err)
+			}
+			if via != c.want {
+				t.Fatalf("via %q, want %q", via, c.want)
+			}
+		})
 	}
 }

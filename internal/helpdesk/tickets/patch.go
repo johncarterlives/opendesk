@@ -590,9 +590,11 @@ func applyPatch(ctx context.Context, tx pgx.Tx, d *deps.Deps, wid, tid uuid.UUID
 		return nil, err
 	}
 	if slices.Contains(changes, "assignee_id") && next.Assignee != nil && !sameID(actor.UserID, next.Assignee) {
-		data := map[string]any{"by": idOrNil(actor.UserID), "actor_type": actor.Type}
-		// The channel, so the app pops a chat up.
-		data["channel"] = next.Channel
+		data := map[string]any{"by": idOrNil(actor.UserID), "actor_type": actor.Type, "channel": next.Channel}
+		// The app decides whether to sound the chat alarm before it loads the ticket.
+		if next.Channel == domain.ChannelChat && next.Custom["ai_handoff"] == true {
+			data["ai_handoff"] = true
+		}
 		if err := hd.Notify(ctx, tx, wid, *next.Assignee, hd.NotifyAssigned, &tid, data); err != nil {
 			return nil, err
 		}

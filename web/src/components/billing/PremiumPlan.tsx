@@ -137,7 +137,7 @@ export function PremiumPlan({ b }: { b: Billing }) {
           )}
           {!canManage && !onPremium && <p className="mt-3 text-[12.5px] text-fg-3">{t("plan.readOnly")}</p>}
         </div>
-        <ul className="flex flex-col justify-center gap-2.5 border-t border-line-soft bg-sunken/50 px-5 py-4 sm:border-l sm:border-t-0 sm:pr-8">
+        <ul className="flex flex-col justify-center gap-2.5 border-t border-line-soft bg-sunken/50 px-5 py-4 sm:border-s sm:border-t-0 sm:pe-8">
           {BENEFITS.map((k) => (
             <li key={k} className="flex items-center gap-2.5 text-[12.5px] text-fg-2">
               <span className={cn("flex size-4 shrink-0 items-center justify-center rounded-xs", tone.green.chip)} aria-hidden>

@@ -194,7 +194,7 @@ function RenameRowDialog({ row }: { row: RenamingRow }) {
       footer={
         <>
           {prefs.names[row.key] && (
-            <Button variant="ghost" className="mr-auto" onClick={() => (change(setName(prefs, row.key, "")), ownSectionsUi.close())}>
+            <Button variant="ghost" className="me-auto" onClick={() => (change(setName(prefs, row.key, "")), ownSectionsUi.close())}>
               {t("edit.resetName")}
             </Button>
           )}

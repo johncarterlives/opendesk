@@ -15,6 +15,7 @@ export function OtpInput({ value, onChange, onComplete, disabled, invalid }: { v
   const { t: a } = useTranslation("auth");
   return (
     <OTPInput
+      dir="ltr"
       autoFocus
       maxLength={6}
       value={value}
@@ -28,7 +29,7 @@ export function OtpInput({ value, onChange, onComplete, disabled, invalid }: { v
       aria-invalid={invalid || undefined}
       containerClassName={cn("flex items-center", invalid && "animate-[shake_260ms_ease-in-out] motion-reduce:animate-none")}
       render={({ slots }) => (
-        <div className="flex w-full items-center gap-2">
+        <div dir="ltr" className="flex w-full items-center gap-2">
           {slots.map((s, i) => (
             <div
               key={i}
@@ -100,6 +101,7 @@ export function MfaStep({ mfaToken, onDone, onBack }: { mfaToken: string; onDone
             className="mono tracking-[0.04em]"
             value={code}
             onChange={(e) => setCode(e.target.value)}
+            dir="ltr"
             placeholder="xxxx-xxxx-xxxx-xxxx"
             aria-label={a("recoveryCode")}
             autoComplete="off"

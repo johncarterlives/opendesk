@@ -37,7 +37,7 @@ export function SearchCoverage({ accounts }: { accounts: MailAccount[] }) {
     <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line-soft px-4 text-[11.5px] text-fg-3">
       <span className="min-w-0 truncate">{t("list.searchCoverage", { date: longDate(from) })}</span>
       {only?.can_manage && hasMoreAtProvider(only) && (
-        <Link to="/settings/mail-accounts/$accountId" params={{ accountId: only.id }} className={cn(linkCls, "ml-auto shrink-0")}>
+        <Link to="/settings/mail-accounts/$accountId" params={{ accountId: only.id }} className={cn(linkCls, "ms-auto shrink-0")}>
           <History />
           {t("list.searchImport")}
         </Link>

@@ -40,21 +40,21 @@ export default function WikiHome() {
   };
 
   const header = (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
+    <header className="@container flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-line px-3 py-2 sm:px-4">
       <PagesButton />
       <h1 className="text-[13.5px] font-semibold tracking-[-0.01em] text-fg">{t("title")}</h1>
       {!!data?.length && (
-        <div className="ml-auto flex items-center gap-0.5">
+        <div className="ms-auto flex flex-wrap items-center justify-end gap-0.5">
           <Button variant="ghost" size="sm" asChild>
-            <Link to="/wiki/graph">
+            <Link to="/wiki/graph" title={t("graph.title")}>
               <Network className="size-3.5" />
-              {t("graph.title")}
+              <span className="@max-md:sr-only">{t("graph.title")}</span>
             </Link>
           </Button>
           <Button variant="ghost" size="sm" asChild>
-            <Link to="/wiki/tags">
+            <Link to="/wiki/tags" title={t("tags.title")}>
               <Hash className="size-3.5" />
-              {t("tags.title")}
+              <span className="@max-md:sr-only">{t("tags.title")}</span>
             </Link>
           </Button>
           <Tooltip content={t("home.random")}>
@@ -80,7 +80,7 @@ export default function WikiHome() {
             </MenuContent>
           </Menu>
           {canEdit && (
-            <Button variant="primary" size="sm" className="ml-1.5" icon={<Plus />} loading={create.isPending} onClick={() => create.mutate({})}>
+            <Button variant="primary" size="sm" className="ms-1.5" icon={<Plus />} loading={create.isPending} onClick={() => create.mutate({})}>
               {t("tree.newPage")}
             </Button>
           )}
@@ -152,7 +152,7 @@ export default function WikiHome() {
                     <PageIcon icon={n.icon} />
                     <span className={cn("min-w-0 truncate text-[13px] font-medium text-fg", !n.title.trim() && "text-fg-3")}>{title(n.title)}</span>
                     {path.length > 0 && <span className="hidden min-w-0 truncate text-xs text-fg-4 sm:inline">{path.map((p) => title(p.title)).join(" / ")}</span>}
-                    <span className="ml-auto shrink-0 text-xs text-fg-4" title={fullDate(n.updated_at)}>
+                    <span className="ms-auto shrink-0 text-xs text-fg-4" title={fullDate(n.updated_at)}>
                       {relLong(n.updated_at)}
                     </span>
                   </Link>
@@ -179,7 +179,7 @@ export default function WikiHome() {
                     <span className={cn("block truncate text-[13px] font-medium text-fg", !n.title.trim() && "text-fg-3")}>{title(n.title)}</span>
                     <span className="block text-xs text-fg-3">{count ? t("home.subpages", { count }) : t("home.noSubpages")}</span>
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-fg-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                  <ChevronRight className="size-4 shrink-0 text-fg-4 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 motion-reduce:transition-none rtl:-scale-x-100" />
                 </Link>
               );
             })}

@@ -116,7 +116,7 @@ func (s *service) registerFolderRoutes(api huma.API) {
 			}
 			var account *accountRow
 			if key {
-				account, err = organizedAccount(ctx, s.d.DB.Pool, p, grants, id)
+				account, err = grantedAccount(ctx, s.d.DB.Pool, p, grants, id)
 			} else {
 				account, err = visibleAccount(ctx, s.d.DB.Pool, p, id)
 			}

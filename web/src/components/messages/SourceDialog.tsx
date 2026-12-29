@@ -86,9 +86,9 @@ export function SourceDialog({
         </p>
       ) : (
         <div className="relative">
-          <CopyButton value={data.source} label={t("source.copy")} className="absolute right-1.5 top-1.5 bg-surface" />
+          <CopyButton value={data.source} label={t("source.copy")} className="absolute end-1.5 top-1.5 bg-surface" />
           <pre
-            className="ph-no-capture max-h-[60vh] overflow-auto whitespace-pre-wrap break-all rounded-md border border-line bg-sunken p-3 pr-10 font-mono text-[11.5px] leading-[18px] text-fg-2"
+            className="ph-no-capture max-h-[60vh] overflow-auto whitespace-pre-wrap break-all rounded-md border border-line bg-sunken p-3 pe-10 font-mono text-[11.5px] leading-[18px] text-fg-2"
             data-ph-mask
             data-testid="message-source"
           >

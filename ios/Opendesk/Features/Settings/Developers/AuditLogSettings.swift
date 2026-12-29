@@ -358,6 +358,7 @@ enum AuditText {
         "member.left": "left the workspace",
         "member.account_deleted": "deleted their account",
         "identity.linked": "linked a sign-in provider",
+        "identity.unlinked": "unlinked a sign-in provider",
         "session.refresh_reused": "had a reused session token refused",
         "api_key.updated": "renamed an API key",
         "mailbox.updated": "updated a mailbox",

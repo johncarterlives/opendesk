@@ -35,7 +35,7 @@ struct InboxRootView: View {
             }
         }
         .motion(Motion.smooth, value: alerts.banner?.id)
-        .task(id: env.session.workspace?.id) { alerts.start(env: env) }
+        .task(id: env.session.workspace?.workspace) { alerts.start(env: env) }
         .onChange(of: scenePhase, initial: true) { _, phase in alerts.active = phase == .active }
         #if DEBUG
         .onChange(of: env.router.demoAction, initial: true) { _, action in
@@ -115,7 +115,7 @@ struct InboxListView: View {
     }
 
     private var waitingChats: [Ticket] {
-        inbox.tickets.filter { ChatWait.of($0, agentOn: directory.ai.widgetAgentOn)?.state == .urgent && $0.assignee == nil }
+        inbox.tickets.filter { env.isWaitingChat($0) }
     }
 
     /// The rows in order: in Unassigned's default order, chats waiting for a person come first.

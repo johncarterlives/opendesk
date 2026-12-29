@@ -75,11 +75,13 @@ struct ChangelogRow: View {
                         .font(ODFont.sans(15, weight: .semibold))
                         .foregroundStyle(entry.title.isEmpty ? Theme.fg3 : Theme.fg)
                         .lineLimit(2)
+                        .alignsByWritingDirection()
                     if !entry.excerpt.isEmpty {
                         Text(entry.excerpt)
                             .font(ODFont.sans(13.5))
                             .foregroundStyle(Theme.fg2)
                             .lineLimit(2)
+                            .alignsByWritingDirection()
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     HStack(spacing: 6) {

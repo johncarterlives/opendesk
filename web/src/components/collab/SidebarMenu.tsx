@@ -73,7 +73,7 @@ export function EditHint() {
       <div className="flex items-start gap-2">
         <p className="min-w-0 flex-1 text-[12.5px] font-medium text-fg">{t("edit.hintTitle")}</p>
         <Tooltip content={t("edit.hintDismiss")}>
-          <button type="button" aria-label={t("edit.hintDismiss")} onClick={close} className="-mr-1 -mt-0.5 flex size-5 shrink-0 items-center justify-center rounded text-fg-4 outline-none hover:bg-hover hover:text-fg-2 focus-visible:shadow-[0_0_0_2px_var(--focus)]">
+          <button type="button" aria-label={t("edit.hintDismiss")} onClick={close} className="-me-1 -mt-0.5 flex size-5 shrink-0 items-center justify-center rounded text-fg-4 outline-none hover:bg-hover hover:text-fg-2 focus-visible:shadow-[0_0_0_2px_var(--focus)]">
             <X className="size-3.5" />
           </button>
         </Tooltip>

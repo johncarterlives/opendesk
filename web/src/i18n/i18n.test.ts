@@ -50,8 +50,9 @@ describe("pickLocale", () => {
     expect(pickLocale({ browser: ["sv"], workspaceDefault: null })).toBe("en");
     expect(pickLocale({ browser: [] })).toBe("en");
   });
-  it("marks Arabic as right to left", () => {
+  it("marks Arabic and Hebrew as right to left", () => {
     expect(RTL.has(pickLocale({ browser: ["ar-EG"] }))).toBe(true);
+    expect(RTL.has(pickLocale({ browser: ["he-IL"] }))).toBe(true);
     expect(RTL.has("en")).toBe(false);
   });
 });
@@ -133,7 +134,7 @@ describe("agent language", () => {
     resetLocale();
   });
 
-  it("selects Spanish, French, German, Czech and Chinese variants and falls back to English for other languages", () => {
+  it("selects Spanish, French, German, Czech, Chinese and Hebrew variants and falls back to English for other languages", () => {
     expect(pickAgentLocale(["es-MX", "en-US"])).toBe("es");
     expect(pickAgentLocale(["es-419"])).toBe("es");
     expect(pickAgentLocale(["es"])).toBe("es");
@@ -148,6 +149,8 @@ describe("agent language", () => {
     expect(pickAgentLocale(["zh-Hans-CN"])).toBe("zh-CN");
     expect(pickAgentLocale(["zh-TW"])).toBe("en");
     expect(pickAgentLocale(["it-IT"])).toBe("en");
+    expect(pickAgentLocale(["he-IL", "en-US"])).toBe("he");
+    expect(pickAgentLocale(["he"])).toBe("he");
     expect(pickAgentLocale(["ar-EG"])).toBe("en");
     expect(pickAgentLocale([])).toBe("en");
   });
@@ -164,6 +167,22 @@ describe("agent language", () => {
     expect(document.documentElement.lang).toBe("fr");
     expect(document.documentElement.dir).toBe("ltr");
     expect(i18n.t("nav.inbox", { ns: "shell" })).toBe("Boîte de réception");
+  });
+
+  it("restores the Hebrew agent app after a left-to-right public page", async () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["he-IL", "en-US"]);
+    await loadAgentCatalogs();
+    await setLocale("en", ["public", "common"]);
+    expect(document.documentElement.dir).toBe("ltr");
+    resetLocale();
+    expect(i18n.language).toBe("he");
+    expect(document.documentElement.lang).toBe("he");
+    expect(document.documentElement.dir).toBe("rtl");
+    expect(intlLocale()).toBe("he-IL");
+    expect(i18n.t("nav.tickets", { ns: "shell" })).toBe("פניות");
+    expect(inSentence("SLA לצוות")).toBe("SLA לצוות");
+    expect(i18n.t("peer.answered", { ns: "assistant", count: 0 })).toBe("השיב");
+    expect(i18n.t("peer.answered", { ns: "assistant", count: 2 })).toBe("השיב על סמך 2 שיחות");
   });
 
   it("does not apply a public language that finishes loading after leaving the page", async () => {
@@ -184,7 +203,7 @@ describe("agent language", () => {
 describe("inSentence", () => {
   afterEach(() => resetLocale());
 
-  it("lowercases a label inside a sentence, except in German, whose nouns keep their capital, and Chinese, which has no case", async () => {
+  it("lowercases a label inside a sentence, except in German, whose nouns keep their capital, and languages without letter case", async () => {
     await i18n.changeLanguage("es");
     expect(inSentence("Tickets")).toBe("tickets");
     await i18n.changeLanguage("fr");
@@ -249,7 +268,8 @@ describe("catalogs", () => {
           const base = k.replace(PLURAL, "");
           const plural = PLURAL.test(k) && enPlurals.has(base);
           if (plural) {
-            expect(cats, `${ns}.${k} is not a ${lng} plural form`).toContain(k.match(PLURAL)![1]);
+            // i18next also accepts an explicit zero message, even in languages without a CLDR zero category.
+            if (!k.endsWith("_zero") || !enKeys.has(k)) expect(cats, `${ns}.${k} is not a ${lng} plural form`).toContain(k.match(PLURAL)![1]);
             for (const c of cats) expect(catKeys, `${ns}.${k} lacks its ${c} form`).toContain(`${base}_${c}`);
           } else {
             expect(enKeys.has(k), `${ns}.${k} is not an English key`).toBe(true);

@@ -345,12 +345,10 @@ struct DirectoryNotes: View {
             }
         } else {
             Button(action: onEdit) {
-                Text(notes)
+                DirectionalText(notes, lineSpacing: 3)
                     .font(ODFont.sans(14.5))
                     .foregroundStyle(Theme.fg2)
-                    .lineSpacing(3)
                     .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
                     .background(Theme.note, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))

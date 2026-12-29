@@ -9,6 +9,7 @@ import { api } from "@/lib/api/endpoints";
 import { qk } from "@/lib/queries";
 import { useSession } from "@/lib/session";
 import { TicketProperties, TicketPropertiesBar, type PropPicker } from "./TicketProperties";
+import { applyPatch } from "../useTicketActions";
 import { HeaderPills } from "./TicketDetail";
 
 beforeAll(() => loadAgentCatalogs("fr"));
@@ -155,6 +156,22 @@ describe("ticket properties in a bar above the conversation", () => {
 });
 
 describe("the details column", () => {
+  it("stops an unanswered clock on solve and waits for the resumed deadline on reopen", async () => {
+    const qc = new QueryClient();
+    const solved = ticket({
+      status: "solved",
+      solved_at: "2026-03-02T10:15:00Z",
+      sla: { policy_id: "p", first_response_due_at: "2026-03-02T11:00:00Z", resolution_due_at: "2026-03-03T10:00:00Z", breached: false },
+    });
+    await render(<TicketProperties t={solved} picker={null} onPicker={() => {}} />);
+    const section = host.querySelector('[aria-label="SLA"]')!;
+    expect(section.textContent).toContain("First responsePaused");
+    expect(section.textContent).toContain("ResolutionMet");
+    const closed = applyPatch(qc, solved, { status: "closed" });
+    expect(closed.solved_at).toBe(solved.solved_at);
+    expect(applyPatch(qc, closed, { status: "open" })).toMatchObject({ solved_at: null, sla: null });
+  });
+
   it("keeps required skill labels in the details column when the bar is on", async () => {
     await render(<TicketProperties t={ticket({ required_skills: [{ id: "skill-billing", name: "Billing" }] })} picker={null} onPicker={() => {}} bar />);
     expect(host.textContent).toContain("Required skills");

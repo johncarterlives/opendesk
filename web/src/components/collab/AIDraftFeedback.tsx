@@ -156,7 +156,7 @@ export function AIDraftFeedbackDialog({
           {/* The limit is visible before saving: a pasted note past it is cut off, not refused. */}
           <span id={noteCountId} className="flex justify-end gap-2 text-[11.5px] font-normal">
             {full && (
-              <span role="status" className="mr-auto text-danger-fg">
+              <span role="status" className="me-auto text-danger-fg">
                 {t("aiFeedback.noteFull")}
               </span>
             )}

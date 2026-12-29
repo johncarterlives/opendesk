@@ -125,6 +125,7 @@ const verbs: Record<string, string> = {
   "member.left": "left the workspace",
   "member.account_deleted": "deleted their account",
   "identity.linked": "linked a sign-in provider",
+  "identity.unlinked": "unlinked a sign-in provider",
   "session.refresh_reused": "had a reused session token refused",
   "api_key.updated": "renamed an API key",
   "mailbox.updated": "updated a mailbox",
@@ -236,7 +237,7 @@ function Row({ e }: { e: Entry }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={cn("group flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left text-[12.5px] text-fg-2 outline-none transition-colors hover:bg-sunken focus-visible:bg-sunken", open && "bg-sunken")}
+        className={cn("group flex min-h-11 w-full items-center gap-3 px-4 py-2 text-start text-[12.5px] text-fg-2 outline-none transition-colors hover:bg-sunken focus-visible:bg-sunken", open && "bg-sunken")}
       >
         <IconTile size="sm" tone={g.tone}>
           {g.icon}
@@ -244,16 +245,16 @@ function Row({ e }: { e: Entry }) {
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5">
           <Actor e={e} />
           <span className="min-w-0">{describe(e)}</span>
-          {failed && <span className="ml-1 inline-flex h-[18px] items-center rounded-sm bg-tone-red-soft px-1.5 text-[10.5px] font-medium text-tone-red">{t("audit.failed")}</span>}
+          {failed && <span className="ms-1 inline-flex h-[18px] items-center rounded-sm bg-tone-red-soft px-1.5 text-[10.5px] font-medium text-tone-red">{t("audit.failed")}</span>}
         </span>
-        <span className="mono hidden w-32 shrink-0 truncate text-right text-[11px] text-fg-4 md:block">{e.ip}</span>
+        <span className="mono hidden w-32 shrink-0 truncate text-end text-[11px] text-fg-4 md:block">{e.ip}</span>
         <Tooltip content={fullDate(e.created_at)}>
-          <span className="mono w-[68px] shrink-0 whitespace-nowrap text-right text-[11.5px] tabular-nums text-fg-3">{clock(e.created_at)}</span>
+          <span className="mono w-[68px] shrink-0 whitespace-nowrap text-end text-[11.5px] tabular-nums text-fg-3">{clock(e.created_at)}</span>
         </Tooltip>
-        <ChevronRight className={cn("size-3.5 shrink-0 text-fg-4 opacity-0 transition-[transform,opacity] duration-150 group-hover:opacity-100 motion-reduce:transition-none", open && "rotate-90 opacity-100")} />
+        <ChevronRight className={cn("size-3.5 shrink-0 text-fg-4 opacity-0 transition-[transform,opacity] duration-150 group-hover:opacity-100 motion-reduce:transition-none", open ? "rotate-90 opacity-100" : "rtl:rotate-180")} />
       </button>
       {open && (
-        <div className="mx-4 mb-3 ml-[52px] grid animate-fade-in grid-cols-[140px_1fr] gap-x-4 gap-y-1.5 rounded-md border border-line-soft bg-sunken px-3 py-2.5 text-[11.5px] motion-reduce:animate-none">
+        <div className="mx-4 mb-3 ms-[52px] grid animate-fade-in grid-cols-[140px_1fr] gap-x-4 gap-y-1.5 rounded-md border border-line-soft bg-sunken px-3 py-2.5 text-[11.5px] motion-reduce:animate-none">
           <span className="text-fg-3">{t("audit.detail.action")}</span>
           <span className="mono text-fg">{e.action}</span>
           <span className="text-fg-3">{t("audit.detail.entity")}</span>
@@ -345,7 +346,7 @@ export default function AuditLog() {
             ]}
           />
         </div>
-        <SearchInput value={term} onChange={setTerm} placeholder={t("audit.search")} className="ml-auto w-full sm:w-[240px]" />
+        <SearchInput value={term} onChange={setTerm} placeholder={t("audit.search")} className="ms-auto w-full sm:w-[240px]" />
       </div>
       {list.isLoading ? (
         <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-xs">
@@ -353,7 +354,7 @@ export default function AuditLog() {
             <div key={i} className="flex h-11 items-center gap-3 border-b border-line-soft px-4 last:border-0">
               <div className="skeleton size-6 rounded-md" />
               <div className="skeleton h-2.5" style={{ width: `${30 + ((i * 17) % 35)}%` }} />
-              <div className="skeleton ml-auto h-2.5 w-12" />
+              <div className="skeleton ms-auto h-2.5 w-12" />
             </div>
           ))}
         </div>

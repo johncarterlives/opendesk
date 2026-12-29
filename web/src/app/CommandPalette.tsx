@@ -328,7 +328,7 @@ export function CommandPalette() {
                       key={t.id}
                       value={`ticket ${t.number} ${t.subject} ${t.contact?.name ?? ""} ${t.id}`}
                       icon={<StatusIcon status={t.status} />}
-                      hint={<span className="mono inline-block text-right sm:min-w-[12ch]">{relShort(t.last_message_at)}</span>}
+                      hint={<span className="mono inline-block text-end sm:min-w-[12ch]">{relShort(t.last_message_at)}</span>}
                       {...link({ to: "/inbox/$folder/{-$ticketId}", params: { folder: "open", ticketId: t.id } })}
                     >
                       <span className="mono shrink-0 text-xs text-fg-3">#{t.number}</span>
@@ -336,7 +336,7 @@ export function CommandPalette() {
                         {t.subject}
                       </span>
                       <FollowUpHint ticket={t} />
-                      <Requester contact={t.contact} className="ml-auto" />
+                      <Requester contact={t.contact} className="ms-auto" />
                     </Item>
                   ))}
                   {/* Every ticket the search finds, whatever its status, in a list that pages. */}
@@ -587,7 +587,7 @@ export function CommandPalette() {
                       <Item
                         key={`${account.user.id}:${m.workspace.id}`}
                         value={`switch workspace ${m.workspace.name}${other ? ` account ${account.user.email}` : ""}`}
-                        icon={other ? <ArrowRight /> : <WorkspaceBadge name={m.workspace.name} logo={m.workspace.avatar_url} size="sm" decorative />}
+                        icon={other ? <ArrowRight className="rtl:-scale-x-100" /> : <WorkspaceBadge name={m.workspace.name} logo={m.workspace.avatar_url} size="sm" decorative />}
                         onSelect={() => go(() => void switchTo(account.user.id, m.workspace.id))}
                       >
                         {other ? tShell("accounts.paletteSwitch", { workspace: m.workspace.name, email: account.user.email }) : tNav("command.switchWorkspace", { workspace: m.workspace.name })}
@@ -634,7 +634,7 @@ export function CommandPalette() {
                 <Kbd>mod enter</Kbd> {tNav("command.newTab")}
               </span>
               {ai.enabled && (
-                <span className="ml-auto flex items-center gap-1.5">
+                <span className="ms-auto flex items-center gap-1.5">
                   <Kbd>tab</Kbd> {aiMode ? t("palette.exit") : t("palette.ask")}
                 </span>
               )}

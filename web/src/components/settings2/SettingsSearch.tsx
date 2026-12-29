@@ -31,7 +31,7 @@ export function SettingsSearch({ children, collapse, className }: { children?: R
     <>
       <Command shouldFilter={false} loop label={t("command.searchSettings")} className={className}>
         <div className="relative">
-          <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-fg-4" />
+          <Search aria-hidden className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-fg-4" />
           <Command.Input
             value={query}
             onValueChange={setQuery}
@@ -45,7 +45,7 @@ export function SettingsSearch({ children, collapse, className }: { children?: R
               }
             }}
             placeholder={t("command.searchSettings")}
-            className="h-8 w-full rounded-md border border-line bg-surface pl-8 pr-2 text-[12.5px] text-fg outline-none placeholder:text-fg-4 focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+            className="h-8 w-full rounded-md border border-line bg-surface ps-8 pe-2 text-[12.5px] text-fg outline-none placeholder:text-fg-4 focus-visible:shadow-[0_0_0_2px_var(--focus)]"
           />
         </div>
         {words && (

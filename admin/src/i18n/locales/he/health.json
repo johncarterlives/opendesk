@@ -1,0 +1,121 @@
+{
+  "title": "תקינות המערכת",
+  "updated": "עודכן",
+  "stale": "הרענון האחרון נכשל. ייתכן שהנתונים אינם עדכניים.",
+  "down": "לא זמין",
+  "on": "פעיל",
+  "off": "כבוי",
+  "checks": {
+    "names": {
+      "Database": "מסד נתונים",
+      "Event relay": "העברת אירועים",
+      "Background jobs": "משימות רקע",
+      "Platform mail": "דואר המערכת",
+      "Mailboxes": "תיבות דואר",
+      "Webhooks": "Webhooks",
+      "Updates": "עדכונים"
+    },
+    "title": "בדיקות",
+    "failing_one": "בדיקה אחת נכשלה",
+    "failing_two": "שתי בדיקות נכשלו",
+    "failing_other": "{{count}} נכשלו",
+    "warning_one": "אזהרה אחת",
+    "warning_two": "שתי אזהרות",
+    "warning_other": "{{count}} אזהרות",
+    "allPassing": "כל הבדיקות עברו"
+  },
+  "instance": {
+    "title": "התקנה",
+    "version": "גרסה",
+    "commit": "קומיט",
+    "role": "תפקיד",
+    "started": "התחלה"
+  },
+  "database": {
+    "title": "מסד נתונים",
+    "status": "סטטוס",
+    "latency": "זמן תגובה",
+    "schema": "סכמה",
+    "dirty": "שינוי שלא הושלם",
+    "pool": "מאגר חיבורים",
+    "poolLine": "{{inUse}} בשימוש, {{idle}} פנויים, {{total}} מתוך {{max}}"
+  },
+  "events": {
+    "title": "אירועים",
+    "embedded": "מובנה",
+    "cluster": "אשכול",
+    "unpublished": "טרם פורסמו",
+    "oldestUnpublished": "האירוע הישן ביותר שטרם פורסם"
+  },
+  "mail": {
+    "title": "דואר ו־webhooks",
+    "driver": "שירות הדואר של המערכת",
+    "inboundFailed": "כשלים בקבלת דואר ב־24 שעות",
+    "inboundPending": "דואר נכנס בהמתנה",
+    "mailboxesInError": "תיבות דואר עם שגיאה",
+    "webhooksFailing": "כשלים ב־webhooks ב־24 שעות"
+  },
+  "jobs": {
+    "title": "משימות",
+    "available": "זמין",
+    "running": "בביצוע",
+    "retrying": "בניסיון חוזר",
+    "scheduled": "מתוזמן",
+    "discarded": "משימות שנזנחו ב־24 שעות",
+    "oldestWaiting": "ההמתנה הארוכה ביותר"
+  },
+  "config": {
+    "title": "תצורה",
+    "billing": "חיוב",
+    "signup": "הרשמה",
+    "aiProvider": "ספק AI",
+    "decisions": "החלטות",
+    "embeddings": "ייצוגים וקטוריים",
+    "storage": "אחסון",
+    "imap": "חיבור IMAP לתיבות דואר",
+    "systemSend": "שליחה דרך המערכת",
+    "push": "התראות דחיפה",
+    "helpDomain": "דומיין מרכז העזרה"
+  },
+  "update": {
+    "available": "גרסה {{version}} של opendesk זמינה",
+    "releaseNotes": "הערות גרסה",
+    "auto": "בהתקנה הזו פועלת גרסה {{current}}. הגרסה החדשה תותקן בעדכון האוטומטי הבא, אחרי גיבוי.",
+    "major": "זו גרסה ראשית חדשה ולכן יש לעדכן ידנית. מומלץ לקרוא קודם את הערות הגרסה.",
+    "runs": "בהתקנה הזו פועלת גרסה {{current}}.",
+    "both": "הגרסאות {{inMajor}} ו־{{latest}} של opendesk זמינות",
+    "inMajorAuto": "בהתקנה הזו פועלת גרסה {{current}}. גרסה {{version}}, העדכנית ביותר בסדרה {{series}}, תותקן בעדכון האוטומטי הבא אחרי גיבוי.",
+    "inMajorRuns": "בהתקנה הזו פועלת גרסה {{current}}. גרסה {{version}} היא העדכנית ביותר בסדרה {{series}}. לשדרוג בשרת, כולל גיבוי לפני השדרוג:",
+    "majorLater": "גרסה {{version}} היא גרסה ראשית חדשה ולכן יש לעדכן ידנית. יש לקרוא את הערות הגרסה ולהריץ:",
+    "how": "לשדרוג בשרת, כולל גיבוי לפני השדרוג:",
+    "copyCommand": "העתקת הפקודה"
+  },
+  "updates": {
+    "title": "עדכונים",
+    "checkNow": "בדיקה עכשיו",
+    "versionAvailable": "גרסה {{version}} זמינה",
+    "unreachable": "לא ניתן להתחבר ל־GitHub",
+    "newest": "זו הגרסה העדכנית ביותר",
+    "running": "בביצוע",
+    "from": "מגרסה {{version}},",
+    "newestRelease": "הגרסה העדכנית ביותר",
+    "newestIn": "הגרסה העדכנית ביותר בסדרה {{series}}",
+    "notChecked": "לא נבדק",
+    "newMajor": "גרסה ראשית חדשה",
+    "availableBadge": "זמינה",
+    "current": "גרסה נוכחית",
+    "noneFound": "עדיין לא נמצאו גרסאות",
+    "lastChecked": "בדיקה אחרונה",
+    "checkOff": "כבוי (UPDATE_CHECK=false)",
+    "notRelease": "גרסת פיתוח",
+    "automatic": "אוטומטי",
+    "notSetUp": "לא הוגדר בשרת הזה",
+    "result": {
+      "none": "עדיין לא בוצעה הפעלה",
+      "current": "הגרסה העדכנית ביותר כבר מותקנת",
+      "updated": "עודכן",
+      "skipped": "דילוג",
+      "failed": "העדכון נכשל והגרסה הקודמת שוחזרה"
+    }
+  }
+}

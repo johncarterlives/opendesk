@@ -397,6 +397,47 @@ func TestAPISidebarWithoutCollab(t *testing.T) {
 	}
 }
 
+func TestTeamMailInbox(t *testing.T) {
+	w := newWorld(t)
+	admin := w.team("Admin", w.agent)
+	sales := w.team("Sales", w.agent)
+	other := w.team("Other", w.agent2)
+	seed := func(subject, visibility string, audience Audience) uuid.UUID {
+		a := w.account(w.agent2, ProviderGoogle, visibility, audience)
+		id, _ := w.seedThread(a, subject, w.folder(a, RoleInbox))
+		return id
+	}
+	both := seed("Shared with both", VisibilityShared, Audience{TeamIDs: []uuid.UUID{admin, sales}})
+	one := seed("Admin only", VisibilityShared, Audience{TeamIDs: []uuid.UUID{admin}})
+	seed("Everybody", VisibilityShared, Audience{Everyone: true})
+	seed("Other team", VisibilityShared, Audience{TeamIDs: []uuid.UUID{other}})
+	personal := w.account(w.agent, ProviderGoogle, VisibilityPrivate, Audience{})
+	w.seedThread(personal, "Personal mail", w.folder(personal, RoleInbox))
+
+	base := w.api(w.agent).URL + "/v1/collab/threads?team_id="
+	for _, tc := range []struct {
+		query string
+		want  []uuid.UUID
+	}{
+		{admin.String(), []uuid.UUID{both, one}},
+		{sales.String(), []uuid.UUID{both}},
+		{"mine", []uuid.UUID{both, one}},
+		{"mine&q=Admin", []uuid.UUID{one}},
+		{other.String(), nil},
+		{admin.String() + "&account_id=" + personal.ID.String(), nil},
+	} {
+		var page httpx.Page[MailThread]
+		if st := doJSON(t, "GET", base+tc.query, nil, &page); st != 200 || len(page.Data) != len(tc.want) {
+			t.Fatalf("team inbox %s: %d, got %d threads, want %d", tc.query, st, len(page.Data), len(tc.want))
+		}
+		for _, thread := range page.Data {
+			if !slices.Contains(tc.want, thread.ID) {
+				t.Fatalf("team inbox %s: unexpected conversation %q", tc.query, thread.Subject)
+			}
+		}
+	}
+}
+
 func TestAPIThreadListBoxesAndPages(t *testing.T) {
 	w := newWorld(t)
 	a := w.account(w.agent, ProviderGoogle, VisibilityPrivate, Audience{})

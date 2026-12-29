@@ -57,7 +57,7 @@ export function HistoryDrawer({ page, open, onOpenChange, canRestore, onRestored
         <EmptyState compact art="wiki" title={t("history.empty")} description={t("history.emptyHint")} />
       ) : (
         <div className="flex h-full min-h-0 flex-col md:flex-row">
-          <ol className="max-h-[38vh] shrink-0 overflow-y-auto border-b border-line p-2 md:max-h-none md:w-[260px] md:border-b-0 md:border-r" aria-label={t("history.list")}>
+          <ol className="max-h-[38vh] shrink-0 overflow-y-auto border-b border-line p-2 md:max-h-none md:w-[260px] md:border-b-0 md:border-e" aria-label={t("history.list")}>
             {revs.map((r, i) => (
               <li key={r.id}>
                 <button
@@ -65,7 +65,7 @@ export function HistoryDrawer({ page, open, onOpenChange, canRestore, onRestored
                   onClick={() => setPicked(r.id)}
                   aria-current={sel?.id === r.id ? "true" : undefined}
                   className={cn(
-                    "flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left outline-none transition-colors focus-visible:shadow-[0_0_0_2px_var(--focus)]",
+                    "flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-start outline-none transition-colors focus-visible:shadow-[0_0_0_2px_var(--focus)]",
                     sel?.id === r.id ? "bg-active" : "hover:bg-hover",
                   )}
                 >

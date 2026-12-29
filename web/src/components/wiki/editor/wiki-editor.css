@@ -44,7 +44,7 @@
 }
 .wiki-prose ul,
 .wiki-prose ol {
-  padding-left: 1.55em;
+  padding-inline-start: 1.55em;
 }
 .wiki-prose ul ul {
   list-style: circle;
@@ -62,8 +62,9 @@
   min-height: 0;
 }
 .wiki-prose blockquote {
-  border-left: 3px solid var(--fg);
-  padding: 2px 0 2px 0.95em;
+  border-inline-start: 3px solid var(--fg);
+  padding: 2px 0;
+  padding-inline-start: 0.95em;
   color: var(--fg);
 }
 .wiki-prose hr {
@@ -77,7 +78,7 @@
 .wiki-prose .is-empty:not(.is-editor-empty)::before,
 .wiki-prose .is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  float: left;
+  float: inline-start;
   height: 0;
   pointer-events: none;
   color: var(--fg-4);
@@ -113,7 +114,7 @@
 
 .wiki-prose ul[data-type="taskList"] {
   list-style: none;
-  padding-left: 0.1em;
+  padding-inline-start: 0.1em;
 }
 .wiki-prose ul[data-type="taskList"] > li {
   display: flex;
@@ -196,6 +197,9 @@
   border-top: 0.26em solid transparent;
   border-bottom: 0.26em solid transparent;
   transition: transform 160ms var(--ease-out-soft);
+}
+:dir(rtl).wiki-prose .wiki-toggle:not(.is-open) > button::before {
+  transform: rotate(180deg);
 }
 .wiki-prose .wiki-toggle.is-open > button::before {
   transform: rotate(90deg);
@@ -296,7 +300,7 @@
 .wiki-prose th {
   background: var(--sunken);
   font-weight: 600;
-  text-align: left;
+  text-align: start;
   color: var(--fg-2);
 }
 .wiki-prose th > p,
@@ -489,7 +493,7 @@
 }
 .wiki-date > span {
   color: var(--fg-4);
-  margin-right: 1px;
+  margin-inline-end: 1px;
 }
 button.wiki-date:hover {
   background: var(--hover);
@@ -688,7 +692,7 @@ button.wiki-date:hover {
   display: inline-block;
   width: 0.8em;
   height: 0.8em;
-  margin-left: 0.25em;
+  margin-inline-start: 0.25em;
   vertical-align: -0.05em;
   color: var(--tone-amber);
 }
@@ -771,7 +775,7 @@ a.wiki-contact:hover {
   display: inline-block;
   width: 2px;
   height: 1em;
-  margin-left: 2px;
+  margin-inline-start: 2px;
   vertical-align: -0.15em;
   background: var(--tone-violet-solid);
   animation: wiki-ollie-blink 1s steps(2, start) infinite;
@@ -791,7 +795,7 @@ a.wiki-contact:hover {
 }
 .wiki-ollie-result ul,
 .wiki-ollie-result ol {
-  padding-left: 1.25em;
+  padding-inline-start: 1.25em;
 }
 .wiki-ollie-result ul {
   list-style: disc;
@@ -987,7 +991,7 @@ a.wiki-contact:hover {
 .wiki-prose .wiki-footnote-text > p.is-empty::before {
   content: attr(data-placeholder);
   color: var(--fg-4);
-  float: left;
+  float: inline-start;
   height: 0;
   pointer-events: none;
 }

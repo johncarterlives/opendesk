@@ -24,6 +24,8 @@ func Register(d *deps.Deps, api huma.API, r chi.Router) {
 	s.registerAuth(api)
 	s.registerAccounts(api)
 	s.registerOAuth(api, r)
+	s.registerApple(api)
+	s.registerIdentities(api)
 	s.registerTOTP(api)
 	s.registerPasskeys(api)
 	s.registerMe(api)
@@ -63,6 +65,7 @@ func RegisterWorkers(d *deps.Deps, w *river.Workers) {
 	river.AddWorker(w, &pushBadgeWorker{s: s})
 	river.AddWorker(w, &notificationSweepWorker{s: s})
 	river.AddWorker(w, &notificationEmailWorker{s: s})
+	river.AddWorker(w, &appleRevokeWorker{s: s})
 }
 
 // Periodic returns this area's scheduled jobs.

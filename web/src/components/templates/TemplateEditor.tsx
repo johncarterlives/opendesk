@@ -269,9 +269,9 @@ export const TemplateEditor = forwardRef<TemplateEditorHandle, TemplateEditorPro
               style={{ minHeight }}
               className="mono rounded-none border-0 bg-transparent px-3 py-2.5 text-[12px] leading-[18px] shadow-none focus:shadow-none"
             />
-            <div className="flex items-center gap-1 border-t border-line-soft px-1.5 py-1">
+            <div className="flex flex-wrap items-center gap-1 border-t border-line-soft px-1.5 py-1">
               <span className="px-1.5 text-[11.5px] text-fg-4">{ui("scriptsFormsAndRemoteStylesAreRemovedWhenYou")}</span>
-              <div className="ml-auto flex items-center gap-1">
+              <div className="ms-auto flex items-center gap-1">
                 {pictureOn && (
                   <button
                     type="button"
@@ -308,7 +308,7 @@ export function Problems({ problems, className }: { problems: TemplateProblem[];
           <AlertCircle className="mt-px size-3.5 shrink-0" />
           <span>
             {p.message}
-            {p.token && <span className="mono ml-1 rounded-sm bg-tone-red-soft px-1 text-[11px]">{p.token}</span>}
+            {p.token && <span className="mono ms-1 rounded-sm bg-tone-red-soft px-1 text-[11px]">{p.token}</span>}
           </span>
         </li>
       ))}

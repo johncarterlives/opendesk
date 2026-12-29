@@ -46,8 +46,8 @@ const (
 )
 
 // aiDraftSQL is the predicate of a conversation (alias t) holding a draft an AI client saved
-// last: a person who saves it takes it over and clears ai_api_key_id.
-const aiDraftSQL = `EXISTS (SELECT 1 FROM collab_messages xm WHERE xm.thread_id = t.id AND xm.draft AND xm.ai_api_key_id IS NOT NULL)`
+// last: a person who saves it takes it over and clears ai_client.
+const aiDraftSQL = `EXISTS (SELECT 1 FROM collab_messages xm WHERE xm.thread_id = t.id AND xm.draft AND xm.ai_client IS NOT NULL)`
 
 // handlingSQL is the predicate of a conversation (alias t) whose account tracks handling.
 const handlingSQL = `EXISTS (SELECT 1 FROM collab_accounts ha WHERE ha.id = t.account_id AND ha.visibility = 'shared' AND ha.handling_enabled)`
@@ -126,6 +126,7 @@ func visibleAccountsSQL(u string) string {
 type listThreadsInput struct {
 	Box       string `query:"box" enum:"inbox,unread,starred,sent,drafts,archive,trash,spam,all,shared,assigned,mentions,needs_action,snoozed,ai_review" default:"inbox"`
 	AccountID string `query:"account_id" doc:"Only this account's conversations"`
+	TeamID    string `query:"team_id" doc:"Visible accounts explicitly shared with this team, or mine for my teams"`
 	FolderID  string `query:"folder_id" doc:"Only this folder's conversations; replaces box"`
 	Q         string `query:"q" maxLength:"200" doc:"Matches each message's subject, sender and text, and the conversation's subject and participants"`
 	To        string `query:"to" maxLength:"254" doc:"Only conversations with this address on them (one of the person's addresses)"`
@@ -214,6 +215,21 @@ func (s *service) registerThreadRoutes(api huma.API) {
 			if organizationAccounts != nil {
 				where = append(where, `t.account_id = ANY(`+arg(organizationAccounts)+`)`, `t.account_id IN `+visibleAccountsSQL(user()))
 			}
+			if in.TeamID != "" {
+				var team string
+				if in.TeamID == "mine" {
+					team = "sh.team_id IN (SELECT team_id FROM team_members WHERE user_id = " + user() + ")"
+				} else {
+					id, err := parseID(in.TeamID, "Team")
+					if err != nil {
+						return nil, err
+					}
+					team = "sh.team_id = " + arg(id)
+				}
+				where = append(where, `t.account_id IN (SELECT a.id FROM collab_accounts a
+					JOIN collab_shares sh ON sh.account_id = a.id AND sh.workspace_id = $1
+					WHERE a.workspace_id = $1 AND a.visibility = 'shared' AND `+team+` AND `+AccountVisibleSQL("a", user())+`)`)
+			}
 			box := in.Box
 			if box == "" {
 				box = BoxInbox
@@ -253,6 +269,8 @@ func (s *service) registerThreadRoutes(api huma.API) {
 				switch {
 				case accountID != nil:
 					where = append(where, `t.account_id = `+arg(*accountID))
+				case in.TeamID != "":
+					// The team filter already restricts the list to visible accounts.
 				case box == BoxShared || box == BoxAssigned || box == BoxMentions || in.With != "":
 					// A person's conversations include those shared with the caller on their own.
 					where = append(where, threadVisibleSQL("t", user()))
@@ -352,7 +370,7 @@ func (s *service) registerThreadRoutes(api huma.API) {
 				if err != nil {
 					return nil, notFound(err, "Conversation")
 				}
-				if _, err := organizedAccount(ctx, s.d.DB.Pool, p, organizationAccounts, t.AccountID); err != nil {
+				if _, err := grantedAccount(ctx, s.d.DB.Pool, p, organizationAccounts, t.AccountID); err != nil {
 					return nil, httpx.Wrap(err)
 				}
 			}
@@ -455,7 +473,7 @@ func (s *service) registerThreadRoutes(api huma.API) {
 				}
 				var a *accountRow
 				if key {
-					a, err = organizedAccount(ctx, s.d.DB.Pool, p, grants, aid)
+					a, err = grantedAccount(ctx, s.d.DB.Pool, p, grants, aid)
 				} else {
 					a, err = loadAccount(ctx, s.d.DB.Pool, p.WorkspaceID, aid)
 				}
@@ -478,7 +496,7 @@ func (s *service) registerThreadRoutes(api huma.API) {
 						if _, err := loadAccountForUpdate(ctx, tx, aid); err != nil {
 							return err
 						}
-						if a, err = organizedAccount(ctx, tx, member, accounts, aid); err != nil {
+						if a, err = grantedAccount(ctx, tx, member, accounts, aid); err != nil {
 							return err
 						}
 						if folder != nil {

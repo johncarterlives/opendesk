@@ -25,7 +25,7 @@ defmodule RealtimeWeb.FanoutTest do
   defp envelope(c, visibility, topics) do
     %{
       "id" => Tokens.uuid(),
-      "seq" => System.unique_integer([:positive]),
+      "seq" => System.unique_integer([:positive, :monotonic]),
       "workspace_id" => c.wid,
       "type" => "message.created",
       "visibility" => visibility,
