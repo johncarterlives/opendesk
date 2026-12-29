@@ -450,6 +450,19 @@ On a shared account with handling on, the work view keeps spam in sight:
 - Needs action and Ready for review say, above the list, how many unread conversations of the
   handling accounts in view are in spam, with a link to them.
 
+### Assigned work
+
+- A conversation is **open work** while Needs action lists it, on an account that tracks handling, or
+  while it is in an inbox and in neither trash nor spam, on any other. `open=true` narrows a list to it.
+- **Assigned to me** opens on Open: `box=assigned&open=true`, the conversations `boxes.assigned` and
+  `assigned` count, so its badge and its list agree (GH#890). **All** (`?show=all` in the URL) lists
+  every conversation assigned to the member, finished ones included; a search there covers them all.
+  Done, archived and snoozed conversations keep their assignees. The API's `box=assigned` alone
+  still lists them all.
+- **Needs action** and **Snoozed** have an *Assigned to* filter beside *Written to*: Anyone, Me,
+  Unassigned or a teammate (`assignee=`), kept in the URL. It shows no conversation the member could
+  not see without it.
+
 ### Replies
 
 A comment can reply to another comment of the same conversation (`reply_to` on
@@ -606,19 +619,6 @@ A failed upload leaves the previous draft available.
 | indigo | `#285bac` / `#ffffff` | `preset22` (`#004e8c`) |
 | violet | `#a479e2` / `#ffffff` | `preset8` (`#8764b8`) |
 | pink | `#f691b3` / `#ffffff` | `preset9` (`#c30052`) |
-
-### Assigned work
-
-- A conversation is **open work** while Needs action lists it, on an account that tracks handling, or
-  while it is in an inbox and in neither trash nor spam, on any other. `open=true` narrows a list to it.
-- **Assigned to me** opens on Open: `box=assigned&open=true`, the conversations `boxes.assigned` and
-  `assigned` count, so its badge and its list agree (GH#890). **All** (`?show=all` in the URL) lists
-  every conversation assigned to the member, finished ones included; a search there covers them all.
-  Done, archived and snoozed conversations keep their assignees. The API's `box=assigned` alone
-  still lists them all.
-- **Needs action** and **Snoozed** have an *Assigned to* filter beside *Written to*: Anyone, Me,
-  Unassigned or a teammate (`assignee=`), kept in the URL. It shows no conversation the member could
-  not see without it.
 
 ## Categories
 
