@@ -76,7 +76,7 @@ export function Sidebar({ onSignOut, onShortcuts }: { onSignOut: () => void; onS
           <MenuTrigger asChild>
             <button
               type="button"
-              className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left outline-none transition-colors hover:bg-chrome-hover focus-visible:shadow-[0_0_0_2px_var(--focus)] data-[state=open]:bg-chrome-active"
+              className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-start outline-none transition-colors hover:bg-chrome-hover focus-visible:shadow-[0_0_0_2px_var(--focus)] data-[state=open]:bg-chrome-active"
             >
               <Avatar name={me.name || me.email} size="lg" />
               <span className="min-w-0 flex-1">

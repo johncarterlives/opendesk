@@ -80,7 +80,7 @@ function FakeSite({ dark }: { dark: boolean }) {
       <div className="flex items-center gap-3">
         <div className={cn("size-5 rounded-md", bar)} />
         <div className={cn("h-2 w-16 rounded-full", bar)} />
-        <div className="ml-auto flex gap-2.5">
+        <div className="ms-auto flex gap-2.5">
           <div className={cn("h-2 w-10 rounded-full", bar)} />
           <div className={cn("h-2 w-10 rounded-full", bar)} />
           <div className={cn("h-2 w-10 rounded-full", bar)} />

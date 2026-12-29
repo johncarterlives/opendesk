@@ -237,7 +237,7 @@ export default function SupportChannels() {
                             const team = teams?.find((x) => x.id === route.team_id);
                             const name = route.external_channel_name || route.external_channel_id;
                             return (
-                              <span key={route.id} className="inline-flex h-6 items-center gap-1 rounded-md bg-sunken pl-2 pr-1 text-[11.5px] text-fg-2">
+                              <span key={route.id} className="inline-flex h-6 items-center gap-1 rounded-md bg-sunken ps-2 pe-1 text-[11.5px] text-fg-2">
                                 <Hash className="size-3 text-fg-4" aria-hidden />
                                 {name}
                                 <span className="text-fg-4">· {team?.name ?? t("supportChannels.allTeams")}</span>
@@ -253,7 +253,7 @@ export default function SupportChannels() {
                                 {admin && (
                                   <button
                                     type="button"
-                                    className="ml-0.5 flex size-5 items-center justify-center rounded text-fg-4 hover:bg-hover hover:text-fg"
+                                    className="ms-0.5 flex size-5 items-center justify-center rounded text-fg-4 hover:bg-hover hover:text-fg"
                                     aria-label={t("supportChannels.routing.label", { name })}
                                     onClick={() => setEditing(route)}
                                   >
@@ -411,7 +411,7 @@ export default function SupportChannels() {
               type="button"
               disabled={!admin}
               onClick={() => setConnecting(provider)}
-              className="rounded-lg border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong hover:bg-hover disabled:cursor-default disabled:opacity-60"
+              className="rounded-lg border border-line bg-surface p-3 text-start transition-colors hover:border-line-strong hover:bg-hover disabled:cursor-default disabled:opacity-60"
             >
               <div className="flex items-center gap-2.5">
                 <AppMark app={provider.key} name={provider.name} size="sm" />
@@ -731,7 +731,7 @@ function OperationsSummary({ value }: { value: SupportChannelOperations }) {
             </StatePill>
           );
         })}
-        <span className="ml-auto self-center text-[11px] text-fg-4">{t("supportChannels.operations.window")}</span>
+        <span className="ms-auto self-center text-[11px] text-fg-4">{t("supportChannels.operations.window")}</span>
       </div>
     </div>
   );
@@ -777,7 +777,7 @@ function DeliveryRow({ delivery, retrying, onRetry }: { delivery: SupportChannel
           {delivery.attempts === 0
             ? t("supportChannels.delivery.waiting")
             : t("supportChannels.delivery.attempts", { count: delivery.attempts })}
-          {delivery.status === "failed" && delivery.last_error && <span className="ml-2 text-danger-fg">{delivery.last_error}</span>}
+          {delivery.status === "failed" && delivery.last_error && <span className="ms-2 text-danger-fg">{delivery.last_error}</span>}
         </p>
       </div>
       <time className="text-[12px] text-fg-3" dateTime={delivery.updated_at} title={fullDate(delivery.updated_at)}>
@@ -819,7 +819,7 @@ function SetupSteps({ provider, webhookUrl, done }: { provider: string; webhookU
         <p className="mb-1 text-[11.5px] text-fg-4">{t("supportChannels.connections.webhook")}</p>
         <CopyField value={webhookUrl} />
       </div>
-      <ol className="mt-2.5 flex list-decimal flex-col gap-1 pl-4 text-[12px] leading-[18px] text-fg-2 marker:text-fg-4">
+      <ol className="mt-2.5 flex list-decimal flex-col gap-1 ps-4 text-[12px] leading-[18px] text-fg-2 marker:text-fg-4">
         {list.map((step) => (
           <li key={step}>{step}</li>
         ))}

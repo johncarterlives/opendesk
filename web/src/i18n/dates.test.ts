@@ -31,6 +31,13 @@ it("writes Chinese dates with Chinese month names and day order", () => {
   expect(write("zh-CN", "monthYear")).toBe("2026年10月");
 });
 
+it("writes Hebrew dates with the day before the month, keeping standalone month names", () => {
+  expect(write("he-IL", "dayMonth")).toBe("6 באוק׳");
+  expect(write("he", "weekdayDayMonth")).toBe("יום ג׳, 6 באוק׳");
+  expect(write("he", "dayMonthYear")).toBe("6 באוק׳ 2026");
+  expect(write("he", "monthYear")).toBe("אוקטובר 2026");
+});
+
 it("uses English for a language the agent app is not translated into", () => {
   expect(dateLocale("it")).toBeUndefined();
   expect(write("it", "dayMonthYear")).toBe("Oct 6, 2026");

@@ -65,7 +65,7 @@ export const Composer = forwardRef<ComposerHandle, { running: boolean; onSend: (
                 pick(k);
               }}
               onMouseEnter={() => setHint(i)}
-              className={cn("flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-[12.5px]", i === hint % slash.length ? "bg-hover text-fg" : "text-fg-2")}
+              className={cn("flex h-7 w-full items-center gap-2 rounded-md px-2 text-start text-[12.5px]", i === hint % slash.length ? "bg-hover text-fg" : "text-fg-2")}
             >
               <span className="mono w-20 shrink-0 text-[11.5px] text-tone-violet">/{k}</span>
               <span className="truncate">{t(`slash.${k}`)}</span>
@@ -73,7 +73,7 @@ export const Composer = forwardRef<ComposerHandle, { running: boolean; onSend: (
           ))}
         </div>
       )}
-      <div className="flex items-end gap-1.5 rounded-xl border border-line bg-surface p-1.5 pl-3 shadow-xs transition-[border-color,box-shadow] focus-within:border-[color-mix(in_srgb,var(--tone-violet-solid)_45%,var(--line))] focus-within:shadow-[0_0_0_3px_var(--tone-violet-soft)]">
+      <div className="flex items-end gap-1.5 rounded-xl border border-line bg-surface p-1.5 ps-3 shadow-xs transition-[border-color,box-shadow] focus-within:border-[color-mix(in_srgb,var(--tone-violet-solid)_45%,var(--line))] focus-within:shadow-[0_0_0_3px_var(--tone-violet-soft)]">
         <textarea
           ref={area}
           rows={1}

@@ -28,10 +28,10 @@ import { ThreadMenu } from "./ThreadMenu";
 import { useHeldSends } from "./outbox";
 
 // Keep the avatar, sender and time in place as the list loads.
-const compactRow = "mx-2 my-px flex pr-3";
-const wideRow = "flex h-[68px] items-center pr-4";
-const compactLead = "items-start gap-2.5 py-3 pl-2 pr-2.5";
-const wideLead = "items-center gap-3.5 pl-2 pr-3.5";
+const compactRow = "mx-2 my-px flex pe-3";
+const wideRow = "flex h-[68px] items-center pe-4";
+const compactLead = "items-start gap-2.5 py-3 ps-2 pe-2.5";
+const wideLead = "items-center gap-3.5 ps-2 pe-3.5";
 
 export function ThreadRowSkeletons({ compact, rows }: { compact: boolean; rows: number }) {
   const { t } = useTranslation("ui");
@@ -48,7 +48,7 @@ export function ThreadRowSkeletons({ compact, rows }: { compact: boolean; rows: 
               <Skeleton className="h-2.5 max-w-[180px]" style={{ width: `${32 + ((i * 17) % 30)}%` }} />
               <Skeleton className="h-2 w-6" />
             </div>
-            <div className={cn("flex items-center gap-2", compact ? "mt-0.5 h-5" : "h-[22px] pr-10")}>
+            <div className={cn("flex items-center gap-2", compact ? "mt-0.5 h-5" : "h-[22px] pe-10")}>
               <Skeleton className="h-2.5" style={{ width: `${(compact ? 46 : 20) + ((i * 13) % 24)}%` }} />
               {!compact && <Skeleton className="h-2 w-1/2 opacity-60" />}
             </div>
@@ -132,7 +132,7 @@ function AIDraftStrip({ t, busy, onDraft }: { t: MailThread; busy?: boolean; onD
     // A click anywhere else on the strip opens the conversation, as on the row above (GH#591).
     // Its buttons act on the draft only, a disabled one (while busy) included.
     <div
-      className="flex cursor-pointer items-center gap-2 border-b border-line-soft bg-sunken/40 py-1.5 pl-10 pr-3 transition-colors duration-100 hover:bg-sunken/70"
+      className="flex cursor-pointer items-center gap-2 border-b border-line-soft bg-sunken/40 py-1.5 ps-10 pe-3 transition-colors duration-100 hover:bg-sunken/70"
       onClick={(e) => {
         if ((e.target as Element).closest("button")) e.stopPropagation();
       }}
@@ -232,7 +232,7 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
       <span className={cn("relative flex transition-opacity duration-100", showCheck ? "opacity-0" : "md:group-hover:opacity-0")}>
         <Avatar name={sender?.name || sender?.email || who} src={sender ? pictures?.get(normEmail(sender.email)) : undefined} size={size} />
         {accountColor && (
-          <span className="absolute -bottom-0.5 -right-0.5 flex rounded-full ring-2 ring-surface">
+          <span className="absolute -bottom-0.5 -end-0.5 flex rounded-full ring-2 ring-surface">
             <AccountDot color={accountColor} className="size-2" title={accountName} />
           </span>
         )}
@@ -341,13 +341,13 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
         <time
           dateTime={t.last_message_at}
           title={fullDate(t.last_message_at)}
-          className={cn("mono whitespace-nowrap text-right tabular-nums", compact ? "text-[10.5px]" : "text-[11px]", t.unread ? "font-medium text-fg-2" : "text-fg-4")}
+          className={cn("mono whitespace-nowrap text-end tabular-nums", compact ? "text-[10.5px]" : "text-[11px]", t.unread ? "font-medium text-fg-2" : "text-fg-4")}
         >
           {relShort(t.last_message_at)}
         </time>
       </span>
       {onAction && (
-        <span className="pointer-events-none absolute inset-y-0 right-0 hidden items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 md:flex">
+        <span className="pointer-events-none absolute inset-y-0 end-0 hidden items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 md:flex">
           <Quick label={tr("action.archive")} shortcut="e" onClick={() => onAction(t, "archive")}>
             <Archive />
           </Quick>
@@ -408,7 +408,7 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
         >
           {/* Its target reaches back over the row's margin to the list's edge. */}
           {lead(
-            cn(compactLead, "before:absolute before:inset-y-0 before:-left-2 before:w-2 before:content-['']"),
+            cn(compactLead, "before:absolute before:inset-y-0 before:-start-2 before:w-2 before:content-['']"),
             <>
               <span className="flex h-8 items-center">{unreadDot}</span>
               {face("lg")}
@@ -468,7 +468,7 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
               {star}
               {end}
             </div>
-            <div className="flex min-w-0 items-baseline gap-2 pr-10 text-[13.5px] leading-[22px]">
+            <div className="flex min-w-0 items-baseline gap-2 pe-10 text-[13.5px] leading-[22px]">
               <span className={cn("max-w-[60%] shrink-0 truncate", t.unread ? "font-medium text-fg" : "text-fg-2")} dir="auto" data-ph-mask>
                 {subject}
               </span>

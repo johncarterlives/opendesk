@@ -25,16 +25,23 @@
     "label": "Emoji",
     "add": "Symbol hinzufügen",
     "change": "Symbol ändern",
-    "search": "Emoji suchen",
+    "search": "Emoji suchen oder einfügen",
     "remove": "Entfernen",
     "none": "Kein Emoji passt.",
+    "common": "Häufig",
+    "loading": "Alle Emoji werden geladen",
+    "jump": "Emoji-Gruppen",
     "groups": {
       "work": "Arbeit",
       "symbols": "Symbole",
       "people": "Menschen",
       "objects": "Gegenstände",
       "nature": "Natur",
-      "travel": "Orte"
+      "travel": "Orte",
+      "smileys": "Smileys",
+      "food": "Essen",
+      "activities": "Aktivitäten",
+      "flags": "Flaggen"
     }
   },
   "page": {

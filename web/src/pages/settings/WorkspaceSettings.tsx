@@ -198,7 +198,7 @@ export default function WorkspaceSettings() {
 
   return (
     <SettingsPage title={t("workspace.title")} description={t("workspace.description")}>
-      <fieldset disabled={!canEdit} className="flex flex-col gap-8">
+      <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-8">
         <Section>
           <Row label={t("workspace.logo")} description={t("workspace.logoHint")}>
             <ImageUpload
@@ -213,7 +213,7 @@ export default function WorkspaceSettings() {
             />
           </Row>
           <Row label={t("workspace.name")} htmlFor="ws-name">
-            <TextInput id="ws-name" className="w-[280px]" value={draft.name} maxLength={60} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+            <TextInput id="ws-name" className="w-[280px] max-w-full" value={draft.name} maxLength={60} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
           </Row>
           <Row label={t("workspace.url")} description={t("workspace.urlHint")}>
             <span className="mono text-[12.5px] text-fg-2">{ws.slug}</span>
@@ -227,7 +227,7 @@ export default function WorkspaceSettings() {
               width={280}
               align="end"
               trigger={
-                <Button disabled={!canEdit} className="w-[280px] justify-between font-normal" iconRight={<ChevronDown className="size-3.5 text-fg-3" />}>
+                <Button disabled={!canEdit} className="w-[280px] max-w-full justify-between font-normal" iconRight={<ChevronDown className="size-3.5 text-fg-3" />}>
                   <span className="truncate">{draft.settings.timezone.replace(/_/g, " ")}</span>
                 </Button>
               }
@@ -319,7 +319,7 @@ export default function WorkspaceSettings() {
           <Row label={t("workspace.hcTitle")} htmlFor="hc-title">
             <TextInput
               id="hc-title"
-              className="w-[280px]"
+              className="w-[280px] max-w-full"
               placeholder={`${ws.name} Help`}
               value={draft.settings.help_center_title}
               maxLength={80}
@@ -432,7 +432,7 @@ export default function WorkspaceSettings() {
             </Row>
           )}
           <Row label={t("workspace.autoAssign")} description={assignModeLabel}>
-            <Button asChild size="sm" variant="ghost" iconRight={<ArrowRight className="size-3.5" />}>
+            <Button asChild size="sm" variant="ghost" iconRight={<ArrowRight className="size-3.5 rtl:-scale-x-100" />}>
               <Link to="/settings/assignment">{t("workspace.autoAssignLink")}</Link>
             </Button>
           </Row>

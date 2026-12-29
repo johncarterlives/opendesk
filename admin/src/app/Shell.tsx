@@ -86,7 +86,7 @@ export function Shell() {
             <D.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=open]:animate-fade-in md:hidden" />
             <D.Content
               aria-describedby={undefined}
-              className="fixed inset-y-0 left-0 z-40 flex w-[264px] shadow-float outline-none data-[state=open]:animate-fade-in md:hidden"
+              className="fixed inset-y-0 start-0 z-40 flex w-[264px] shadow-float outline-none data-[state=open]:animate-fade-in md:hidden"
               onClick={(e) => (e.target as HTMLElement).closest("a") && setDrawer(false)}
             >
               <D.Title className="sr-only">{t("navigation")}</D.Title>
@@ -96,17 +96,17 @@ export function Shell() {
         </D.Root>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex h-10 shrink-0 items-center gap-2 px-3 md:pl-1 md:pr-4">
+          <div className="flex h-10 shrink-0 items-center gap-2 px-3 md:ps-1 md:pe-4">
             <Button variant="ghost" square aria-label={t("openNavigation")} className="md:hidden" icon={<MenuIcon />} onClick={() => setDrawer(true)} />
             <span className="flex items-center gap-1.5 md:hidden">
               <AdminPill />
             </span>
             <span className="hidden text-[12px] text-fg-3 md:inline">{t("instanceAdministration")}</span>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ms-auto flex items-center gap-2">
               <EnvPill label={config.envLabel} />
             </div>
           </div>
-          <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-t border-line bg-surface md:rounded-tl-2xl md:border-l">
+          <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-t border-line bg-surface md:rounded-ss-2xl md:border-s">
             <div key={section} className="flex min-h-0 flex-1 flex-col animate-route-in motion-reduce:animate-none">
               <Outlet />
             </div>

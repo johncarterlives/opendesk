@@ -36,10 +36,10 @@ function ComposeDock() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.98 }}
           transition={reduce ? { duration: 0.12 } : springs.pop}
-          className="fixed bottom-0 right-4 z-40 flex w-[min(600px,calc(100vw-32px))] flex-col overflow-hidden rounded-t-xl border border-b-0 border-line bg-raised shadow-float"
+          className="fixed bottom-0 end-4 z-40 flex w-[min(600px,calc(100vw-32px))] flex-col overflow-hidden rounded-t-xl border border-b-0 border-line bg-raised shadow-float"
         >
           <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-sunken px-3">
-            <button type="button" onClick={() => compose.minimize(!minimized)} className="min-w-0 flex-1 truncate text-left text-[13px] font-semibold tracking-[-0.01em] outline-none">
+            <button type="button" onClick={() => compose.minimize(!minimized)} className="min-w-0 flex-1 truncate text-start text-[13px] font-semibold tracking-[-0.01em] outline-none">
               {draft.restore ? draft.restore.subject || t("composer.draft") : draft.fromDraft ? draft.fromDraft.subject || t("composer.draft") : t("composer.newMessage")}
             </button>
             <Tooltip content={minimized ? t("composer.restore") : t("composer.minimize")}>

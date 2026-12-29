@@ -588,6 +588,7 @@ export const api = {
       fields?: T.ShopifyField[];
       orders_shown?: number;
       reference_pattern?: string;
+      icon?: string;
     }) =>
       http.create<{ panel: T.TicketPanel; secret?: string }>("/v1/ticket-panels", b),
     update: (
@@ -603,6 +604,7 @@ export const api = {
         fields?: T.ShopifyField[];
         orders_shown?: number;
         reference_pattern?: string;
+        icon?: string;
       },
     ) =>
       http.patch<T.TicketPanel>(`/v1/ticket-panels/${id}`, b),

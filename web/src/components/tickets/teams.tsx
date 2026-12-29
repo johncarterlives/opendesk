@@ -575,9 +575,9 @@ export function TeamMove({
                     type="button"
                     aria-label={t("transfer.back")}
                     onClick={() => setPending(undefined)}
-                    className="-ml-1 flex size-6 shrink-0 items-center justify-center rounded-md text-fg-3 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+                    className="-ms-1 flex size-6 shrink-0 items-center justify-center rounded-md text-fg-3 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
                   >
-                    <ArrowLeft className="size-3.5" />
+                    <ArrowLeft className="size-3.5 rtl:-scale-x-100" />
                   </button>
                   {plan.to && <TeamDot team={plan.to} />}
                   <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-fg">

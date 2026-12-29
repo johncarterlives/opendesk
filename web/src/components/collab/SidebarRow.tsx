@@ -119,7 +119,7 @@ export function SidebarRow({
         {...(live ? drag!.row(source!, label) : undefined)}
       >
         {children}
-        {picking && edit && <PickerHere value={edit.emoji} onChange={edit.onIcon} className="pointer-events-none absolute left-4 top-0 h-full w-5" />}
+        {picking && edit && <PickerHere value={edit.emoji} onChange={edit.onIcon} className="pointer-events-none absolute start-4 top-0 h-full w-5" />}
       </div>
     </Ctx.Provider>
   );
@@ -145,7 +145,7 @@ function RenameInPlace({ edit, children }: { edit: RowEdit; children: ReactEleme
       <div aria-hidden inert className="pointer-events-none">
         {children}
       </div>
-      <div className="absolute inset-y-0 right-2.5 flex items-center" style={{ left }}>
+      <div className="absolute inset-y-0 end-2.5 flex items-center" style={{ left }}>
         <InlineRename
           initial={edit.name}
           placeholder={edit.placeholder}

@@ -52,7 +52,7 @@ export function SideConversations({ ticketId, canEdit, onStart }: { ticketId: st
               <button
                 type="button"
                 onClick={onStart}
-                className="-mr-1 inline-flex h-5 items-center gap-0.5 rounded-sm px-1 text-[11.5px] text-fg-3 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+                className="-me-1 inline-flex h-5 items-center gap-0.5 rounded-sm px-1 text-[11.5px] text-fg-3 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
               >
                 <Plus className="size-3" />
                 {t("side.new")}
@@ -72,7 +72,7 @@ export function SideConversations({ ticketId, canEdit, onStart }: { ticketId: st
                   type="button"
                   onClick={() => open(last)}
                   aria-label={t("side.open", { subject: th.subject })}
-                  className="group -mx-1.5 flex w-[calc(100%+12px)] items-start gap-2 rounded-md px-1.5 py-1 text-left outline-none transition-colors hover:bg-sunken focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+                  className="group -mx-1.5 flex w-[calc(100%+12px)] items-start gap-2 rounded-md px-1.5 py-1 text-start outline-none transition-colors hover:bg-sunken focus-visible:shadow-[0_0_0_2px_var(--focus)]"
                 >
                   <span className="min-w-0 flex-1">
                     <span className={cn("block truncate text-[12.5px] group-hover:text-fg", state === "closed" ? "text-fg-3" : "text-fg-2")} dir="auto">{th.subject}</span>

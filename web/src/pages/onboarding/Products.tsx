@@ -75,7 +75,7 @@ export default function Products() {
               <label
                 key={o.id}
                 className={cn(
-                  "relative flex cursor-pointer items-start gap-3 rounded-lg border bg-surface p-3.5 text-left transition-[border-color,box-shadow,background-color] duration-150 has-[:focus-visible]:shadow-[0_0_0_3px_var(--focus)]",
+                  "relative flex cursor-pointer items-start gap-3 rounded-lg border bg-surface p-3.5 text-start transition-[border-color,box-shadow,background-color] duration-150 has-[:focus-visible]:shadow-[0_0_0_3px_var(--focus)]",
                   on ? "border-fg-2 shadow-[0_0_0_1px_var(--fg-2)]" : "border-line hover:border-line-strong hover:bg-sunken/60",
                 )}
               >

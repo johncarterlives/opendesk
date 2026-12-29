@@ -163,7 +163,7 @@ function MultiPicker({ values, onChange, items, icon, empty, label }: { values: 
         <button
           type="button"
           aria-label={label}
-          className="flex h-8 w-full max-w-[360px] items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-left text-[12.5px] text-fg transition-colors hover:bg-hover [&>svg:first-child]:size-3.5 [&>svg:first-child]:shrink-0 [&>svg:first-child]:text-fg-3"
+          className="flex h-8 w-full max-w-[360px] items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-start text-[12.5px] text-fg transition-colors hover:bg-hover [&>svg:first-child]:size-3.5 [&>svg:first-child]:shrink-0 [&>svg:first-child]:text-fg-3"
         >
           {icon}
           <span className={cn("min-w-0 flex-1 truncate", !names.length && "text-fg-3")}>{names.length ? names.join(", ") : empty}</span>

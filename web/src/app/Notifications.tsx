@@ -285,7 +285,7 @@ export function NotificationsButton() {
                   animate={{ scale: 1 }}
                   exit={reduce ? undefined : { scale: 0 }}
                   transition={{ type: "spring", stiffness: 600, damping: 30 }}
-                  className="absolute right-[5px] top-[5px] size-[7px] rounded-full bg-tone-blue-solid ring-2 ring-chrome"
+                  className="absolute end-[5px] top-[5px] size-[7px] rounded-full bg-tone-blue-solid ring-2 ring-chrome"
                 />
               )}
             </AnimatePresence>
@@ -296,7 +296,7 @@ export function NotificationsButton() {
       <div className="flex h-12 items-center gap-2 border-b border-line px-3.5">
         <span className="text-[13px] font-semibold tracking-[-0.01em]">{t("notifications.title")}</span>
         {unread > 0 && <span className={cn("mono rounded-sm px-1.5 text-[10.5px] font-medium tabular-nums leading-[18px]", tone.blue.chip)}>{unread}</span>}
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ms-auto flex items-center gap-1.5">
           {unread > 0 && (
             <button
               type="button"
@@ -376,7 +376,7 @@ export function NotificationsButton() {
                         e.preventDefault();
                         openTicket(n, workspaceId);
                       }}
-                      className="group flex w-full items-start gap-2.5 rounded-md px-2 py-2 text-left transition-colors duration-100 hover:bg-hover active:scale-[0.995] motion-reduce:active:scale-100"
+                      className="group flex w-full items-start gap-2.5 rounded-md px-2 py-2 text-start transition-colors duration-100 hover:bg-hover active:scale-[0.995] motion-reduce:active:scale-100"
                     >
                       <span
                         className={cn(
@@ -391,7 +391,7 @@ export function NotificationsButton() {
                             name={ws.name}
                             logo={ws.avatar_url}
                             size="xs"
-                            className="absolute -bottom-1 -right-1 ring-2 ring-surface"
+                            className="absolute -bottom-1 -end-1 ring-2 ring-surface"
                           />
                         )}
                       </span>
@@ -449,7 +449,7 @@ function HoldStrip({ onOpen }: { onOpen: () => void }) {
       <span className="min-w-0 flex-1 truncate text-fg-2">{text}</span>
       <span className="flex items-center gap-0.5 font-medium text-fg">
         {t("notifications.hold.turnOn")}
-        <ChevronRight />
+        <ChevronRight className="rtl:-scale-x-100" />
       </span>
     </Link>
   );

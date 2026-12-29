@@ -75,6 +75,7 @@ type Panel struct {
 	OrdersShown int       `json:"orders_shown,omitempty" minimum:"1" maximum:"5" doc:"shopify: how many of the last orders show, 1 to 5"`
 	// ReferencePattern is set for http panels only.
 	ReferencePattern *string   `json:"reference_pattern,omitempty" doc:"http: the regular expression (RE2) that finds order and invoice numbers in the ticket for the request's ticket.references; empty finds none"`
+	Icon             string    `json:"icon,omitempty" doc:"http: one emoji or lucide:<name> of the app's list; empty wears the default globe"`
 	Enabled          bool      `json:"enabled"`
 	Position         int       `json:"position"`
 	Status           string    `json:"status" enum:"connected,error"`
@@ -96,6 +97,7 @@ type row struct {
 	Fields      *[]string // nil: the defaults
 	OrdersShown int
 	RefPattern  *string // http: nil is DefaultReferencePattern, "" finds no reference
+	Icon        string  // http: one emoji or IconPrefix and a name; "" is the globe
 	Enabled     bool
 	Position    int
 	Status      string
@@ -112,6 +114,7 @@ func (x *row) api() Panel {
 	} else {
 		pattern := x.referencePattern()
 		p.ReferencePattern = &pattern
+		p.Icon = x.Icon
 	}
 	switch {
 	case x.Kind == KindHTTP:
@@ -124,12 +127,12 @@ func (x *row) api() Panel {
 	return p
 }
 
-const rowSelect = `SELECT id, workspace_id, kind, name, target, client_id, secret_enc, fields, orders_shown, reference_pattern, enabled, position, status,
+const rowSelect = `SELECT id, workspace_id, kind, name, target, client_id, secret_enc, fields, orders_shown, reference_pattern, icon, enabled, position, status,
 	last_error, created_at, updated_at FROM ticket_panels`
 
 func scanRow(r pgx.Row) (*row, error) {
 	var x row
-	err := r.Scan(&x.ID, &x.WorkspaceID, &x.Kind, &x.Name, &x.Target, &x.ClientID, &x.SecretEnc, &x.Fields, &x.OrdersShown, &x.RefPattern, &x.Enabled, &x.Position, &x.Status,
+	err := r.Scan(&x.ID, &x.WorkspaceID, &x.Kind, &x.Name, &x.Target, &x.ClientID, &x.SecretEnc, &x.Fields, &x.OrdersShown, &x.RefPattern, &x.Icon, &x.Enabled, &x.Position, &x.Status,
 		&x.LastError, &x.CreatedAt, &x.UpdatedAt)
 	if err != nil {
 		return nil, err
@@ -304,6 +307,7 @@ func (s *Service) registerRoutes(api huma.API) {
 				Fields           []string `json:"fields,omitempty" maxItems:"12" enum:"tags,email,orders_count,total_spent,financial_status,fulfillment_status,line_items,line_prices,shipping,discounts,refunds,tracking" doc:"shopify: the fields tickets show (default: all but email)"`
 				OrdersShown      *int     `json:"orders_shown,omitempty" minimum:"1" maximum:"5" doc:"shopify: how many of the last orders show (default 5)"`
 				ReferencePattern *string  `json:"reference_pattern,omitempty" maxLength:"200" doc:"http: the regular expression (RE2) that finds the ticket's references (default: DefaultReferencePattern; empty finds none)"`
+				Icon             *string  `json:"icon,omitempty" maxLength:"64" doc:"http: one emoji or lucide:<name> of the app's list (default: empty, the globe)"`
 			}
 		}) (*createdBody, error) {
 			p, err := requireAdminUser(ctx)
@@ -333,6 +337,14 @@ func (s *Service) registerRoutes(api huma.API) {
 					return nil, httpx.Validation("Only an http panel finds references.")
 				}
 				if x.RefPattern, err = normalizePattern(*b.ReferencePattern); err != nil {
+					return nil, httpx.Validation(err.Error())
+				}
+			}
+			if b.Icon != nil {
+				if b.Kind != KindHTTP {
+					return nil, httpx.Validation("Only an http panel has an icon to choose.")
+				}
+				if x.Icon, err = normalizeIcon(*b.Icon); err != nil {
 					return nil, httpx.Validation(err.Error())
 				}
 			}
@@ -384,8 +396,8 @@ func (s *Service) registerRoutes(api huma.API) {
 					return httpx.Conflict("A workspace can have at most 10 ticket panels.")
 				}
 				if _, err := tx.Exec(ctx, `INSERT INTO ticket_panels (id, workspace_id, kind, name, target, client_id, secret_enc, fields, orders_shown,
-					reference_pattern, position, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, x.ID, p.WorkspaceID, x.Kind, x.Name, x.Target,
-					x.ClientID, x.SecretEnc, x.Fields, x.OrdersShown, x.RefPattern, x.Position, p.ActorUserID()); err != nil {
+					reference_pattern, icon, position, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`, x.ID, p.WorkspaceID, x.Kind, x.Name, x.Target,
+					x.ClientID, x.SecretEnc, x.Fields, x.OrdersShown, x.RefPattern, x.Icon, x.Position, p.ActorUserID()); err != nil {
 					return err
 				}
 				saved, err := loadRow(ctx, tx, p.WorkspaceID, x.ID)
@@ -421,6 +433,7 @@ func (s *Service) registerRoutes(api huma.API) {
 				Fields           []string `json:"fields,omitempty" maxItems:"12" enum:"tags,email,orders_count,total_spent,financial_status,fulfillment_status,line_items,line_prices,shipping,discounts,refunds,tracking" doc:"shopify: the fields tickets show, all of them listed ([] shows the name, number, date and total only)"`
 				OrdersShown      *int     `json:"orders_shown,omitempty" minimum:"1" maximum:"5" doc:"shopify: how many of the last orders show"`
 				ReferencePattern *string  `json:"reference_pattern,omitempty" maxLength:"200" doc:"http: the regular expression (RE2) that finds the ticket's references; the default pattern puts the default back, empty finds none"`
+				Icon             *string  `json:"icon,omitempty" maxLength:"64" doc:"http: one emoji or lucide:<name> of the app's list; empty puts the globe back"`
 			}
 		}) (*panelBody, error) {
 			p, err := requireAdminUser(ctx)
@@ -475,6 +488,15 @@ func (s *Service) registerRoutes(api huma.API) {
 				}
 				changes = append(changes, "reference_pattern")
 			}
+			if b.Icon != nil {
+				if x.Kind != KindHTTP {
+					return nil, httpx.Validation("Only an http panel has an icon to choose.")
+				}
+				if x.Icon, err = normalizeIcon(*b.Icon); err != nil {
+					return nil, httpx.Validation(err.Error())
+				}
+				changes = append(changes, "icon")
+			}
 			if b.ClientID != nil || b.ClientSecret != nil || b.Token != nil {
 				if x.Kind != KindShopify {
 					return nil, httpx.Validation("Only a Shopify panel has credentials.")
@@ -516,9 +538,9 @@ func (s *Service) registerRoutes(api huma.API) {
 			err = s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
 				if _, err := tx.Exec(ctx, `UPDATE ticket_panels SET name = $3, enabled = $4, position = $5, target = $6,
 					client_id = $7, secret_enc = $8, status = $9, last_error = $10, fields = $11, orders_shown = $12, reference_pattern = $13,
-					updated_at = now() WHERE workspace_id = $1 AND id = $2`,
+					icon = $14, updated_at = now() WHERE workspace_id = $1 AND id = $2`,
 					p.WorkspaceID, id, x.Name, x.Enabled, x.Position, x.Target, x.ClientID, x.SecretEnc, x.Status, x.LastError, x.Fields, x.OrdersShown,
-					x.RefPattern); err != nil {
+					x.RefPattern, x.Icon); err != nil {
 					return err
 				}
 				saved, err := loadRow(ctx, tx, p.WorkspaceID, id)

@@ -166,14 +166,14 @@ export function UsageDayTable({ days, series }: { days: StackedDay[]; series: Ke
       <table className="w-full text-[12.5px]">
         <caption className="sr-only">{t("usage.title")}</caption>
         <thead className="sticky top-0 bg-surface">
-          <tr className="border-b border-line text-left">
+          <tr className="border-b border-line text-start">
             <th className="label-caps py-2 font-normal">{t("usage.day")}</th>
             {series.map((k) => (
-              <th key={k} className="label-caps py-2 text-right font-normal">
+              <th key={k} className="label-caps py-2 text-end font-normal">
                 {t(`features.${k}`)}
               </th>
             ))}
-            <th className="label-caps py-2 text-right font-normal">{t("usage.total")}</th>
+            <th className="label-caps py-2 text-end font-normal">{t("usage.total")}</th>
           </tr>
         </thead>
         <tbody>
@@ -181,11 +181,11 @@ export function UsageDayTable({ days, series }: { days: StackedDay[]; series: Ke
             <tr key={d.date} className="border-b border-line-soft last:border-0">
               <td className="py-1.5 text-fg-2">{fmt.day(d.date, true)}</td>
               {d.stacks.map((s) => (
-                <td key={s.key} className="mono py-1.5 text-right tabular-nums text-fg-2">
+                <td key={s.key} className="mono py-1.5 text-end tabular-nums text-fg-2">
                   {fmt.usd(s.usd, { tiny: true })}
                 </td>
               ))}
-              <td className="mono py-1.5 text-right tabular-nums">{fmt.usd(d.total, { tiny: true })}</td>
+              <td className="mono py-1.5 text-end tabular-nums">{fmt.usd(d.total, { tiny: true })}</td>
             </tr>
           ))}
         </tbody>

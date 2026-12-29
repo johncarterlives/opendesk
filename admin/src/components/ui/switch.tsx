@@ -29,7 +29,7 @@ export function Switch({
         className,
       )}
     >
-      <S.Thumb className="block size-[14px] translate-x-[1px] rounded-full bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.25)] transition-[transform,width] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active:w-[16px] data-[state=checked]:translate-x-[13px] group-active:data-[state=checked]:translate-x-[11px] motion-reduce:transition-none dark:data-[state=checked]:bg-inverse-fg" />
+      <S.Thumb className="block size-[14px] translate-x-[1px] rtl:-translate-x-[1px] rounded-full bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.25)] transition-[transform,width] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active:w-[16px] data-[state=checked]:translate-x-[13px] rtl:data-[state=checked]:-translate-x-[13px] group-active:data-[state=checked]:translate-x-[11px] rtl:group-active:data-[state=checked]:-translate-x-[11px] motion-reduce:transition-none dark:data-[state=checked]:bg-inverse-fg" />
     </S.Root>
   );
 }

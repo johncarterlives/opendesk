@@ -81,7 +81,7 @@ export function SharedDraftBar({ ticket, html, onUse, onClear, hold }: { ticket:
           transition={{ duration: 0.18 }}
           className="@container mb-2 flex min-h-9 items-center gap-2 rounded-md border border-line bg-sunken px-2 py-1 text-[12.5px]"
         >
-          <PenLine className="ml-1 size-3.5 shrink-0 text-fg-3" aria-hidden />
+          <PenLine className="ms-1 size-3.5 shrink-0 text-fg-3" aria-hidden />
           {draft.by.user ? (
             <Avatar name={draft.by.user.name} src={draft.by.user.avatar_url} size="xs" />
           ) : (

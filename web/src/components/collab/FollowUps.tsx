@@ -239,7 +239,7 @@ export function FollowUpNotice({ threadId, followUp, canAct }: { threadId: strin
             type="button"
             aria-expanded={showText}
             onClick={() => setShowText((v) => !v)}
-            className="ml-1 inline-flex h-6 shrink-0 items-center gap-1 rounded-sm px-1.5 text-fg-3 outline-none hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+            className="ms-1 inline-flex h-6 shrink-0 items-center gap-1 rounded-sm px-1.5 text-fg-3 outline-none hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
           >
             {showText ? t("followUps.hideText") : t("followUps.showText")}
             <ChevronDown className={cn("size-3 transition-transform motion-reduce:transition-none", showText && "rotate-180")} />
@@ -259,7 +259,7 @@ export function FollowUpNotice({ threadId, followUp, canAct }: { threadId: strin
       </div>
       {showText && text && (
         <div
-          className="prose-od mb-2 ml-[18px] mt-0.5 max-w-[640px] rounded-md border-l-2 border-tone-blue-line bg-sunken px-3 py-2 text-[12.5px] text-fg-2"
+          className="prose-od mb-2 ms-[18px] mt-0.5 max-w-[640px] rounded-md border-s-2 border-tone-blue-line bg-sunken px-3 py-2 text-[12.5px] text-fg-2"
           data-ph-mask
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(text) }}
         />

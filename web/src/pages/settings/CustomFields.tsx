@@ -158,7 +158,7 @@ export default function CustomFields() {
             }
             tips={[
               { label: t("fields.empty.tips.required"), icon: <Asterisk /> },
-              { label: t("fields.empty.tips.sidebar"), icon: <PanelRight /> },
+              { label: t("fields.empty.tips.sidebar"), icon: <PanelRight className="rtl:-scale-x-100" /> },
             ]}
           />
         ) : (

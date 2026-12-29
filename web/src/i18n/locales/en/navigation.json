@@ -112,6 +112,8 @@
     "workspace": "Workspace",
     "inbox": "Inbox",
     "channels": "Channels",
+    "tickets": "Tickets",
+    "mail": "Mail",
     "ai": "AI",
     "developers": "Developers",
     "admin": "Admin"

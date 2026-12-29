@@ -300,7 +300,7 @@ export function OllieWriter({ editor, target, onClose, pageTitle }: OllieWriterP
                     aria-selected={i === index}
                     onMouseMove={() => i !== index && setIndex(i)}
                     onClick={() => ask(o)}
-                    className={cn("flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[12.5px] text-fg", i === index && "bg-hover")}
+                    className={cn("flex h-8 w-full items-center gap-2 rounded-md px-2 text-start text-[12.5px] text-fg", i === index && "bg-hover")}
                   >
                     <span className="flex-1 truncate">{o.label}</span>
                     <Cost feature={o.feature} />

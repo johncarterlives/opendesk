@@ -45,6 +45,13 @@ export function MailboxStatusPill({ status }: { status: "active" | "error" | "di
   return status === "active" ? <Badge tone="ok">{t("mailbox.active")}</Badge> : status === "error" ? <Badge tone="danger">{t("mailbox.error")}</Badge> : <Badge tone="gray">{t("mailbox.disabled")}</Badge>;
 }
 
+/** Keep new checks readable even before this panel knows their names. */
+export function CheckName({ name }: { name: string }) {
+  const { t } = useTranslation("health");
+  const names: Record<string, string> = t("checks.names", { returnObjects: true });
+  return Object.hasOwn(names, name) ? names[name] : name;
+}
+
 export function CheckPill({ status }: { status: HealthStatus }) {
   const { t } = useTranslation();
   return status === "ok" ? <Badge tone="ok">{t("check.ok")}</Badge> : status === "warn" ? <Badge tone="warn">{t("check.warn")}</Badge> : <Badge tone="danger">{t("check.fail")}</Badge>;

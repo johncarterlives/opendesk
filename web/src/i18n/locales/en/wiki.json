@@ -25,16 +25,23 @@
     "label": "Emoji",
     "add": "Add icon",
     "change": "Change icon",
-    "search": "Search emoji",
+    "search": "Search or paste an emoji",
     "remove": "Remove",
     "none": "No emoji match.",
+    "common": "Common",
+    "loading": "Loading every emoji",
+    "jump": "Emoji groups",
     "groups": {
       "work": "Work",
       "symbols": "Symbols",
       "people": "People",
       "objects": "Objects",
       "nature": "Nature",
-      "travel": "Places"
+      "travel": "Places",
+      "smileys": "Smileys",
+      "food": "Food",
+      "activities": "Activities",
+      "flags": "Flags"
     }
   },
   "page": {

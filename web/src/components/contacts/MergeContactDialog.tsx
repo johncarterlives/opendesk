@@ -67,7 +67,7 @@ export function MergeContactDialog({ contact, open, onOpenChange, onMerged }: { 
       footer={
         <>
           {error && (
-            <p role="alert" className="mr-auto text-xs text-danger-fg">
+            <p role="alert" className="me-auto text-xs text-danger-fg">
               {error}
             </p>
           )}
@@ -103,7 +103,7 @@ export function MergeContactDialog({ contact, open, onOpenChange, onMerged }: { 
               onClick={() => setTarget(c)}
               aria-pressed={target?.id === c.id}
               className={cn(
-                "flex h-10 items-center gap-2.5 rounded-md px-2.5 text-left text-[12.5px] outline-none transition-[background-color,box-shadow] duration-150 hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--focus)] active:scale-[0.995]",
+                "flex h-10 items-center gap-2.5 rounded-md px-2.5 text-start text-[12.5px] outline-none transition-[background-color,box-shadow] duration-150 hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--focus)] active:scale-[0.995]",
                 target?.id === c.id && "bg-active shadow-[inset_0_0_0_1px_var(--line-strong)]",
               )}
             >

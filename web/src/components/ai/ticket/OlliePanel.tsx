@@ -200,7 +200,7 @@ function SummaryView({ s, busy, onRefresh }: { s: AISummary; busy: boolean; onRe
         </Tooltip>
         {onRefresh && (
           <AiTooltip feature="summarize" label={t("summary.refreshHint")}>
-            <button type="button" onClick={onRefresh} disabled={busy} className={cn(textBtn, "-mr-1.5 ml-auto font-normal text-fg-4 hover:text-fg")}>
+            <button type="button" onClick={onRefresh} disabled={busy} className={cn(textBtn, "-me-1.5 ms-auto font-normal text-fg-4 hover:text-fg")}>
               {t("summary.refresh")}
             </button>
           </AiTooltip>
@@ -461,7 +461,7 @@ function SuggestionRow({ row, labels, disabled }: { row: Row; labels: string[]; 
           {row.value}
         </span>
       </Tooltip>
-      <span className="ml-auto flex shrink-0 items-center gap-0.5">
+      <span className="ms-auto flex shrink-0 items-center gap-0.5">
         <button type="button" onClick={row.apply} disabled={disabled} aria-label={t("suggest.applyAria", { what })} className={cn(textBtn, "text-fg")}>
           {t("suggest.apply")}
         </button>
@@ -518,7 +518,7 @@ function TurnView({ x }: { x: Turn }) {
       transition={springs.row}
       className="flex flex-col gap-2"
     >
-      <p className="max-w-[88%] self-end rounded-lg rounded-br-sm bg-hover px-2.5 py-1.5 text-[12.5px] leading-[18px] text-fg" data-ph-mask>
+      <p className="max-w-[88%] self-end rounded-lg rounded-ee-sm bg-hover px-2.5 py-1.5 text-[12.5px] leading-[18px] text-fg" data-ph-mask>
         {x.question}
       </p>
       <div className="flex flex-col gap-1.5">
@@ -531,7 +531,7 @@ function TurnView({ x }: { x: Turn }) {
             ) : working ? (
               <>
                 <span className="ollie-shimmer">{x.text ? t("ask.writing") : t("ask.thinking")}</span>
-                <span className="mono ml-1.5 text-[10.5px] tabular-nums">{formatElapsed(elapsed)}</span>
+                <span className="mono ms-1.5 text-[10.5px] tabular-nums">{formatElapsed(elapsed)}</span>
               </>
             ) : (
               t("ask.answered", { time: formatElapsed(x.took ?? 0) })
@@ -620,7 +620,7 @@ function Ask({ t: ticket, run }: { t: Ticket; run: Run }) {
             ))}
           </AnimatePresence>
           {!busy && (
-            <button type="button" onClick={() => setTurns([])} className={cn(textBtn, "-ml-1.5 -mt-2 self-start font-normal text-fg-4 hover:text-fg")}>
+            <button type="button" onClick={() => setTurns([])} className={cn(textBtn, "-ms-1.5 -mt-2 self-start font-normal text-fg-4 hover:text-fg")}>
               {t("ask.clear")}
             </button>
           )}
@@ -631,7 +631,7 @@ function Ask({ t: ticket, run }: { t: Ticket; run: Run }) {
           e.preventDefault();
           if (canSend) void ask(question);
         }}
-        className="flex h-8 items-center gap-1 rounded-lg border border-line bg-surface pl-2.5 pr-1 transition-[border-color,box-shadow] duration-150 focus-within:border-line-strong focus-within:shadow-[0_0_0_3px_var(--focus)]"
+        className="flex h-8 items-center gap-1 rounded-lg border border-line bg-surface ps-2.5 pe-1 transition-[border-color,box-shadow] duration-150 focus-within:border-line-strong focus-within:shadow-[0_0_0_3px_var(--focus)]"
       >
         <input
           value={question}
@@ -756,7 +756,7 @@ function Ollie({ t: ticket, aiOn, agent }: { t: Ticket; aiOn: boolean; agent: bo
         type="button"
         onClick={toggle}
         aria-expanded={open}
-        className="ollie-host group flex w-full items-center gap-2.5 px-4 py-3 text-left outline-none transition-colors hover:bg-sunken/60 focus-visible:shadow-[inset_0_0_0_2px_var(--focus)]"
+        className="ollie-host group flex w-full items-center gap-2.5 px-4 py-3 text-start outline-none transition-colors hover:bg-sunken/60 focus-visible:shadow-[inset_0_0_0_2px_var(--focus)]"
       >
         <OllieMark size={22} state={voice.working ? "thinking" : "idle"} celebrate={voice.ok} />
         <span className="flex min-w-0 flex-1 flex-col">

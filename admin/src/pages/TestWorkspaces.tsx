@@ -385,7 +385,7 @@ function SampleFields({ size, setSize, kinds, setKinds }: { size: SampleSize; se
               aria-checked={size === s}
               onClick={() => setSize(s)}
               className={cn(
-                "flex flex-col items-start gap-0.5 rounded-md border px-2.5 py-2 text-left outline-none transition-[border-color,background-color,box-shadow] duration-150 focus-visible:shadow-[0_0_0_3px_var(--focus)]",
+                "flex flex-col items-start gap-0.5 rounded-md border px-2.5 py-2 text-start outline-none transition-[border-color,background-color,box-shadow] duration-150 focus-visible:shadow-[0_0_0_3px_var(--focus)]",
                 size === s ? "border-fg bg-sunken" : "border-line hover:border-line-strong",
               )}
             >
@@ -400,7 +400,7 @@ function SampleFields({ size, setSize, kinds, setKinds }: { size: SampleSize; se
           {t("sample.kinds")}
           <button
             type="button"
-            className="ml-auto text-[11.5px] font-normal text-fg-3 underline decoration-line-strong underline-offset-2 hover:text-fg"
+            className="ms-auto text-[11.5px] font-normal text-fg-3 underline decoration-line-strong underline-offset-2 hover:text-fg"
             onClick={() => setKinds(kinds.length === ALL_KINDS.length ? [] : ALL_KINDS)}
           >
             {kinds.length === ALL_KINDS.length ? t("sample.clearAll") : t("sample.chooseAll")}
@@ -624,7 +624,7 @@ function UserPicker({ user, onChange }: { user: AdminUserRow | null; onChange: (
                 type="button"
                 disabled={!!u.suspended_at}
                 onClick={() => onChange(u)}
-                className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left outline-none hover:bg-hover focus-visible:bg-hover disabled:opacity-50"
+                className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-start outline-none hover:bg-hover focus-visible:bg-hover disabled:opacity-50"
               >
                 <Avatar name={u.name || u.email} size="sm" />
                 <span className="min-w-0 flex-1 truncate text-[12.5px] text-fg">{u.name || u.email}</span>

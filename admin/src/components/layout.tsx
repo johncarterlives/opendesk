@@ -21,7 +21,7 @@ export function PageHeader({ title, subtitle, actions, children }: { title: Reac
         )}
       </div>
       {children && <div className="flex min-w-0 flex-1 items-center gap-2">{children}</div>}
-      {actions && <div className={cn("flex shrink-0 items-center gap-1.5", !children && "ml-auto")}>{actions}</div>}
+      {actions && <div className={cn("flex shrink-0 items-center gap-1.5", !children && "ms-auto")}>{actions}</div>}
     </header>
   );
 }
@@ -60,7 +60,7 @@ export function Section({
       <div className="flex min-h-10 items-center gap-2 border-b border-line-soft px-4 py-1.5">
         <h2 className="text-[12.5px] font-semibold tracking-[-0.01em] text-fg">{title}</h2>
         {count !== undefined && <span className="mono text-[11px] tabular-nums text-fg-4">{count}</span>}
-        {actions && <div className="ml-auto flex items-center gap-1.5">{actions}</div>}
+        {actions && <div className="ms-auto flex items-center gap-1.5">{actions}</div>}
       </div>
       <div className={flush ? undefined : "px-4 py-3"}>{children}</div>
     </section>
@@ -99,7 +99,7 @@ export function BackLink({ children, ...link }: { children: ReactNode } & React.
       {...link}
       className="inline-flex items-center gap-1 text-[12px] text-fg-3 transition-colors hover:text-fg [&_svg]:size-3.5"
     >
-      <ChevronLeft />
+      <ChevronLeft className="rtl:-scale-x-100" />
       {children}
     </Link>
   );

@@ -43,11 +43,12 @@ export default function TableView(p: ViewProps) {
     e.preventDefault();
     e.stopPropagation();
     const start = e.clientX;
+    const sign = getComputedStyle(e.currentTarget).direction === "rtl" ? -1 : 1;
     const w0 = width(prop);
     let w = w0;
     const head = (e.currentTarget as HTMLElement).closest("[data-table]") as HTMLElement | null;
     const move = (ev: PointerEvent) => {
-      w = Math.max(80, Math.min(800, w0 + ev.clientX - start));
+      w = Math.max(80, Math.min(800, w0 + (ev.clientX - start) * sign));
       head?.style.setProperty("--cols", `${SELECT_W}px ${props.map((x) => `${x.id === prop.id ? w : width(x)}px`).join(" ")} minmax(80px,1fr)`);
     };
     const up = () => {
@@ -76,7 +77,7 @@ export default function TableView(p: ViewProps) {
         l.kind === "row" ? (
           <TableRow key={l.line.row.id} row={l.line.row} line={l.line} nest={nest} index={i} p={p} cols={cols} selected={selected.has(l.line.row.id)} onSelect={() => toggleSelect(l.line.row.id)} />
         ) : (
-          <div key={`add-${l.parentId}`} className="flex h-9 items-center border-b border-line-soft pr-2" style={{ paddingLeft: SELECT_W + 8 + l.depth * INDENT + 26 }}>
+          <div key={`add-${l.parentId}`} className="flex h-9 items-center border-b border-line-soft pe-2" style={{ paddingInlineStart: SELECT_W + 8 + l.depth * INDENT + 26 }}>
             <Composer className="h-7 flex-1" onClose={nest.stopAdding} onSubmit={(title) => nest.create(l.parentId, title, groupValue)} />
           </div>
         ),
@@ -88,7 +89,7 @@ export default function TableView(p: ViewProps) {
   return (
     <div className="relative">
       {selected.size > 0 && (
-        <div className="absolute -top-1 left-8 z-20 flex h-8 items-center gap-1 rounded-lg border border-line bg-raised px-1.5 shadow-pop animate-pop-in">
+        <div className="absolute -top-1 start-8 z-20 flex h-8 items-center gap-1 rounded-lg border border-line bg-raised px-1.5 shadow-pop animate-pop-in">
           <span className="px-1.5 text-[12.5px] text-fg-2">{t("db.selected", { count: selected.size })}</span>
           {canEdit && (
             <button type="button" onClick={() => (p.onTrash([...selected]), setSelected(new Set()))} className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[12.5px] text-danger-fg hover:bg-hover">
@@ -116,7 +117,7 @@ export default function TableView(p: ViewProps) {
                 onDragEnd={() => setDragCol(null)}
                 onDragOver={(e) => dragCol && e.preventDefault()}
                 onDrop={() => dropCol(prop.id)}
-                className={cn("relative flex h-8 min-w-0 items-center border-l border-line-soft first-of-type:border-l-0", dragCol === prop.id && "opacity-40")}
+                className={cn("relative flex h-8 min-w-0 items-center border-s border-line-soft first-of-type:border-s-0", dragCol === prop.id && "opacity-40")}
               >
                 <PropertyMenu
                   db={db}
@@ -134,13 +135,13 @@ export default function TableView(p: ViewProps) {
                     onSettings({ ...view.settings, order: next });
                   }}
                   trigger={
-                    <button type="button" className="flex h-full min-w-0 flex-1 items-center gap-1.5 px-2 text-left text-[12.5px] font-medium transition-colors hover:bg-hover hover:text-fg-2">
+                    <button type="button" className="flex h-full min-w-0 flex-1 items-center gap-1.5 px-2 text-start text-[12.5px] font-medium transition-colors hover:bg-hover hover:text-fg-2">
                       <PropIcon type={prop.type} />
                       <span className="truncate">{prop.name}</span>
                     </button>
                   }
                 />
-                {canEdit && <span onPointerDown={(e) => resize(prop, e)} className="absolute -right-[3px] top-0 z-10 h-full w-[6px] cursor-col-resize hover:bg-tone-blue-solid/40" aria-hidden />}
+                {canEdit && <span onPointerDown={(e) => resize(prop, e)} className="absolute -end-[3px] top-0 z-10 h-full w-[6px] cursor-col-resize hover:bg-tone-blue-solid/40" aria-hidden />}
               </div>
             ))}
             {canEdit ? (
@@ -148,7 +149,7 @@ export default function TableView(p: ViewProps) {
                 type="button"
                 aria-label={t("db.addProperty")}
                 onClick={() => p.onSchema(addProperty(db, "text", t("db.prop.newName")).db)}
-                className="flex h-8 items-center border-l border-line-soft px-2 text-fg-4 transition-colors hover:bg-hover hover:text-fg"
+                className="flex h-8 items-center border-s border-line-soft px-2 text-fg-4 transition-colors hover:bg-hover hover:text-fg"
               >
                 <Plus className="size-3.5" />
               </button>
@@ -206,9 +207,9 @@ function GroupHeader({ group, prop, folded, onFold }: { group: Group; prop: DbPr
       <span className="text-[12.5px] font-medium text-fg">{group.label}</span>
     );
   return (
-    <div className="sticky left-0 flex h-9 items-center gap-1.5 px-1 pt-2">
+    <div className="sticky start-0 flex h-9 items-center gap-1.5 px-1 pt-2">
       <button type="button" aria-expanded={!folded} onClick={onFold} className="flex size-6 items-center justify-center rounded-md text-fg-3 hover:bg-hover">
-        <ChevronRight className={cn("size-3.5 transition-transform", !folded && "rotate-90")} />
+        <ChevronRight className={cn("size-3.5 transition-transform", !folded ? "rotate-90" : "rtl:rotate-180")} />
       </button>
       {label}
       <span className="mono text-[11.5px] text-fg-4">{group.rows.length}</span>
@@ -281,7 +282,7 @@ function TableRow({ row, line, nest, index, p, cols, selected, onSelect }: { row
               e.dataTransfer.setData(ROW_TYPE, row.id);
               e.dataTransfer.effectAllowed = "move";
             }}
-            className="absolute -left-5 flex h-full w-5 cursor-grab items-center justify-center text-fg-4 opacity-0 group-hover/row:opacity-100"
+            className="absolute -start-5 flex h-full w-5 cursor-grab items-center justify-center text-fg-4 opacity-0 group-hover/row:opacity-100"
             aria-hidden
           >
             <GripVertical className="size-3.5" />
@@ -291,7 +292,7 @@ function TableRow({ row, line, nest, index, p, cols, selected, onSelect }: { row
       </span>
       {p.props.map((prop) =>
         prop.type === "title" ? (
-          <div key={prop.id} role="gridcell" className="group/title relative flex h-9 min-w-0 items-center gap-1.5 border-l border-line-soft px-2 first-of-type:border-l-0" style={nest.on ? { paddingLeft: 4 + line.depth * INDENT } : undefined}>
+          <div key={prop.id} role="gridcell" className="group/title relative flex h-9 min-w-0 items-center gap-1.5 border-s border-line-soft px-2 first-of-type:border-s-0" style={nest.on ? { paddingInlineStart: 4 + line.depth * INDENT } : undefined}>
             {nest.on && <Disclosure line={line} onToggle={() => nest.toggle(row.id)} />}
             <PageIcon icon={row.icon} />
             {editing ? (
@@ -311,12 +312,12 @@ function TableRow({ row, line, nest, index, p, cols, selected, onSelect }: { row
                 className="h-7 min-w-0 flex-1 rounded bg-surface px-1 text-[13px] font-medium text-fg outline-none shadow-[0_0_0_2px_var(--focus)]"
               />
             ) : (
-              <button type="button" onClick={() => p.onOpen(row)} onDoubleClick={() => p.canEdit && setEditing(true)} className="min-w-0 flex-1 truncate text-left text-[13px] font-medium text-fg underline-offset-[3px] hover:underline">
+              <button type="button" onClick={() => p.onOpen(row)} onDoubleClick={() => p.canEdit && setEditing(true)} className="min-w-0 flex-1 truncate text-start text-[13px] font-medium text-fg underline-offset-[3px] hover:underline">
                 {row.title.trim() || <span className="text-fg-4">{t("untitled")}</span>}
               </button>
             )}
             {!editing && (
-              <span className="absolute right-1.5 flex items-center gap-1">
+              <span className="absolute end-1.5 flex items-center gap-1">
                 {nest.on && p.canEdit && <AddSubItem group="title" onAdd={() => nest.addUnder(row.id)} />}
                 <button
                   type="button"
@@ -330,12 +331,12 @@ function TableRow({ row, line, nest, index, p, cols, selected, onSelect }: { row
             )}
           </div>
         ) : (
-          <div key={prop.id} role="gridcell" className="flex h-9 min-w-0 items-stretch border-l border-line-soft">
+          <div key={prop.id} role="gridcell" className="flex h-9 min-w-0 items-stretch border-s border-line-soft">
             <Cell prop={prop} row={row} ctx={p.ctx} canEdit={p.canEdit} onChange={(v) => p.onUpdate(row.id, { [prop.id]: v })} onAddOption={p.onAddOption} />
           </div>
         ),
       )}
-      <span className="border-l border-line-soft" />
+      <span className="border-s border-line-soft" />
     </div>
   );
 }
@@ -345,7 +346,7 @@ function NewRow({ p, values }: { p: ViewProps; values?: Record<string, DbValue> 
   const [typing, setTyping] = useState(false);
   if (typing)
     return (
-      <div className="flex h-9 items-center gap-1.5 border-b border-line-soft pl-10 pr-2">
+      <div className="flex h-9 items-center gap-1.5 border-b border-line-soft ps-10 pe-2">
         <input
           autoFocus
           placeholder={t("db.newRowTitle")}
@@ -368,7 +369,7 @@ function NewRow({ p, values }: { p: ViewProps; values?: Record<string, DbValue> 
       </div>
     );
   return (
-    <button type="button" onClick={() => setTyping(true)} className="flex h-9 w-full items-center gap-1.5 border-b border-line-soft pl-9 text-[13px] text-fg-4 transition-colors hover:bg-hover hover:text-fg-2">
+    <button type="button" onClick={() => setTyping(true)} className="flex h-9 w-full items-center gap-1.5 border-b border-line-soft ps-9 text-[13px] text-fg-4 transition-colors hover:bg-hover hover:text-fg-2">
       <Plus className="size-3.5" />
       {t("db.new")}
     </button>

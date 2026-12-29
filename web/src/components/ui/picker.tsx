@@ -136,7 +136,7 @@ export function Picker(props: Single | Multi) {
                         )}
                         {i.icon}
                         <span className="flex-1 truncate">{i.label}</span>
-                        {i.hint && <span className="shrink-0 text-[11px] text-fg-4">{i.hint}</span>}
+                        {i.hint && <span dir="auto" className="shrink-0 text-[11px] text-fg-4">{i.hint}</span>}
                         {!props.multi && selected(i.value) && <Check className="text-fg" />}
                       </Command.Item>
                     ))}

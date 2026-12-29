@@ -97,7 +97,7 @@ function Bar({ share, tone }: { share: number | null; tone: "run" | "done" | "pa
           <div className={cn("absolute inset-0 opacity-40", fill)} />
         )
       ) : (
-        <motion.div className={cn("absolute inset-y-0 left-0 rounded-full", fill)} initial={false} animate={{ width: `${share * 100}%` }} transition={{ duration: reduce ? 0 : dur.slow, ease: ease.out }} />
+        <motion.div className={cn("absolute inset-y-0 start-0 rounded-full", fill)} initial={false} animate={{ width: `${share * 100}%` }} transition={{ duration: reduce ? 0 : dur.slow, ease: ease.out }} />
       )}
     </div>
   );
@@ -305,7 +305,7 @@ export function ImportCard({ x, admin }: { x: Import; admin: boolean }) {
           </p>
           <CredentialsForm source={x.source} value={creds} onChange={setCreds} errors={credErr} autoFocus={false} replacing />
           <div className="mt-3 flex items-center justify-end gap-2">
-            {credErr._ && <span className="mr-auto text-xs text-danger-fg">{credErr._}</span>}
+            {credErr._ && <span className="me-auto text-xs text-danger-fg">{credErr._}</span>}
             <Button type="submit" size="sm" variant="primary" loading={reconnect.isPending} disabled={!credentialsReady(x.source, creds, true)}>
               {t("progress.resumeWith")}
             </Button>
@@ -333,7 +333,7 @@ export function ImportCard({ x, admin }: { x: Import; admin: boolean }) {
               to="/inbox/$folder/{-$ticketId}"
               params={{ folder: "solved", ticketId: undefined }}
               search={tag ? { tag } : {}}
-              className="ml-auto inline-flex items-center gap-0.5 font-medium text-fg underline decoration-line-strong underline-offset-2 hover:decoration-fg"
+              className="ms-auto inline-flex items-center gap-0.5 font-medium text-fg underline decoration-line-strong underline-offset-2 hover:decoration-fg"
             >
               {t("progress.seeTickets")}
               <ArrowUpRight className="size-3" aria-hidden />
@@ -360,11 +360,11 @@ export function ImportCard({ x, admin }: { x: Import; admin: boolean }) {
             type="button"
             onClick={() => setProblemsOpen((o) => !o)}
             aria-expanded={problemsOpen}
-            className="flex w-full items-center gap-2 px-4 py-2 text-left text-[12px] text-fg-2 transition-colors hover:bg-hover"
+            className="flex w-full items-center gap-2 px-4 py-2 text-start text-[12px] text-fg-2 transition-colors hover:bg-hover"
           >
             <AlertTriangle className="size-3.5 text-tone-amber" aria-hidden />
             {t("progress.problems", { count: x.counts.skipped + x.counts.failed || x.problems.length })}
-            <ChevronDown className={cn("ml-auto size-3.5 text-fg-4 transition-transform duration-150", problemsOpen && "rotate-180")} aria-hidden />
+            <ChevronDown className={cn("ms-auto size-3.5 text-fg-4 transition-transform duration-150", problemsOpen && "rotate-180")} aria-hidden />
           </button>
           <AnimatePresence initial={false}>
             {problemsOpen && (

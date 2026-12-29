@@ -54,8 +54,8 @@ export default function Workspace() {
   return (
     <div>
       {hasWorkspaces && current && (
-        <Link to="/" className="-ml-1 mb-6 inline-flex h-6 items-center gap-0.5 rounded-md pl-0.5 pr-1.5 text-[12.5px] text-fg-3 hover:bg-hover hover:text-fg">
-          <ChevronLeft className="size-3.5" />
+        <Link to="/" className="-ms-1 mb-6 inline-flex h-6 items-center gap-0.5 rounded-md ps-0.5 pe-1.5 text-[12.5px] text-fg-3 hover:bg-hover hover:text-fg">
+          <ChevronLeft className="size-3.5 rtl:-scale-x-100" />
           {a("backTo", { name: current.name })}
         </Link>
       )}

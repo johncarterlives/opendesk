@@ -233,7 +233,7 @@ export function TicketLinks({ ticketId, canEdit }: { ticketId: string; canEdit: 
                 >
                   <span className="relative">
                     <ProviderMark provider={appOf(l)} name={source} icon={integrationOf(l)?.icon_url} size="sm" />
-                    {l.actor_type === "ai" && <SetByOllie size={10} note={t("links.byOllie", { name: ollie })} className="absolute -right-1 -top-1 ring-1 ring-surface" />}
+                    {l.actor_type === "ai" && <SetByOllie size={10} note={t("links.byOllie", { name: ollie })} className="absolute -end-1 -top-1 ring-1 ring-surface" />}
                   </span>
                   {url ? (
                     <a href={url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 outline-none" title={l.url}>
@@ -370,7 +370,7 @@ export function TicketLinks({ ticketId, canEdit }: { ticketId: string; canEdit: 
                     onClick={() => setTarget(c)}
                     aria-pressed={target?.id === c.id}
                     className={cn(
-                      "flex h-10 items-center gap-2.5 rounded-md px-2.5 text-left text-[12.5px] outline-none transition-[background-color,box-shadow] duration-150 hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--focus)] active:scale-[0.995]",
+                      "flex h-10 items-center gap-2.5 rounded-md px-2.5 text-start text-[12.5px] outline-none transition-[background-color,box-shadow] duration-150 hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--focus)] active:scale-[0.995]",
                       target?.id === c.id && "bg-active shadow-[inset_0_0_0_1px_var(--line-strong)]",
                     )}
                   >

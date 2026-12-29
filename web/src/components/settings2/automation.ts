@@ -1,5 +1,5 @@
 import { i18n } from "@/i18n";
-import type { Action, ActionType, AutomationTrigger, ConditionField, ConditionOp, Sentiment } from "@/lib/api/types";
+import type { Action, ActionType, AutomationTrigger, ConditionField, ConditionOp, Message, Sentiment } from "@/lib/api/types";
 import type { Tone } from "@/lib/tones";
 
 const tr = i18n.t as unknown as (key: string) => string;
@@ -194,4 +194,29 @@ export function mergeWindows(current: string): number[] {
 /** Picker items for a builder list: AI entries only when AI is on, but an entry already in use always shows. */
 export function offered<K extends string>(keys: K[], ai: ReadonlySet<K>, aiEnabled: boolean, current?: K): K[] {
   return keys.filter((k) => aiEnabled || !ai.has(k) || k === current);
+}
+
+/**
+ * The address a ticket's mail comes from, for an automation that matches mail like it: the sender of its
+ * first customer message, else the contact's address, as the from_email condition reads them. "" when it has none.
+ */
+export function ticketSender(messages: readonly Pick<Message, "kind" | "direction" | "from_email">[], contactEmail: string | null | undefined): string {
+  const first = messages.find((m) => m.kind === "reply" && m.direction === "inbound" && m.from_email.trim());
+  return (first?.from_email ?? contactEmail ?? "").trim().toLowerCase();
+}
+
+/** An address's domain as a from_email "contains" value ("@example.com"), or "" when it has none. */
+export function senderDomain(address: string): string {
+  const at = address.lastIndexOf("@");
+  return at > 0 && at < address.length - 1 ? address.slice(at).toLowerCase() : "";
+}
+
+/** Reply and forward prefixes a subject picks up along a thread ("Re:", "Fwd:", "AW:", "Re[2]:"). */
+const subjectPrefix = /^(?:re|fwd?|aw|wg|sv|vs)(?:\[\d+\])?\s*:\s*/i;
+
+/** A subject without its reply and forward prefixes, as a condition value (up to 500 characters). */
+export function cleanSubject(subject: string): string {
+  let s = subject.trim();
+  for (let next = s.replace(subjectPrefix, ""); next !== s; next = s.replace(subjectPrefix, "")) s = next.trim();
+  return s.slice(0, 500).trim();
 }

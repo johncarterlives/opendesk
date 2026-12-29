@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -37,6 +37,7 @@ import {
   actionNeedsValue,
   aiActions,
   callFields,
+  cleanSubject,
   durationFields,
   hasWaitCondition,
   isPhraseOp,
@@ -44,6 +45,7 @@ import {
   newAction,
   offered,
   phrases,
+  senderDomain,
   timeStarter,
   validMergeWindow,
   validPhrases,
@@ -124,6 +126,11 @@ export default function AutomationEdit() {
     from: "/app/settings/automations/$automationId",
   });
   const isNew = automationId === "new";
+  // A new automation for mail from one sender starts with that sender as its condition; the admin picks the actions.
+  const { from, subject } = useSearch({ from: "/app/settings/automations/$automationId" });
+  const like = isNew ? from : undefined;
+  const likeDomain = like ? senderDomain(like) : "";
+  const likeSubject = like && subject ? cleanSubject(subject) : "";
   const role = useRole();
   const display = useDisplay();
   const { data: all, isLoading } = useQuery({
@@ -145,6 +152,13 @@ export default function AutomationEdit() {
   const [actKeys, setActKeys] = useState<number[]>([]);
 
   const initial: Draft | null = useMemo(() => {
+    if (like)
+      return {
+        ...blank,
+        name: t("edit.like.name", { sender: like }).slice(0, 80),
+        conditions: [{ field: "from_email", op: "equals", value: like }],
+        actions: [],
+      };
     if (isNew) return blank;
     if (!existing) return null;
     return {
@@ -155,7 +169,7 @@ export default function AutomationEdit() {
       actions: existing.actions,
       enabled: existing.enabled,
     };
-  }, [isNew, existing]);
+  }, [isNew, existing, like, t]);
 
   const [draft, setDraft] = useState<Draft | null>(initial);
   const [showErrors, setShowErrors] = useState(false);
@@ -297,6 +311,27 @@ export default function AutomationEdit() {
   const removeAction = (i: number) => {
     setActKeys((k) => k.filter((_, j) => j !== i));
     set({ actions: draft.actions.filter((_, j) => j !== i) });
+  };
+
+  // The sender's condition switches between the one address and everyone at its domain.
+  const likeSenderAt = like && likeDomain
+    ? draft.conditions.findIndex((c) => !isFieldRule(c) && c.field === "from_email" && ((c.op === "equals" && c.value === like) || (c.op === "contains" && c.value === likeDomain)))
+    : -1;
+  const likeIsDomain = likeSenderAt >= 0 && draft.conditions[likeSenderAt].op === "contains";
+  const toggleLikeDomain = () =>
+    set({
+      conditions: draft.conditions.map((c, i) =>
+        i === likeSenderAt && like ? (likeIsDomain ? { field: "from_email", op: "equals", value: like } : { field: "from_email", op: "contains", value: likeDomain }) : c,
+      ),
+    });
+
+  // The ticket's subject can be matched too, while no subject condition of the admin's own is there.
+  const subjectAt = draft.conditions.findIndex((c) => !isFieldRule(c) && c.field === "subject" && c.op === "contains" && c.value === likeSubject);
+  const ownSubject = draft.conditions.some((c, i) => i !== subjectAt && !isFieldRule(c) && c.field === "subject");
+  const toggleLikeSubject = () => {
+    if (subjectAt >= 0) return removeCondition(subjectAt);
+    setCondKeys((k) => [...k, seq.current++]);
+    set({ conditions: [...draft.conditions, { field: "subject", op: "contains", value: likeSubject }] });
   };
 
   const submit = () => {
@@ -449,10 +484,24 @@ export default function AutomationEdit() {
               </motion.div>
             ))}
           </AnimatePresence>
-          <div className="px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
             <Button size="xs" variant="ghost" icon={<Plus className="size-3" />} onClick={addCondition}>
               {t("edit.addCondition")}
             </Button>
+            {(likeSenderAt >= 0 || (likeSubject && !ownSubject)) && (
+              <div className="flex flex-wrap items-center gap-1">
+                {likeSubject && !ownSubject && (
+                  <Button size="xs" variant="ghost" onClick={toggleLikeSubject}>
+                    {subjectAt >= 0 ? t("edit.like.noSubject") : t("edit.like.subject")}
+                  </Button>
+                )}
+                {likeSenderAt >= 0 && (
+                  <Button size="xs" variant="ghost" onClick={toggleLikeDomain}>
+                    {likeIsDomain ? t("edit.like.sender", { address: like }) : t("edit.like.domain", { domain: likeDomain.slice(1) })}
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
         </Step>
 
@@ -502,11 +551,11 @@ export default function AutomationEdit() {
 /** One card in the flow, hung on a thin vertical rail with a step dot. */
 function Step({ n, title, hint, children, last, hue }: { n: number; title: ReactNode; hint?: string; children: ReactNode; last?: boolean; hue: Tone }) {
   return (
-    <div className="relative pb-5 pl-9 last:pb-0">
-      {!last && <span aria-hidden className="absolute bottom-0 left-[11px] top-7 w-px bg-line" />}
+    <div className="relative pb-5 ps-9 last:pb-0">
+      {!last && <span aria-hidden className="absolute bottom-0 start-[11px] top-7 w-px bg-line" />}
       <span
         aria-hidden
-        className={cn("mono absolute left-0 top-2 flex size-6 items-center justify-center rounded-md text-[11px] font-semibold", tone[hue].chip)}
+        className={cn("mono absolute start-0 top-2 flex size-6 items-center justify-center rounded-md text-[11px] font-semibold", tone[hue].chip)}
       >
         {n}
       </span>
@@ -633,7 +682,7 @@ function ActionRow({
       control = (
         <span className="text-[12px] text-fg-3">
           {t("automation.ai_triage_hint")}
-          {n !== null && <span className="mono ml-1.5 whitespace-nowrap text-[11px] text-fg-4">{t("automation.per_run", { cost: formatUsd(n, { precise: true }) })}</span>}
+          {n !== null && <span className="mono ms-1.5 whitespace-nowrap text-[11px] text-fg-4">{t("automation.per_run", { cost: formatUsd(n, { precise: true }) })}</span>}
         </span>
       );
       break;
@@ -658,7 +707,7 @@ function ActionRow({
       {rich && (
         <div
           className={cn(
-            "ml-11 mt-2 rounded-md border focus-within:border-fg-3 focus-within:shadow-[0_0_0_3px_var(--focus)]",
+            "ms-11 mt-2 rounded-md border focus-within:border-fg-3 focus-within:shadow-[0_0_0_3px_var(--focus)]",
             invalid ? "border-danger" : "border-line",
             a.type === "add_note" && "bg-note",
           )}
@@ -673,15 +722,15 @@ function ActionRow({
       {a.type === "forward_email" && (
         <div
           className={cn(
-            "ml-11 mt-2 overflow-hidden rounded-md border focus-within:border-fg-3 focus-within:shadow-[0_0_0_3px_var(--focus)]",
+            "ms-11 mt-2 overflow-hidden rounded-md border focus-within:border-fg-3 focus-within:shadow-[0_0_0_3px_var(--focus)]",
             invalid ? "border-danger" : "border-line",
           )}
         >
-          <EmailChips label={ts("edit.forwardTo")} values={a.to ?? []} onChange={(to) => onChange({ ...a, to })} />
+          <EmailChips label={ts("edit.forwardTo")} values={a.to ?? []} onChange={(to) => onChange({ ...a, to })} contacts={false} />
           <RichEditor value={a.value} onChange={set} placeholder={ts("edit.forwardNotePlaceholder")} contentClassName="min-h-[56px]" ariaLabel={ts("edit.forwardNote")} />
         </div>
       )}
-      {hint && <RuleHint className={cn("ml-11", (rich || a.type === "forward_email") && "mt-1.5")}>{hint}</RuleHint>}
+      {hint && <RuleHint className={cn("ms-11", (rich || a.type === "forward_email") && "mt-1.5")}>{hint}</RuleHint>}
     </div>
   );
 }

@@ -53,14 +53,14 @@ export function GoogleWorkspaceTrust({ clientId, defaultOpen = false }: { client
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 text-left outline-none focus-visible:shadow-[0_0_0_3px_var(--focus)]"
+        className="flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 text-start outline-none focus-visible:shadow-[0_0_0_3px_var(--focus)]"
       >
         <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-fg-3" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block text-[12.5px] font-medium">{t("connect.workspace.title")}</span>
           <span className="block text-[12px] leading-[18px] text-fg-3">{t("connect.workspace.hint")}</span>
         </span>
-        <ChevronRight className={cn("mt-0.5 size-3.5 shrink-0 text-fg-3 transition-transform duration-150 motion-reduce:transition-none", open && "rotate-90")} aria-hidden />
+        <ChevronRight className={cn("mt-0.5 size-3.5 shrink-0 text-fg-3 transition-transform duration-150 motion-reduce:transition-none", open ? "rotate-90" : "rtl:rotate-180")} aria-hidden />
       </button>
       {open && (
         <div className="px-3 pb-3 pt-0.5 animate-rise-in motion-reduce:animate-none">
@@ -79,7 +79,7 @@ export function PersonalGmailNote({ onUseAppPassword }: { onUseAppPassword: () =
       <KeyRound className="mt-0.5 size-3.5 shrink-0 text-fg-3" aria-hidden />
       <div className="min-w-0 flex-1 text-[12px] leading-[18px] text-fg-2">
         {t("connect.personalGmail")}
-        <button type="button" onClick={onUseAppPassword} className="ml-1 font-medium text-fg underline-offset-2 hover:underline">
+        <button type="button" onClick={onUseAppPassword} className="ms-1 font-medium text-fg underline-offset-2 hover:underline">
           {t("connect.useAppPassword")}
         </button>
       </div>

@@ -166,13 +166,17 @@ func (w *writer) team(group string) *uuid.UUID {
 type record struct {
 	localID   uuid.UUID
 	updatedAt *time.Time
+	// created is false for a ticket the workspace had before the import found it (an
+	// email that arrived here on its own): the workspace, not the source, owns its status
+	// and assignee.
+	created bool
 }
 
 func (w *writer) lookup(ctx context.Context, q db.Querier, kind, externalID string) (*record, error) {
 	var r record
-	err := q.QueryRow(ctx, `SELECT local_id, source_updated_at FROM import_records
+	err := q.QueryRow(ctx, `SELECT local_id, source_updated_at, created FROM import_records
 		WHERE workspace_id = $1 AND source = $2 AND account_key = $3 AND kind = $4 AND external_id = $5`,
-		w.x.WorkspaceID, w.x.Source, w.x.AccountKey, kind, externalID).Scan(&r.localID, &r.updatedAt)
+		w.x.WorkspaceID, w.x.Source, w.x.AccountKey, kind, externalID).Scan(&r.localID, &r.updatedAt, &r.created)
 	if db.IsNotFound(err) {
 		return nil, nil
 	}
@@ -518,6 +522,14 @@ func (w *writer) writeTicket(ctx context.Context, t *source.Ticket) (outcome, er
 		return 0, err
 	}
 	msgs = slices.DeleteFunc(slices.Clone(msgs), func(m source.Message) bool { return written[m.ID] })
+	var joined *record
+	if prev == nil && w.x.UpdatedSince != nil {
+		// A sync's new ticket may be an email the workspace already has, arrived on its
+		// own (a mailbox copying the same address): its messages join that ticket.
+		if joined, err = w.received(ctx, t, msgs); err != nil {
+			return 0, err
+		}
+	}
 	counts := w.x.Counts
 	files, err := w.copyFiles(ctx, t, msgs)
 	if err != nil {
@@ -530,7 +542,7 @@ func (w *writer) writeTicket(ctx context.Context, t *source.Ticket) (outcome, er
 			return err
 		}
 		var err error
-		result, err = w.writeTicketTx(ctx, tx, t, msgs, files)
+		result, err = w.writeTicketTx(ctx, tx, t, msgs, files, joined)
 		if err != nil {
 			return err
 		}
@@ -545,11 +557,14 @@ func (w *writer) writeTicket(ctx context.Context, t *source.Ticket) (outcome, er
 	return result, err
 }
 
-func (w *writer) writeTicketTx(ctx context.Context, tx pgx.Tx, t *source.Ticket, msgs []source.Message, files map[string][]copied) (outcome, error) {
+func (w *writer) writeTicketTx(ctx context.Context, tx pgx.Tx, t *source.Ticket, msgs []source.Message, files map[string][]copied, joined *record) (outcome, error) {
 	wid := w.x.WorkspaceID
 	prev, err := w.lookup(ctx, tx, "ticket", t.ID)
 	if err != nil {
 		return 0, err
+	}
+	if prev == nil && joined != nil {
+		prev = joined
 	}
 	var updatedAt *time.Time
 	if !t.UpdatedAt.IsZero() {
@@ -627,11 +642,36 @@ func (w *writer) writeTicketTx(ctx context.Context, tx pgx.Tx, t *source.Ticket,
 		if written[m.ID] {
 			continue
 		}
+		if m.MessageID != "" {
+			// The email arrived here on its own: it is that message, not a second copy. One
+			// the source already gave another message stays that one's: rows can repeat a
+			// Message-ID.
+			var have uuid.UUID
+			err := tx.QueryRow(ctx, `SELECT m.id FROM messages m WHERE m.workspace_id = $1 AND m.ticket_id = $2 AND m.email_message_id = $3
+				AND m.kind = 'reply' AND m.deleted_at IS NULL AND `+unclaimed(4), wid, ticketID, m.MessageID, w.x.Source, w.x.AccountKey).Scan(&have)
+			if err == nil {
+				if err := w.remember(ctx, tx, "message", m.ID, have, false, nil); err != nil {
+					return 0, err
+				}
+				continue
+			}
+			if !db.IsNotFound(err) {
+				return 0, err
+			}
+		}
 		nm, ok, err := w.message(ctx, tx, ticketID, contactID, requesterEmail, m, files[m.ID], t.Subject, t.Channel == "email")
 		if err != nil {
 			return 0, err
 		}
 		if !ok {
+			continue
+		}
+		if have, found, err := w.sameEmail(ctx, tx, ticketID, nm); err != nil {
+			return 0, err
+		} else if found {
+			if err := w.remember(ctx, tx, "message", m.ID, have, false, nil); err != nil {
+				return 0, err
+			}
 			continue
 		}
 		msg, err := domain.AddMessage(ctx, tx, w.s.d.Jobs, nm)
@@ -651,7 +691,12 @@ func (w *writer) writeTicketTx(ctx context.Context, tx pgx.Tx, t *source.Ticket,
 	}
 	w.x.Counts.Messages += added
 
-	if prev != nil {
+	// A ticket the workspace received itself keeps its own status and assignee: the source's
+	// copy is still open only because nobody worked it there, and writing that status back
+	// would reopen a ticket closed here (an automation, a teammate) without a trace. Its
+	// assignee sees it even in a private team, so who that is stays decided here.
+	received := prev != nil && !prev.created
+	if prev != nil && !received {
 		// The source may have assigned the ticket since an earlier run; one it leaves
 		// unassigned keeps whoever has it here.
 		if a := w.agentUser(t.AssigneeID, ""); a != nil {
@@ -661,7 +706,7 @@ func (w *writer) writeTicketTx(ctx context.Context, tx pgx.Tx, t *source.Ticket,
 			}
 		}
 	}
-	if err := w.settle(ctx, tx, ticketID, t); err != nil {
+	if err := w.settle(ctx, tx, ticketID, t, received); err != nil {
 		return 0, err
 	}
 	given, err := w.label(ctx, tx, ticketID, t)
@@ -688,6 +733,38 @@ func (w *writer) writeTicketTx(ctx context.Context, tx pgx.Tx, t *source.Ticket,
 		w.x.Counts.Updated++
 	}
 	return result, nil
+}
+
+// unclaimed is the predicate for a message m that none of the account's own messages is yet,
+// with the source bound as $n and its account key as $n+1.
+func unclaimed(n int) string {
+	return fmt.Sprintf(`NOT EXISTS (SELECT 1 FROM import_records r WHERE r.workspace_id = m.workspace_id AND r.source = $%d
+		AND r.account_key = $%d AND r.kind = 'message' AND r.local_id = m.id)`, n, n+1)
+}
+
+// sameEmailWindow is how far apart the source's time for a message and the time the
+// workspace received the same email can be.
+const sameEmailWindow = 10 * time.Second
+
+// sameEmail finds the email a source message already is when the source gave no
+// Message-ID to match on (Front's listings leave headers out): an email this ticket
+// received itself, from the same sender, with the same text, within seconds of it.
+// Only received emails no other of the source's messages is match, so two of the source's
+// own messages are never folded.
+func (w *writer) sameEmail(ctx context.Context, tx pgx.Tx, ticketID uuid.UUID, nm domain.NewMessage) (uuid.UUID, bool, error) {
+	var id uuid.UUID
+	if nm.EmailMessageID != nil || nm.Direction != "inbound" || nm.FromEmail == "" || strings.TrimSpace(nm.BodyText) == "" {
+		return id, false, nil
+	}
+	err := tx.QueryRow(ctx, `SELECT m.id FROM messages m WHERE m.workspace_id = $1 AND m.ticket_id = $2 AND m.direction = 'inbound' AND m.kind = 'reply'
+		AND m.email_message_id IS NOT NULL AND m.deleted_at IS NULL AND lower(m.from_email) = $3 AND m.body_text = $6
+		AND m.created_at BETWEEN $7::timestamptz - $8 * interval '1 second' AND $7::timestamptz + $8 * interval '1 second' AND `+unclaimed(4)+`
+		ORDER BY abs(extract(epoch FROM m.created_at - $7::timestamptz)) LIMIT 1`,
+		w.x.WorkspaceID, ticketID, nm.FromEmail, w.x.Source, w.x.AccountKey, nm.BodyText, nm.CreatedAt, int(sameEmailWindow/time.Second)).Scan(&id)
+	if db.IsNotFound(err) {
+		return id, false, nil
+	}
+	return id, err == nil, err
 }
 
 func inlineIDs(cs []copied) []uuid.UUID {
@@ -847,7 +924,7 @@ func (w *writer) follow(ctx context.Context, tx pgx.Tx, ticketID uuid.UUID, t *s
 	if err := tx.QueryRow(ctx, `SELECT t.channel = 'chat'
 		OR EXISTS (SELECT 1 FROM activities a WHERE a.workspace_id = $1 AND a.ticket_id = $2 AND a.type = 'contact_changed')
 		OR EXISTS (SELECT 1 FROM messages m WHERE m.workspace_id = $1 AND m.ticket_id = $2 AND NOT EXISTS (SELECT 1 FROM import_records r
-			WHERE r.workspace_id = $1 AND r.kind = 'message' AND r.local_id = m.id))
+			WHERE r.workspace_id = $1 AND r.kind = 'message' AND r.local_id = m.id AND r.created))
 		FROM tickets t WHERE t.workspace_id = $1 AND t.id = $2`, wid, ticketID).Scan(&kept); err != nil || kept {
 		return current, err
 	}
@@ -930,7 +1007,7 @@ func (w *writer) absorb(ctx context.Context, tx pgx.Tx, into uuid.UUID, t *sourc
 		var other bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM messages m WHERE m.workspace_id = $1 AND m.ticket_id = $2
 			AND NOT EXISTS (SELECT 1 FROM import_records r WHERE r.workspace_id = $1 AND r.source = $3 AND r.account_key = $4
-				AND r.kind = 'message' AND r.external_id = ANY($5) AND r.local_id = m.id))`,
+				AND r.kind = 'message' AND r.external_id = ANY($5) AND r.local_id = m.id AND r.created))`,
 			wid, o, w.x.Source, w.x.AccountKey, ext).Scan(&other); err != nil {
 			return err
 		}
@@ -945,10 +1022,11 @@ func (w *writer) absorb(ctx context.Context, tx pgx.Tx, into uuid.UUID, t *sourc
 }
 
 // retire closes the copy of a ticket the source has since left out (trashed, spam, or
-// merged into another). A ticket never imported, or already solved or closed, is left be.
+// merged into another). A ticket never imported, one the workspace received itself, or one
+// already solved or closed is left be.
 func (w *writer) retire(ctx context.Context, t *source.Ticket) error {
 	prev, err := w.lookup(ctx, w.s.d.DB.Pool, "ticket", t.ID)
-	if err != nil || prev == nil {
+	if err != nil || prev == nil || !prev.created {
 		return err
 	}
 	_, err = w.s.d.DB.Pool.Exec(ctx, `UPDATE tickets SET status = 'closed',
@@ -960,8 +1038,10 @@ func (w *writer) retire(ctx context.Context, t *source.Ticket) error {
 }
 
 // settle sets what history says about a ticket once its messages are in: its status
-// and when it was solved and closed, its satisfaction rating and its last change.
-func (w *writer) settle(ctx context.Context, tx pgx.Tx, id uuid.UUID, t *source.Ticket) error {
+// and when it was solved and closed, its satisfaction rating and its last change. With
+// keepStatus (a ticket the workspace received itself) only the rating and last change
+// are written.
+func (w *writer) settle(ctx context.Context, tx pgx.Tx, id uuid.UUID, t *source.Ticket, keepStatus bool) error {
 	status := t.Status
 	if w.x.Options.Statuses == "closed" || !slices.Contains(domain.Statuses, status) {
 		status = domain.StatusClosed
@@ -974,6 +1054,11 @@ func (w *writer) settle(ctx context.Context, tx pgx.Tx, id uuid.UUID, t *source.
 	if t.CSAT >= 1 && t.CSAT <= 5 {
 		c := t.CSAT
 		csat = &c
+	}
+	if keepStatus {
+		_, err := tx.Exec(ctx, `UPDATE tickets SET csat_score = COALESCE($3, csat_score), updated_at = GREATEST(updated_at, $4)
+			WHERE workspace_id = $1 AND id = $2`, w.x.WorkspaceID, id, csat, updated)
+		return err
 	}
 	_, err := tx.Exec(ctx, `UPDATE tickets SET status = $3,
 		solved_at = CASE WHEN $3 IN ('solved', 'closed') THEN COALESCE($4, solved_at, $5) END,
@@ -1303,4 +1388,55 @@ func (w *writer) collection(ctx context.Context, tx pgx.Tx, rawName string) (*uu
 		return nil, err
 	}
 	return &id, nil
+}
+
+// received finds the ticket a sync's new source ticket already is: one whose email the
+// workspace received on its own, with the same Message-ID from the same sender, and no
+// import brought. An email in a side conversation, or on a ticket in spam, is not one: what
+// the customer and the team wrote there is not this conversation. Nor is a ticket others can
+// see when the source's group maps to a private team, whose conversations stay in it. It
+// reads the emails' threading headers first when the source lists them without
+// (source.Threader), and keeps what it read on msgs. nil when there is none.
+func (w *writer) received(ctx context.Context, t *source.Ticket, msgs []source.Message) (*record, error) {
+	th, _ := w.src.(source.Threader)
+	var found *record
+	for i := range msgs {
+		m := &msgs[i]
+		if m.Note {
+			continue
+		}
+		if m.MessageID == "" && th != nil {
+			h, err := th.Threading(ctx, m.ID)
+			if err != nil {
+				if haltsThreading(ctx, err) {
+					return nil, err
+				}
+				continue
+			}
+			m.MessageID, m.InReplyTo, m.References = h.MessageID, h.InReplyTo, h.References
+		}
+		from := m.Author.Email
+		if from == "" && t.Requester != nil {
+			from = t.Requester.Email
+		}
+		from = strings.ToLower(strings.TrimSpace(from))
+		if m.MessageID == "" || m.Agent || from == "" || found != nil {
+			continue
+		}
+		var id uuid.UUID
+		err := w.s.d.DB.Pool.QueryRow(ctx, `SELECT m.ticket_id FROM messages m JOIN tickets t ON t.id = m.ticket_id
+			WHERE m.workspace_id = $1 AND m.email_message_id = $2 AND lower(m.from_email) = $3
+				AND m.kind = 'reply' AND m.direction = 'inbound' AND m.deleted_at IS NULL AND t.deleted_at IS NULL AND NOT t.spam
+				AND (t.team_id IS NOT DISTINCT FROM $4 OR NOT EXISTS (SELECT 1 FROM teams g WHERE g.workspace_id = $1 AND g.id = $4 AND g.private))
+				AND NOT EXISTS (SELECT 1 FROM import_records r WHERE r.workspace_id = $1 AND r.kind = 'ticket' AND r.local_id = m.ticket_id)`,
+			w.x.WorkspaceID, m.MessageID, from, w.team(t.GroupID)).Scan(&id)
+		if db.IsNotFound(err) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		found = &record{localID: id}
+	}
+	return found, nil
 }

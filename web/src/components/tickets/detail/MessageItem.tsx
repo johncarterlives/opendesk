@@ -55,7 +55,7 @@ function Body({ body, className }: { body: SanitizedBody; className?: string }) 
 function HeldImages({ onLoad }: { onLoad: () => void }) {
   const { t } = useTranslation("inbox");
   return (
-    <div className="mb-2.5 flex items-center gap-2 rounded-md bg-sunken py-1 pl-2.5 pr-1 text-[11.5px] text-fg-3">
+    <div className="mb-2.5 flex items-center gap-2 rounded-md bg-sunken py-1 ps-2.5 pe-1 text-[11.5px] text-fg-3">
       <ImageOff className="size-3.5 shrink-0 text-fg-4" />
       <span className="min-w-0 flex-1">{t("message.imagesHeld")}</span>
       <Button size="xs" variant="secondary" className="shrink-0" onClick={onLoad}>
@@ -79,7 +79,7 @@ function Original({ id, inbound, remote, onLoadImages }: { id: string; inbound: 
   return (
     <div className="mt-3">
       {body.held > 0 && <HeldImages onLoad={onLoadImages} />}
-      <Body body={body} className={body.designed ? undefined : "border-l-2 border-line pl-3 text-[13px] text-fg-2"} />
+      <Body body={body} className={body.designed ? undefined : "border-s-2 border-line ps-3 text-[13px] text-fg-2"} />
     </div>
   );
 }
@@ -102,9 +102,9 @@ function SentAsReply({ m, name, admin }: { m: Message; name: string; admin: bool
   };
   return (
     <article id={`m-${m.id}`} aria-label={t("message.sentAsReplyLabel", { name })} className="rounded-lg border border-dashed border-note-line bg-note px-4 py-2">
-      <div className="flex items-center gap-2 text-[12px] text-fg-3">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-fg-3">
         <Lock className={cn("size-3.5 shrink-0", tone.amber.text)} />
-        <span className="min-w-0 flex-1">{t("message.sentAsReply", { name })}</span>
+        <span className="min-w-[12rem] flex-1">{t("message.sentAsReply", { name })}</span>
         <Tooltip content={fullDate(m.created_at)}>
           <time dateTime={m.created_at} className="mono shrink-0 text-[11px] text-fg-4">
             {messageTime(m.created_at)}
@@ -164,9 +164,10 @@ function DeletedMessage({ m, name, admin }: { m: Message; name: string; admin: b
   };
   return (
     <article id={`m-${m.id}`} aria-label={t("message.deletedLabel", { name })} className="rounded-lg border border-dashed border-line px-4 py-2.5">
-      <div className="flex items-center gap-2 text-[12px] text-fg-3">
+      {/* On a phone the buttons wrap under the sentence instead of squeezing it a word a line. */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-fg-3">
         <Trash2 className="size-3.5 shrink-0 text-fg-4" />
-        <span className="min-w-0 flex-1">
+        <span className="min-w-[12rem] flex-1">
           {own
             ? t(m.kind === "note" ? "message.deletedOwnNote" : "message.deletedOwnMessage", { who })
             : t(m.kind === "note" ? "message.deletedNote" : "message.deletedMessage", { who, name })}
@@ -215,7 +216,7 @@ function HeldDelivery({ id }: { id: string }) {
   const left = Math.max(1, Math.ceil((at - now) / 1000));
   return (
     <span className="flex items-center gap-0.5">
-      <span className="mono mr-1 text-[11px] text-fg-4 tabular-nums">{t("outbox.sendingIn", { n: left })}</span>
+      <span className="mono me-1 text-[11px] text-fg-4 tabular-nums">{t("outbox.sendingIn", { n: left })}</span>
       <Tooltip content={t("outbox.asNote")}>
         <Button size="xs" variant="ghost" square aria-label={t("outbox.asNote")} icon={<Lock className="size-3" />} onClick={() => asNote(id)} />
       </Tooltip>
@@ -418,7 +419,7 @@ function ThreadBar({ thread, actions, first }: { thread: Thread; actions?: Threa
       )}
       {closed && <span className="shrink-0 rounded-sm bg-hover px-1.5 text-[10.5px] text-fg-3">{t("message.threadClosed")}</span>}
       {actions && (
-        <span className="ml-auto flex items-center gap-1">
+        <span className="ms-auto flex items-center gap-1">
           <Button size="xs" variant="ghost" icon={<Reply className="size-3" />} onClick={() => actions.reply(thread)}>
             {t("message.replyInThread")}
           </Button>
@@ -612,10 +613,13 @@ export const MessageItem = memo(function MessageItem({
         highlight && "shadow-[0_0_0_3px_var(--focus)]",
       )}
     >
-      <header className="flex items-center gap-2.5 px-4 pt-3">
+      <header className="@container flex items-center gap-2.5 px-4 pt-3">
         {bot ? <BotRefFace bot={bot} size={24} /> : m.ai ? <OllieAvatar size={24} /> : <Avatar name={name} src={avatar} size="md" />}
-        <div className="flex min-w-0 flex-1 items-baseline gap-2">
-          <span className="max-w-[50%] shrink-0 truncate text-[13px] font-medium" data-ph-mask={m.author.contact ? true : undefined}>
+        {/* overflow-hidden: in a narrow message the row clips; it never runs under the time beside it.
+            The addresses (shrink-[999]) give way before the author's name does. */}
+        <div className="flex min-w-0 flex-1 items-baseline gap-2 overflow-hidden">
+          {/* A note's name shares the row with the lock alone, so it may take the room. */}
+          <span className={cn("min-w-[2.5rem] truncate text-[13px] font-medium @sm:min-w-0", !note && "max-w-[50%]")} data-author data-ph-mask={m.author.contact ? true : undefined}>
             {name}
           </span>
           <AiAuthorLabel m={m} />
@@ -623,10 +627,12 @@ export const MessageItem = memo(function MessageItem({
           {outbound && m.from_account && <OwnAddress />}
           {note ? (
             <span className="flex shrink-0 items-center gap-1 text-[11.5px] font-medium text-fg-2">
-              <Lock className={cn("size-3", tone.amber.text)} /> {t("message.internalNote")}
+              {/* In a narrow message the lock and the note's amber frame say it; the words need the room. */}
+              <Lock className={cn("size-3", tone.amber.text)} />
+              <span className="sr-only @sm:not-sr-only">{t("message.internalNote")}</span>
             </span>
           ) : outbound ? (
-            <span className="min-w-0 truncate text-[11.5px] text-fg-3" data-ph-mask>
+            <span className="min-w-0 shrink-[999] truncate text-[11.5px] text-fg-3" data-ph-mask>
               {address && (
                 <span className="text-fg-2">
                   {t("message.fromAddress", { name: m.from_name || name, address })}
@@ -637,7 +643,7 @@ export const MessageItem = memo(function MessageItem({
               {m.cc.length > 0 && `, cc ${m.cc.join(", ")}`}
             </span>
           ) : (
-            <span className="min-w-0 truncate text-[11.5px] text-fg-3" data-ph-mask>
+            <span className="min-w-0 shrink-[999] truncate text-[11.5px] text-fg-3" data-ph-mask>
               {m.from_email}
               {originalTo && " "}
               {originalTo ? (
@@ -665,7 +671,7 @@ export const MessageItem = memo(function MessageItem({
               <button
                 type="button"
                 aria-label={t(note ? "message.menu" : "message.replyMenu")}
-                className="ml-auto flex size-6 shrink-0 items-center justify-center rounded-md text-fg-4 opacity-0 transition-opacity hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/msg:opacity-100 data-[state=open]:opacity-100"
+                className="ms-auto flex size-6 shrink-0 items-center justify-center rounded-md text-fg-4 opacity-0 transition-opacity hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/msg:opacity-100 data-[state=open]:opacity-100"
               >
                 <MoreHorizontal className="size-3.5" />
               </button>
@@ -720,7 +726,7 @@ export const MessageItem = memo(function MessageItem({
           </Menu>
         )}
       </header>
-      <div className="px-4 pb-3.5 pl-[50px] pt-1">
+      <div className="px-4 pb-3.5 ps-[50px] pt-1">
         {inThread && thread && <ThreadBar thread={thread} actions={threadActions} first={threadFirst} />}
         {(replyTo || (inbound && m.form_sender) || recipients) && (
           <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] text-fg-3" data-ph-mask>
@@ -756,7 +762,7 @@ export const MessageItem = memo(function MessageItem({
             <button
               type="button"
               onClick={() => setViewingSent(true)}
-              className="mt-2 inline-flex h-6 items-center gap-1.5 rounded-md px-1.5 -ml-1.5 text-[11.5px] text-fg-3 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+              className="mt-2 inline-flex h-6 items-center gap-1.5 rounded-md px-1.5 -ms-1.5 text-[11.5px] text-fg-3 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
             >
               <Mail className="size-3.5 text-fg-4" />
               {t("message.viewSent")}

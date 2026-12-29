@@ -39,7 +39,7 @@ function ClearButton({ label, onClick }: { label: string; onClick: () => void })
         e.stopPropagation();
         onClick();
       }}
-      className="-mr-0.5 flex size-4 items-center justify-center rounded-sm text-fg-4 hover:bg-active hover:text-fg"
+      className="-me-0.5 flex size-4 items-center justify-center rounded-sm text-fg-4 hover:bg-active hover:text-fg"
     >
       <X className="size-3" />
     </button>
@@ -156,7 +156,7 @@ export function DirectoryFilters(props: Props) {
         </Button>
       )}
 
-      <div className="ml-auto">
+      <div className="ms-auto">
         <Menu>
           <MenuTrigger asChild>
             <button type="button" className={`${chip} ${idle}`}>

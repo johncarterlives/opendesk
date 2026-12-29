@@ -12,7 +12,7 @@ export function AwayPill() {
   const { t } = useTranslation("collab");
   return (
     <Tooltip content={t("nav.awayTip")}>
-      <span className="ml-auto flex shrink-0">
+      <span className="ms-auto flex shrink-0">
         <Badge tone="amber" className="h-4 rounded-[4px] px-1 text-[10px]">
           {t("nav.away")}
         </Badge>
@@ -50,7 +50,7 @@ export function AccountTags({ account }: { account: MailAccount }) {
   const aliases = aliasesOf(account);
   if (!away && !aliases.length) return null;
   return (
-    <span className="ml-auto flex shrink-0 items-center gap-1">
+    <span className="ms-auto flex shrink-0 items-center gap-1">
       {away && <AwayPill />}
       {aliases.length > 0 && <AliasIndicator aliases={aliases} />}
     </span>

@@ -444,7 +444,7 @@ function SourceDrawer({
                   {s.kind === "website" ? t("knowledge.editCrawl") : t("knowledge.edit")}
                 </Button>
               )}
-              <label className="ml-auto flex items-center gap-2 text-[12.5px] text-fg-2">
+              <label className="ms-auto flex items-center gap-2 text-[12.5px] text-fg-2">
                 {t("knowledge.useForAnswers")}
                 <Switch checked={s.enabled} onCheckedChange={onToggle} aria-label={t("knowledge.useForAnswers")} />
               </label>
@@ -476,7 +476,7 @@ function SourceDrawer({
                   <div className="flex flex-col gap-1.5">
                     {s.website.include.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1">
-                        <span className="mr-1 text-[11.5px] text-fg-3">{t("knowledge.only")}</span>
+                        <span className="me-1 text-[11.5px] text-fg-3">{t("knowledge.only")}</span>
                         {s.website.include.map((p) => (
                           <MonoChip key={p}>{p}</MonoChip>
                         ))}
@@ -484,7 +484,7 @@ function SourceDrawer({
                     )}
                     {s.website.exclude.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1">
-                        <span className="mr-1 text-[11.5px] text-fg-3">{t("knowledge.skip")}</span>
+                        <span className="me-1 text-[11.5px] text-fg-3">{t("knowledge.skip")}</span>
                         {s.website.exclude.map((p) => (
                           <MonoChip key={p}>{p}</MonoChip>
                         ))}

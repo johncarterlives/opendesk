@@ -151,7 +151,7 @@ export function StrengthMeter({ password, userInputs }: { password: string; user
             </span>
           ))}
         </div>
-        <span className="mono shrink-0 whitespace-nowrap text-right text-[11px] text-fg-3">{label}</span>
+        <span className="mono shrink-0 whitespace-nowrap text-end text-[11px] text-fg-3">{label}</span>
       </div>
       {warning && !short && score < 3 && <p className="text-[11.5px] leading-4 text-fg-3">{warningKey ? a(warningKey) : warning}</p>}
     </div>

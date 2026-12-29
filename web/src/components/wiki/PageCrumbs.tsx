@@ -30,13 +30,13 @@ export function PageCrumbs({ area, isPrivate, parents }: { area: WikiArea; isPri
     <>
       {/* On a phone: the parent, or the area's home, as a back link. */}
       {parent ? (
-        <Link {...pageTo({ id: parent.id, area })} className={`${crumbLink} -ml-1 sm:hidden`} aria-label={t("page.backTo", { title: title(parent.title) })}>
-          <ChevronLeft className="size-3.5 shrink-0" />
+        <Link {...pageTo({ id: parent.id, area })} className={`${crumbLink} -ms-1 sm:hidden`} aria-label={t("page.backTo", { title: title(parent.title) })}>
+          <ChevronLeft className="size-3.5 shrink-0 rtl:-scale-x-100" />
           <span className="truncate">{title(parent.title)}</span>
         </Link>
       ) : (
-        <Link to={areaHome(area)} className={`${crumbLink} -ml-1 sm:hidden`} aria-label={t("page.backTo", { title: home })}>
-          <ChevronLeft className="size-3.5 shrink-0" />
+        <Link to={areaHome(area)} className={`${crumbLink} -ms-1 sm:hidden`} aria-label={t("page.backTo", { title: home })}>
+          <ChevronLeft className="size-3.5 shrink-0 rtl:-scale-x-100" />
           <span className="truncate">{home}</span>
         </Link>
       )}

@@ -212,10 +212,10 @@ export default function ApiKeys() {
                           <GrantedTeams grants={k.private_teams} className="mt-1.5" />
                         </div>
                       </div>
-                      <div className="min-w-0 @max-[48rem]:pl-11">
+                      <div className="min-w-0 @max-[48rem]:ps-11">
                         <ScopeSummary scopes={k.scopes} full={isFull(k.scopes)} readOnly={isReadOnly(k.scopes)} name={k.name} onEdit={admin ? () => setScoping(k) : undefined} />
                       </div>
-                      <div className="min-w-0 @max-[48rem]:pl-11">
+                      <div className="min-w-0 @max-[48rem]:ps-11">
                         <LogCell
                           apiKey={k}
                           onOpen={(view) => {
@@ -225,7 +225,7 @@ export default function ApiKeys() {
                         />
                       </div>
                       <Tooltip content={k.last_used_at ? fullDate(k.last_used_at) : t("apiKeys.neverUsed")}>
-                        <span className={cn("text-[12px] @max-[48rem]:pl-11", k.last_used_at ? "text-fg-2" : "text-fg-4")}>
+                        <span className={cn("text-[12px] @max-[48rem]:ps-11", k.last_used_at ? "text-fg-2" : "text-fg-4")}>
                           {k.last_used_at ? relLong(k.last_used_at) : t("apiKeys.neverUsed")}
                         </span>
                       </Tooltip>
@@ -245,12 +245,12 @@ export default function ApiKeys() {
                               type="button"
                               aria-label={t("apiKeys.expiry.cell", { name: k.name })}
                               onClick={() => setExpiring(k)}
-                              className="-mx-1.5 justify-self-start rounded px-1.5 py-0.5 text-left transition-colors hover:bg-hover focus-visible:outline-2 @max-[48rem]:ml-11"
+                              className="-mx-1.5 justify-self-start rounded px-1.5 py-0.5 text-start transition-colors hover:bg-hover focus-visible:outline-2 @max-[48rem]:ms-11"
                             >
                               {date}
                             </button>
                           ) : (
-                            <span className="@max-[48rem]:pl-11">{date}</span>
+                            <span className="@max-[48rem]:ps-11">{date}</span>
                           );
                         })()}
                       </Tooltip>
@@ -259,7 +259,7 @@ export default function ApiKeys() {
                           <button
                             type="button"
                             aria-label={`Actions for ${k.name}`}
-                            className="flex size-7 items-center justify-center rounded-md text-fg-3 transition-colors hover:bg-hover hover:text-fg @max-[48rem]:absolute @max-[48rem]:right-3 @max-[48rem]:top-3"
+                            className="flex size-7 items-center justify-center rounded-md text-fg-3 transition-colors hover:bg-hover hover:text-fg @max-[48rem]:absolute @max-[48rem]:end-3 @max-[48rem]:top-3"
                           >
                             <MoreHorizontal className="size-4" />
                           </button>
@@ -326,7 +326,7 @@ export default function ApiKeys() {
                 onClick={() => setShowExpired((v) => !v)}
                 className="flex h-9 w-full items-center gap-1.5 border-t border-line-soft px-4 text-[12px] text-fg-3 transition-colors hover:bg-sunken hover:text-fg"
               >
-                <ChevronRight className={cn("size-3.5 transition-transform", showExpired && "rotate-90")} />
+                <ChevronRight className={cn("size-3.5 transition-transform", showExpired ? "rotate-90" : "rtl:rotate-180")} />
                 {t("apiKeys.list.expiredGroup", { count: expired.length })}
               </button>
             )}
@@ -536,7 +536,7 @@ export function CreateKeyDialog({ onClose, onCreated }: { onClose: () => void; o
       title={t("apiKeys.form.title")}
       footer={
         <>
-          <span className="mr-auto text-xs text-danger-fg">{error}</span>
+          <span className="me-auto text-xs text-danger-fg">{error}</span>
           <Button variant="ghost" onClick={onClose}>
             {t("cancel")}
           </Button>
@@ -706,7 +706,7 @@ export function ScopesDialog({ apiKey, onClose }: { apiKey: ApiKey; onClose: () 
       description={t("apiKeys.scopes.description")}
       footer={
         <>
-          <span className="mr-auto text-xs text-danger-fg">{error}</span>
+          <span className="me-auto text-xs text-danger-fg">{error}</span>
           <Button variant="ghost" onClick={onClose}>
             {t("cancel")}
           </Button>

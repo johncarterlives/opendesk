@@ -75,7 +75,7 @@ export function RecordLabels({ kind, record }: { kind: Kind; record: Contact | C
           trigger={
             <button
               type="button"
-              className="inline-flex h-[18px] items-center gap-1 rounded-sm px-1.5 text-[11px] text-fg-3 first:-ml-1.5 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)] data-[state=open]:bg-hover"
+              className="inline-flex h-[18px] items-center gap-1 rounded-sm px-1.5 text-[11px] text-fg-3 first:-ms-1.5 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)] data-[state=open]:bg-hover"
             >
               <Plus className="size-3" />
               {record.tags.length ? t("labels.edit") : t("labels.add")}

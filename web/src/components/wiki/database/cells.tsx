@@ -80,7 +80,7 @@ export function OptionPill({ option, className, onRemove }: { option: Pick<DbOpt
     <span className={cn("inline-flex h-5 max-w-full shrink-0 items-center gap-0.5 rounded-[4px] px-1.5 text-[12px] leading-none", `db-tone-${option.color}`, className)}>
       <span className="truncate">{option.name}</span>
       {onRemove && (
-        <button type="button" onClick={onRemove} className="-mr-0.5 flex size-3.5 items-center justify-center rounded-sm opacity-60 hover:opacity-100" aria-label="×">
+        <button type="button" onClick={onRemove} className="-me-0.5 flex size-3.5 items-center justify-center rounded-sm opacity-60 hover:opacity-100" aria-label="×">
           <X className="size-2.5" />
         </button>
       )}
@@ -91,7 +91,7 @@ export function OptionPill({ option, className, onRemove }: { option: Pick<DbOpt
 /** A status: a dot that fills as the work moves (to do, in progress, done), then its name. */
 export function StatusPill({ option, group }: { option: Pick<DbOption, "name" | "color">; group?: "todo" | "doing" | "done" }) {
   return (
-    <span className={cn("inline-flex h-5 max-w-full shrink-0 items-center gap-1.5 rounded-full pl-1.5 pr-2 text-[12px] leading-none", `db-tone-${option.color}`)}>
+    <span className={cn("inline-flex h-5 max-w-full shrink-0 items-center gap-1.5 rounded-full ps-1.5 pe-2 text-[12px] leading-none", `db-tone-${option.color}`)}>
       <span className={cn("size-2 shrink-0 rounded-full border-[1.5px] border-current", group === "doing" && "bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]", group === "done" && "bg-current")} />
       <span className="truncate">{option.name}</span>
     </span>
@@ -209,7 +209,7 @@ export function CellView({ prop, row, ctx, wrap, column }: { prop: DbProperty; r
       );
     }
     case "number":
-      return <span className={cn("block w-full truncate tabular-nums text-[13px] text-fg", column && "text-right")}>{cellText(v, prop, ctx)}</span>;
+      return <span className={cn("block w-full truncate tabular-nums text-[13px] text-fg", column && "text-end")}>{cellText(v, prop, ctx)}</span>;
     default: {
       const text = cellText(v, prop, ctx);
       if (typeof v === "object" && v && "error" in (v as object)) return <span className="text-[12px] text-danger-fg">{text}</span>;
@@ -343,11 +343,11 @@ function DateEditor({ prop, row, onChange, onClose }: EditorProps) {
   return (
     <div className="w-[260px] p-2">
       <div className="mb-2 flex gap-1">
-        <button type="button" onClick={() => setEdge("start")} className={cn("h-7 flex-1 rounded-md border px-2 text-left text-[12px]", edge === "start" ? "border-fg-3 text-fg" : "border-line text-fg-3")}>
+        <button type="button" onClick={() => setEdge("start")} className={cn("h-7 flex-1 rounded-md border px-2 text-start text-[12px]", edge === "start" ? "border-fg-3 text-fg" : "border-line text-fg-3")}>
           {cur?.start ? cur.start.slice(0, 10) : t("db.start")}
         </button>
         {range && (
-          <button type="button" onClick={() => setEdge("end")} className={cn("h-7 flex-1 rounded-md border px-2 text-left text-[12px]", edge === "end" ? "border-fg-3 text-fg" : "border-line text-fg-3")}>
+          <button type="button" onClick={() => setEdge("end")} className={cn("h-7 flex-1 rounded-md border px-2 text-start text-[12px]", edge === "end" ? "border-fg-3 text-fg" : "border-line text-fg-3")}>
             {cur?.end ? cur.end.slice(0, 10) : t("db.end")}
           </button>
         )}
@@ -394,7 +394,7 @@ function DateEditor({ prop, row, onChange, onClose }: EditorProps) {
           </label>
         )}
         {cur && (
-          <button type="button" onClick={() => (save(null), onClose())} className="h-7 rounded-md text-left text-[12.5px] text-fg-3 hover:bg-hover hover:text-fg">
+          <button type="button" onClick={() => (save(null), onClose())} className="h-7 rounded-md text-start text-[12.5px] text-fg-3 hover:bg-hover hover:text-fg">
             {t("db.clear")}
           </button>
         )}

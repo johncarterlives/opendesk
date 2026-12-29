@@ -6,7 +6,6 @@ import { Outlet, useNavigate, useRouter, useRouterState } from "@tanstack/react-
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Dialog as D } from "radix-ui";
 import { identify } from "@/lib/analytics";
-import { formatUsd } from "@/lib/format";
 import { useShortcuts } from "@/lib/shortcuts";
 import { useGlobalShortcuts } from "./globalShortcuts";
 import { useHeartbeat } from "@/lib/pictures";
@@ -60,55 +59,15 @@ const UpgradeDialog = lazy(() => import("@/components/billing/UpgradeDialog"));
 // The sidebar's and the header's add dialogs, loaded the first time one opens.
 const QuickAddRoot = lazy(() => import("./QuickAddRoot"));
 
-function notificationText(n: Notification) {
-  const subject = n.ticket ? `#${n.ticket.number}` : "";
-  switch (n.type) {
-    case "assigned":
-      return `Assigned to you ${subject}`;
-    case "new_ticket":
-      return describe(n, i18n.getFixedT(null, "shell"));
-    case "mentioned":
-      return `You were mentioned ${subject}`;
-    case "customer_replied":
-      return `New reply ${subject}`;
-    case "thread_replied":
-      return `New answer in a side conversation ${subject}`;
-    case "sla_breached":
-      return `SLA breached ${subject}`;
-    case "ai_handoff":
-      return `A customer asked for a person ${subject}`;
-    case "ai_cap_reached":
-      return typeof n.data.cap_usd === "number" ? `Ollie reached this month's ${formatUsd(n.data.cap_usd)} agent cap` : "Ollie reached this month's agent cap";
-    case "ai_balance_low":
-      return typeof n.data.remaining_usd === "number" ? `The AI balance is running low: ${formatUsd(n.data.remaining_usd)} left` : "The AI balance is running low";
-    case "ai_balance_out":
-      return "The AI balance is used up";
-    case "auto_recharge_failed":
-      return "Auto-recharge failed and is now off";
-    case "ai_key_failed":
-      return n.data.reason === "no_funds" ? "Your AI provider account is out of funds" : "Your AI provider rejected the workspace's key";
-    case "scheduled_reply_failed":
-    case "reply_not_delivered":
-    case "team_joined":
-    case "import_finished":
-    case "support_channel_unhealthy":
-    case "collab_assigned":
-    case "collab_mention":
-    case "wiki_mention":
-    case "wiki_comment":
-    case "wiki_reminder":
-      return describe(n, i18n.getFixedT(null, "shell"));
-    default:
-      return `Notification ${subject}`;
+function billingNoticeBody(type: Notification["type"]) {
+  const t = i18n.getFixedT(null, "shell");
+  switch (type) {
+    case "ai_balance_low": return t("toast.balanceLow");
+    case "ai_balance_out": return t("toast.balanceOut");
+    case "auto_recharge_failed": return t("toast.rechargeFailed");
+    case "ai_key_failed": return t("toast.keyFailed");
   }
 }
-
-const billingNoticeBody: Partial<Record<Notification["type"], string>> = {
-  ai_balance_low: "Add AI usage or turn on auto-recharge to keep Ollie working.",
-  ai_balance_out: "Ollie is paused and drafts are unavailable until you add a top-up.",
-  auto_recharge_failed: "The payment didn't go through. Update the payment method, then turn it back on.",
-  ai_key_failed: "AI features are paused until the key works again. Fix it in AI settings.",
-};
 
 // Everyday sounds (lib/alertSound.ts); live chat has its own alarm in useWaitingAlerts.
 const notificationSound: Partial<Record<Notification["type"], AlertSound>> = {
@@ -196,20 +155,23 @@ function useRealtimeConnection() {
             void qc.invalidateQueries({ queryKey: qk.supportChannelConnections });
             void qc.invalidateQueries({ queryKey: qk.supportChannelOperations });
           });
+        const t = i18n.getFixedT(null, "shell");
+        const billing = billingNoticeBody(n.type);
         const body =
           n.type === "ai_cap_reached"
-            ? "Chats go to your team until the cap resets or you raise it."
-            : (billingNoticeBody[n.type] ?? importProblem(n) ?? n.ticket?.subject ?? (typeof n.data.subject === "string" ? n.data.subject : undefined) ?? wikiTarget(n)?.title ?? undefined);
-        toast.info(notificationText(n), {
+            ? t("toast.cap")
+            : (billing ?? importProblem(n) ?? n.ticket?.subject ?? (typeof n.data.subject === "string" ? n.data.subject : undefined) ?? wikiTarget(n)?.title ?? undefined);
+        const title = describe(n, t);
+        toast.info(n.ticket ? `${title} #${n.ticket.number}` : title, {
           description: name ? [name, body].filter(Boolean).join(" · ") : body,
           action: n.ticket
             ? {
-                label: "Open",
+                label: t("toast.open"),
                 onClick: go(() => void navigate({ to: "/inbox/$folder/{-$ticketId}", params: { folder: ticketFolder(n), ticketId: n.ticket!.id } })),
               }
             : n.type === "team_joined"
               ? {
-                  label: "View team",
+                  label: t("toast.team"),
                   onClick: go(() => {
                     const id = joinedTeam(n).id;
                     if (id) void navigate({ to: "/settings/teams/$teamId", params: { teamId: id } });
@@ -217,12 +179,12 @@ function useRealtimeConnection() {
                   }),
                 }
               : n.type === "import_finished"
-                ? { label: "View import", onClick: go(() => void navigate({ to: "/settings/import" })) }
+                ? { label: t("toast.import"), onClick: go(() => void navigate({ to: "/settings/import" })) }
               : n.type === "support_channel_unhealthy"
-                ? { label: "View connection", onClick: go(() => void navigate({ to: "/settings/support-channels" })) }
+                ? { label: t("toast.connection"), onClick: go(() => void navigate({ to: "/settings/support-channels" })) }
               : collabThread(n)
                 ? {
-                    label: "Open",
+                    label: t("toast.open"),
                     onClick: go(
                       () =>
                         void navigate({ to: "/mail/$box/{-$threadId}", params: { box: n.type === "collab_assigned" ? "assigned" : "all", threadId: collabThread(n)! }, search: {} }),
@@ -230,16 +192,16 @@ function useRealtimeConnection() {
                   }
               : wikiTarget(n)?.pageId
                 ? {
-                    label: "Open",
+                    label: t("toast.open"),
                     onClick: go(() => {
                       const w = wikiTarget(n)!;
                       void navigate({ to: "/wiki/$pageId", params: { pageId: w.pageId! }, search: w.thread ? { comment: w.thread } : {} });
                     }),
                   }
               : n.type === "ai_cap_reached" || n.type === "ai_key_failed"
-              ? { label: "Settings", onClick: go(() => void navigate({ to: n.type === "ai_key_failed" ? "/settings/ai" : "/settings/ai/behaviour" })) }
-              : billingNoticeBody[n.type]
-                ? { label: "Billing", onClick: go(() => void navigate({ to: "/settings/billing" })) }
+              ? { label: t("nav.settings"), onClick: go(() => void navigate({ to: n.type === "ai_key_failed" ? "/settings/ai" : "/settings/ai/behaviour" })) }
+              : billing
+                ? { label: t("toast.billing"), onClick: go(() => void navigate({ to: "/settings/billing" })) }
                 : undefined,
         });
       },
@@ -331,7 +293,7 @@ export function AppLayout() {
     <div ref={shellRef} className="fixed inset-0 flex flex-col bg-frame text-fg" style={navWidth === null ? undefined : ({ "--pane-nav": paneCss("nav", navWidth, "vw") } as CSSProperties)}>
       <AppHeader />
       {/* In the desktop app the work panel floats inset in the window frame. */}
-      <div className="flex min-h-0 flex-1 desktop:pb-2 desktop:pr-2">
+      <div className="flex min-h-0 flex-1 desktop:pb-2 desktop:pe-2">
         <aside ref={navRef} className={cn("hidden shrink-0 transition-[width] duration-200 ease-out motion-reduce:transition-none md:flex", collapsed ? "w-14" : "w-[var(--pane-nav-live,var(--pane-nav,15rem))]")}>
           <Sidebar />
         </aside>
@@ -355,7 +317,7 @@ export function AppLayout() {
             <D.Content
               aria-modal="true"
               aria-describedby={undefined}
-              className="fixed inset-y-0 left-0 z-40 flex w-[272px] flex-col bg-chrome pt-2 shadow-float outline-none data-[state=open]:animate-fade-in md:hidden"
+              className="fixed inset-y-0 start-0 z-40 flex w-[272px] flex-col bg-chrome pt-2 shadow-float outline-none data-[state=open]:animate-fade-in md:hidden"
               onClick={(e) => (e.target as HTMLElement).closest("a") && shell.sidebar(false)}
             >
               <D.Title className="sr-only">{tNav("navigation")}</D.Title>
@@ -365,7 +327,7 @@ export function AppLayout() {
         </D.Root>
 
         {/* The work panel: pure white, its inner corner softened where it meets the chrome. */}
-        <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden border-t border-line bg-surface md:rounded-tl-2xl md:border-l desktop:rounded-2xl desktop:border desktop:border-panel-line desktop:shadow-[0_1px_3px_rgb(0_0_0/0.04)]">
+        <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden border-t border-line bg-surface md:rounded-ss-2xl md:border-s desktop:rounded-2xl desktop:border desktop:border-panel-line desktop:shadow-[0_1px_3px_rgb(0_0_0/0.04)]">
           <ConnectionBanner />
           <AiBalanceBanner />
           <DesktopUpdateBanner />

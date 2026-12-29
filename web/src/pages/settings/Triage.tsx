@@ -85,7 +85,7 @@ export default function Triage() {
             <div className="text-[13px] font-medium">{t("triage.unavailable.title")}</div>
             <div className="text-[12px] text-fg-2">{t("triage.unavailable.body", { name })}</div>
           </div>
-          <Button asChild variant="primary" iconRight={<ArrowRight className="size-3.5" />}>
+          <Button asChild variant="primary" iconRight={<ArrowRight className="size-3.5 rtl:-scale-x-100" />}>
             <Link to="/settings/ai">{t("triage.unavailable.action")}</Link>
           </Button>
         </div>
@@ -240,7 +240,7 @@ function ThresholdRow({ value, llm, disabled, name, onCommit }: { value: number;
           className="max-w-[320px] flex-1"
         />
         <span className="text-[11.5px] text-fg-4">{t("triage.threshold.cautious")}</span>
-        <span className="mono w-10 text-right text-[12.5px] font-medium tabular-nums">{t("triage.threshold.value", { pct })}</span>
+        <span className="mono w-10 text-end text-[12.5px] font-medium tabular-nums">{t("triage.threshold.value", { pct })}</span>
       </div>
     </Row>
   );
@@ -357,7 +357,7 @@ function Explainer({ s, name }: { s?: TriageSettings; name: string }) {
               >
                 <OllieAvatar size={14} />
                 {l.node}
-                <SetByOllie className="ml-auto" />
+                <SetByOllie className="ms-auto" />
               </motion.li>
             ))}
           </AnimatePresence>

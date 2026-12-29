@@ -706,6 +706,22 @@
     "nameHint": "Los tickets lo muestran encima de lo que responde el panel.",
     "nameRequired": "Escribe un nombre.",
     "renamed": "Renombrado a {{name}}",
+    "nameAndIcon": "Nombre e icono",
+    "nameAndIconTitle": "Nombre e icono de {{name}}",
+    "saved": "{{name}} guardado",
+    "icon": {
+      "label": "Icono",
+      "hint": "Los tickets lo muestran junto al nombre del panel.",
+      "change": "Cambiar",
+      "default": "Predeterminado",
+      "searchEmoji": "Buscar emoji",
+      "searchIcon": "Buscar iconos",
+      "noMatch": "No hay coincidencias.",
+      "tabs": {
+        "emoji": "Emoji",
+        "icon": "Icono"
+      }
+    },
     "rotateSecret": "Nuevo secreto de firma",
     "remove": "Quitar",
     "removeTitle": "¿Quitar {{name}}?",

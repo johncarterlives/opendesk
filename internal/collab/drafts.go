@@ -33,6 +33,8 @@ type draftSave struct {
 	MessageID string
 	// Fields let Graph update a draft in place when no files are involved.
 	Fields *draftFields
+	// Message lets Graph create an attachment-free draft and upload the files separately.
+	Message *email.OutMessage
 }
 
 // draftFields are a draft's editable fields for an in-place update.
@@ -238,7 +240,7 @@ func (g *graphProvider) createFromMIME(ctx context.Context, raw []byte) (string,
 		return "", "", &providerError{msg: "Microsoft accepts messages up to about 3 MB (attachments included).", permanent: true}
 	}
 	body, err := g.s.call(ctx, g.a, "Microsoft", restRequest{method: http.MethodPost, url: g.s.graphBase + g.mailboxPath() + "/messages",
-		body: []byte(encoded), contentType: "text/plain", headers: graphHeaders})
+		body: []byte(encoded), contentType: "text/plain", headers: graphHeaders, limit: graphMaxRequest})
 	if err != nil {
 		return "", "", err
 	}
@@ -261,8 +263,8 @@ func graphRecipients(list []string) []map[string]map[string]string {
 }
 
 // SaveDraft creates a draft from the MIME, or saves a new version: in place (PATCH of
-// subject, body and recipients) when no files are involved, else as a new draft from the
-// MIME with the old one deleted.
+// subject, body and recipients) when no files are involved, else as a new draft.
+// A previous version is deleted once the new version and all its files are saved.
 func (g *graphProvider) SaveDraft(ctx context.Context, d draftSave) (draftRef, error) {
 	drafts := []string{}
 	if id := g.roleFolder(ctx, RoleDrafts); id != "" {
@@ -285,7 +287,7 @@ func (g *graphProvider) SaveDraft(ctx context.Context, d draftSave) (draftRef, e
 		}
 		d.Existing = nil // gone meanwhile: a new draft
 	}
-	id, conv, err := g.createFromMIME(ctx, d.Raw)
+	id, conv, err := g.createDraftWithFiles(ctx, d)
 	if err != nil {
 		return draftRef{}, err
 	}

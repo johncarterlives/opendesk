@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { BarChart } from "@/components/BarChart";
 import { ErrorState } from "@/components/ErrorState";
 import { PageBody, PageColumn, PageHeader, Section, StatTile } from "@/components/layout";
-import { CheckPill } from "@/components/pills";
+import { CheckName, CheckPill } from "@/components/pills";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Segmented } from "@/components/ui/tabs";
 import type { AdminHealth, AdminSummary } from "@/lib/api/types";
@@ -137,11 +137,11 @@ function HealthStrip({ health, loading, error }: { health: AdminHealth | undefin
         failing.slice(0, 5).map((c) => (
           <span key={c.name} className="flex items-center gap-1.5 text-[12px] text-fg-2">
             <CheckPill status={c.status} />
-            {c.name}
+            <CheckName name={c.name} />
           </span>
         ))
       )}
-      <ArrowRight className="ml-auto size-3.5 text-fg-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+      <ArrowRight className="ms-auto size-3.5 text-fg-4 transition-transform rtl:-scale-x-100 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 motion-reduce:transition-none" />
     </Link>
   );
 }

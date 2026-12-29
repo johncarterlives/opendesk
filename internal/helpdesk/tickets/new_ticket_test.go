@@ -2,6 +2,7 @@ package tickets_test
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -9,7 +10,10 @@ import (
 
 	"github.com/useopendesk/opendesk/internal/auth"
 	"github.com/useopendesk/opendesk/internal/domain"
+	"github.com/useopendesk/opendesk/internal/emails"
+	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
 	"github.com/useopendesk/opendesk/internal/helpdesk/hdtest"
+	"github.com/useopendesk/opendesk/internal/helpdesk/tickets"
 	"github.com/useopendesk/opendesk/internal/jobs"
 )
 
@@ -113,6 +117,18 @@ func TestNewTicketNotifiesASoloOwner(t *testing.T) {
 	e.Scalar(`SELECT data->'contact'->>'name' FROM notifications WHERE ticket_id = $1 AND type = 'new_ticket'`, &name, tid)
 	if name != "Sam Ortiz" {
 		t.Fatalf("data.contact.name %q", name)
+	}
+	// Off (the default): the alert says nothing of the message.
+	if n := countRows(t, e, `SELECT count(*) FROM notifications WHERE ticket_id = $1 AND type = 'new_ticket' AND data ? 'preview'`, tid); n != 0 {
+		t.Fatal("new_ticket quotes the message while alert_quotes_message is off")
+	}
+	// On (Settings → Assignment): it quotes the first message.
+	e.SetSettings(ws, map[string]any{"alert_quotes_message": true})
+	tid = customerTicket(t, e, ws, domain.NewTicket{Channel: domain.ChannelEmail, MailboxID: &mb})
+	var preview string
+	e.Scalar(`SELECT data->>'preview' FROM notifications WHERE ticket_id = $1 AND type = 'new_ticket'`, &preview, tid)
+	if preview != "Hi" {
+		t.Fatalf("data.preview %q", preview)
 	}
 
 	// The owner creating a ticket themself hears nothing.
@@ -338,5 +354,26 @@ func TestCustomerReplyOnAnUnassignedTicketNotifies(t *testing.T) {
 	customerReply(t, e, ws, tid)
 	if got := repliedRecipients(t, e, ws, tid); len(got) != 0 {
 		t.Fatalf("notified with notifications off: %v", got)
+	}
+}
+
+func TestAlertPreviewFollowsTheSwitch(t *testing.T) {
+	e, ws := newEnv(t)
+	text := "Hello there,\n\nCan we book the room on Friday?\n" + strings.Repeat("More detail. ", 20)
+	// Off (the default): one line, cut at 140 characters, as before the switch.
+	got, err := tickets.AlertPreview(e.Ctx, e.D.DB.Pool, ws.ID, text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != hd.Excerpt(text, 140) {
+		t.Fatalf("off: %q", got)
+	}
+	// On: the message with its line breaks, up to emails.BodyRunes.
+	e.SetSettings(ws, map[string]any{"alert_quotes_message": true})
+	if got, err = tickets.AlertPreview(e.Ctx, e.D.DB.Pool, ws.ID, text); err != nil {
+		t.Fatal(err)
+	}
+	if got != emails.ClipLines(text, emails.BodyRunes) || !strings.Contains(got, "Hello there,\n\nCan we book") {
+		t.Fatalf("on: %q", got)
 	}
 }

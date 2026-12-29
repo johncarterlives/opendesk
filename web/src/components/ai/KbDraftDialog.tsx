@@ -114,7 +114,7 @@ export function KbDraftDialog({
           </Button>
           <Button variant="primary" onClick={submit} loading={draft.isPending} icon={<AiIcon />}>
             {draft.isPending ? t("kb_draft.generating") : t("kb_draft.generate")}
-            {cost && !draft.isPending && <span className="mono ml-1 text-[10.5px] opacity-60">{cost}</span>}
+            {cost && !draft.isPending && <span className="mono ms-1 text-[10.5px] opacity-60">{cost}</span>}
           </Button>
         </>
       }
@@ -130,7 +130,7 @@ export function KbDraftDialog({
           <Label>{t("kb_draft.tickets")}</Label>
           <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-md border border-line px-1.5 py-1.5">
             {picked.map((x) => (
-              <span key={x.id} className="inline-flex h-6 max-w-[260px] items-center gap-1.5 rounded-sm border border-line bg-sunken pl-1.5 pr-0.5 text-[12px]">
+              <span key={x.id} className="inline-flex h-6 max-w-[260px] items-center gap-1.5 rounded-sm border border-line bg-sunken ps-1.5 pe-0.5 text-[12px]">
                 <span className="mono text-[11px] text-fg-3">#{x.number}</span>
                 <span className="truncate text-fg-2">{x.subject}</span>
                 <button

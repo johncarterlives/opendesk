@@ -11,14 +11,14 @@ import { cn } from "@/lib/cn";
 import { AI_TONE, tone } from "@/lib/tones";
 import { Tooltip } from "@/components/ui/tooltip";
 
-const proseCls = "prose-od text-[12.5px] leading-[19px] [&_li]:my-0.5 [&_p]:my-1 [&_p:first-child]:mt-0 [&_ul]:my-1 [&_ul]:pl-4";
+const proseCls = "prose-od text-[12.5px] leading-[19px] [&_li]:my-0.5 [&_p]:my-1 [&_p:first-child]:mt-0 [&_ul]:my-1 [&_ul]:ps-4";
 
 /** Already-sanitized HTML. While `streaming`, a caret blinks after the last word. */
 export function StreamingHtml({ html, streaming, className }: { html: string; streaming?: boolean; className?: string }) {
   return (
     <div className={cn("relative", className)} data-ph-mask>
       <div
-        className={cn(proseCls, streaming && "[&>*:last-child]:after:ml-0.5 [&>*:last-child]:after:inline-block [&>*:last-child]:after:h-3 [&>*:last-child]:after:w-0.5 [&>*:last-child]:after:translate-y-0.5 [&>*:last-child]:after:animate-pulse-soft [&>*:last-child]:after:rounded-xs [&>*:last-child]:after:bg-tone-violet-solid [&>*:last-child]:after:content-['']")}
+        className={cn(proseCls, streaming && "[&>*:last-child]:after:ms-0.5 [&>*:last-child]:after:inline-block [&>*:last-child]:after:h-3 [&>*:last-child]:after:w-0.5 [&>*:last-child]:after:translate-y-0.5 [&>*:last-child]:after:animate-pulse-soft [&>*:last-child]:after:rounded-xs [&>*:last-child]:after:bg-tone-violet-solid [&>*:last-child]:after:content-['']")}
         dangerouslySetInnerHTML={{ __html: html }}
       />
     </div>
@@ -36,7 +36,7 @@ export function SourceChip({ source, index = 0 }: { source: KBSource; index?: nu
       initial={reduce ? false : { opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1], delay: reduce ? 0 : index * 0.04 }}
-      className="inline-flex h-5 max-w-[220px] items-center gap-1 rounded-sm border border-line bg-surface pl-1 pr-1.5 text-[11px] text-fg-2 transition-colors hover:border-line-strong hover:bg-hover hover:text-fg"
+      className="inline-flex h-5 max-w-[220px] items-center gap-1 rounded-sm border border-line bg-surface ps-1 pe-1.5 text-[11px] text-fg-2 transition-colors hover:border-line-strong hover:bg-hover hover:text-fg"
     >
       <span className={cn("flex size-3.5 shrink-0 items-center justify-center rounded-xs", tone[AI_TONE].soft)}>
         <BookOpen className={cn("size-2.5", tone[AI_TONE].text)} strokeWidth={2} />

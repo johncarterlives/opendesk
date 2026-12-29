@@ -6,6 +6,8 @@
 import type { PanelBlock, PanelOrder, ShopifyField, TicketPanel, TicketPanelData } from "@/lib/api/types";
 import { DEFAULT_SHOPIFY_FIELDS, isShopifyField, MAX_ORDERS_SHOWN, normalizeFields, panelShows, SHOPIFY_FIELDS, shownData } from "@/lib/panelFields";
 import { DEFAULT_REFERENCE_PATTERN, findReferences, MAX_PATTERN_LENGTH, referenceRegExp } from "@/lib/panelReferences";
+import { PANEL_ICON_PREFIX, PANEL_ICONS } from "@/components/tickets/detail/panelIcons";
+import { isOneEmoji } from "@/components/tickets/ViewIcon";
 import { db, userRef, type WsData } from "../db";
 import { publish } from "../gateway";
 import { HttpError, del, forbidden, get, invalid, notFound, patch, post, respond, type Ctx } from "../router";
@@ -40,6 +42,7 @@ function seed(): TicketPanel[] {
       host: "erp.example.com",
       fields: [],
       reference_pattern: DEFAULT_REFERENCE_PATTERN,
+      icon: "lucide:package",
       enabled: true,
       position: 1,
       status: "connected",
@@ -130,6 +133,19 @@ function patternOf(raw: unknown): string {
   if (p.length > MAX_PATTERN_LENGTH) throw invalid("The reference pattern is longer than 200 characters.");
   if (p && !referenceRegExp(p)) throw invalid("The reference pattern is not a valid regular expression (RE2 syntax), or matches an empty text.");
   return p;
+}
+
+/** An http panel's icon as the server checks it: one emoji or lucide:<name> of the list; "" is the globe. */
+function iconOf(raw: unknown): string {
+  if (typeof raw !== "string") throw invalid("icon is a string.");
+  const v = raw.trim();
+  if (!v) return "";
+  if (v.startsWith(PANEL_ICON_PREFIX)) {
+    if (!PANEL_ICONS.some((d) => PANEL_ICON_PREFIX + d.name === v)) throw invalid("icon is not an icon of the list");
+    return v;
+  }
+  if (!isOneEmoji(v)) throw invalid("icon must be one emoji or lucide:<name> of the list");
+  return v;
 }
 
 const secret = () => `pnsec_${uuid().replace(/-/g, "")}`;
@@ -349,6 +365,7 @@ export function registerTicketPanels() {
     let s: string | undefined;
     if (kind === "shopify") {
       if (ctx.body.reference_pattern !== undefined) throw invalid("Only an http panel finds references.");
+      if (ctx.body.icon !== undefined) throw invalid("Only an http panel has an icon to choose.");
       const host = shopOf(ctx.body.shop);
       const auth = shopifyAuth(ctx.body);
       const fields = ctx.body.fields === undefined ? [...DEFAULT_SHOPIFY_FIELDS] : fieldsOf(ctx.body.fields);
@@ -358,7 +375,8 @@ export function registerTicketPanels() {
       if (ctx.body.fields !== undefined || ctx.body.orders_shown !== undefined) throw invalid("Only a Shopify panel has fields to choose.");
       const url = urlOf(ctx.body.url);
       const reference_pattern = ctx.body.reference_pattern === undefined ? DEFAULT_REFERENCE_PATTERN : patternOf(ctx.body.reference_pattern);
-      p = { id: uuid(), kind, name: String(ctx.body.name ?? "").trim() || new URL(url).host, host: new URL(url).host, fields: [], reference_pattern, enabled: true, position: list.length, status: "connected", last_error: "", created_at: at, updated_at: at };
+      const icon = ctx.body.icon === undefined ? "" : iconOf(ctx.body.icon);
+      p = { id: uuid(), kind, name: String(ctx.body.name ?? "").trim() || new URL(url).host, host: new URL(url).host, fields: [], reference_pattern, ...(icon ? { icon } : {}), enabled: true, position: list.length, status: "connected", last_error: "", created_at: at, updated_at: at };
       s = secret();
     } else throw invalid("A panel is shopify or http.");
     list.push(p);
@@ -389,6 +407,12 @@ export function registerTicketPanels() {
     if (b.reference_pattern !== undefined) {
       if (p.kind !== "http") throw invalid("Only an http panel finds references.");
       p.reference_pattern = patternOf(b.reference_pattern);
+    }
+    if (b.icon !== undefined) {
+      if (p.kind !== "http") throw invalid("Only an http panel has an icon to choose.");
+      const icon = iconOf(b.icon);
+      if (icon) p.icon = icon;
+      else delete p.icon;
     }
     if (b.url !== undefined) {
       if (p.kind !== "http") throw invalid("Only an http panel has a URL.");

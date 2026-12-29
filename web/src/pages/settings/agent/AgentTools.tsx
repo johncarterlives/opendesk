@@ -517,7 +517,7 @@ function ToolCard({ server, tool, onPatch }: { server: McpServer; tool: McpTool;
             <p className={cn("mt-1 text-[12px] leading-[18px] text-fg-3", !more && long && "line-clamp-2")}>
               {tool.description}
               {long && (
-                <button type="button" onClick={() => setMore((v) => !v)} className="ml-1 text-fg-2 underline decoration-line-strong underline-offset-2 hover:text-fg">
+                <button type="button" onClick={() => setMore((v) => !v)} className="ms-1 text-fg-2 underline decoration-line-strong underline-offset-2 hover:text-fg">
                   {more ? t("tools.less") : t("tools.more")}
                 </button>
               )}
@@ -545,7 +545,7 @@ function ToolCard({ server, tool, onPatch }: { server: McpServer; tool: McpTool;
         <Button
           size="xs"
           variant="ghost"
-          className="ml-auto"
+          className="ms-auto"
           aria-expanded={testing}
           icon={<Wrench className="size-3" />}
           iconRight={<ChevronDown className={cn("size-3 transition-transform duration-150", testing && "rotate-180")} />}

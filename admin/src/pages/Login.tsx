@@ -134,7 +134,7 @@ export default function Login() {
           <div className="flex items-center gap-2 border-b border-line-soft px-6 py-4 sm:px-8">
             <Lockup className="h-[16px] text-fg" />
             <AdminPill />
-            <EnvPill label={config.envLabel} className="ml-auto" />
+            <EnvPill label={config.envLabel} className="ms-auto" />
           </div>
           <div className="px-6 py-7 sm:px-8">
             {step === "password" ? (
@@ -190,7 +190,7 @@ export default function Login() {
             ) : (
               <>
                 <button type="button" onClick={() => restart()} className="mb-4 inline-flex items-center gap-1 text-[12px] text-fg-3 hover:text-fg">
-                  <ArrowLeft className="size-3.5" /> {email}
+                  <ArrowLeft className="size-3.5 rtl:-scale-x-100" /> {email}
                 </button>
                 <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.03em]">{t("mfa.title")}</h1>
                 <p className="mt-1 text-[12.5px] leading-5 text-fg-3">

@@ -88,11 +88,11 @@ export function MoveDialog({ node, open, onOpenChange }: { node: WikiNode | null
           {targets.map(({ node: n, depth }) => {
             const path = ancestorsOf(tree, n.id).map((a) => title(a.title));
             return (
-              <Command.Item key={n.id} value={`${title(n.title)} ${n.id}`} keywords={path} onSelect={() => choose(n.id)} className={row} style={query ? undefined : { paddingLeft: 8 + depth * 14 }}>
+              <Command.Item key={n.id} value={`${title(n.title)} ${n.id}`} keywords={path} onSelect={() => choose(n.id)} className={row} style={query ? undefined : { paddingInlineStart: 8 + depth * 14 }}>
                 <PageIcon icon={n.icon} />
                 <span className="min-w-0 flex-1 truncate">
                   {title(n.title)}
-                  {query && path.length > 0 && <span className="ml-1.5 text-[11.5px] text-fg-4">{path.join(" / ")}</span>}
+                  {query && path.length > 0 && <span className="ms-1.5 text-[11.5px] text-fg-4">{path.join(" / ")}</span>}
                 </span>
                 {hint(n.id)}
               </Command.Item>

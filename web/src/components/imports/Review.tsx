@@ -63,15 +63,15 @@ export function SamplePreview({ samples, title }: { samples: ImportSample[]; tit
       <div className="flex items-center gap-2 border-b border-line-soft bg-sunken px-3 py-1.5">
         <span className="label-caps">{title ?? t("review.sampleTitle")}</span>
         {samples.length > 1 && (
-          <div className="ml-auto flex items-center gap-0.5">
-            <span className="mono mr-1 text-[10.5px] tabular-nums text-fg-4">
+          <div className="ms-auto flex items-center gap-0.5">
+            <span className="mono me-1 text-[10.5px] tabular-nums text-fg-4">
               {i + 1}/{samples.length}
             </span>
             <button type="button" className={btn} aria-label={t("review.previous")} disabled={i === 0} onClick={() => setI(i - 1)}>
-              <ChevronLeft className="size-3.5" />
+              <ChevronLeft className="size-3.5 rtl:-scale-x-100" />
             </button>
             <button type="button" className={btn} aria-label={t("review.next")} disabled={i >= samples.length - 1} onClick={() => setI(i + 1)}>
-              <ChevronRight className="size-3.5" />
+              <ChevronRight className="size-3.5 rtl:-scale-x-100" />
             </button>
           </div>
         )}
@@ -218,7 +218,7 @@ export function MappingTable({
             {check.groups.map((g) => (
               <div key={g.id} className="flex flex-col gap-2 border-b border-line-soft px-4 py-2.5 last:border-0 sm:flex-row sm:items-center">
                 <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-fg">{g.name}</span>
-                <div className="sm:w-[300px] sm:pl-[94px]">
+                <div className="sm:w-[300px] sm:ps-[94px]">
                   <Select
                     size="sm"
                     aria-label={t("review.teamFor", { name: g.name })}

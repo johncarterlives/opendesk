@@ -113,7 +113,7 @@ export function SuggestedReplyCard({ ticket, hasDraft, onEdit }: { ticket: Ticke
             <Button size="sm" icon={<PenLine className="size-3.5" />} disabled={send.isPending} onClick={() => edit(s)}>
               {t("suggested.edit")}
             </Button>
-            <Button size="sm" variant="ghost" icon={<X className="size-3.5" />} disabled={send.isPending} onClick={() => discard.mutate(s)} className="ml-auto">
+            <Button size="sm" variant="ghost" icon={<X className="size-3.5" />} disabled={send.isPending} onClick={() => discard.mutate(s)} className="ms-auto">
               {t("suggested.discard")}
             </Button>
           </footer>

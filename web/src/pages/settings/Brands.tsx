@@ -108,7 +108,7 @@ function BrandRow({ brand }: { brand: Brand }) {
         <BookOpen className="size-3 text-fg-4" aria-hidden />
         {brand.help_center.enabled ? t("brands.helpOn") : t("brands.helpOff")}
       </span>
-      <ChevronRight className="size-4 shrink-0 text-fg-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
+      <ChevronRight className="size-4 shrink-0 text-fg-4 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 motion-reduce:transition-none rtl:-scale-x-100" aria-hidden />
     </Link>
   );
 }

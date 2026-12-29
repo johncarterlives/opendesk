@@ -28,7 +28,7 @@ export function ErrorState({ error, onRetry, compact, action }: { error: unknown
       }
     >
       {requestId && (
-        <div className="inline-flex items-center gap-1.5 rounded-md bg-sunken py-0.5 pl-2 pr-0.5 text-[11.5px] text-fg-3 shadow-[inset_0_0_0_1px_var(--line-soft)]">
+        <div className="inline-flex items-center gap-1.5 rounded-md bg-sunken py-0.5 ps-2 pe-0.5 text-[11.5px] text-fg-3 shadow-[inset_0_0_0_1px_var(--line-soft)]">
           {t("errors.requestId")} <span className="mono text-fg-2">{requestId}</span>
           <CopyButton value={requestId} label={t("errors.copyRequestId")} />
         </div>

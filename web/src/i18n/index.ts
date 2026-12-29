@@ -7,7 +7,7 @@
 // itself loads only `common`, so a help center or CSAT visitor never downloads
 // the agent app's catalogs.
 //
-// The agent app ships English, Spanish, French, German, Czech and Chinese (AGENT_LOCALES),
+// The agent app ships English, Spanish, French, German, Czech, Chinese and Hebrew (AGENT_LOCALES),
 // following the browser's language. A key a translation does not have yet falls
 // back to English (fallbackLng), so a new English string never shows a raw key.
 // The customer-facing surfaces (help center, CSAT,
@@ -63,7 +63,7 @@ export function pickLocale(opts: { explicit?: string | null; browser?: readonly 
 }
 
 /** The languages the agent app is translated into. */
-export const AGENT_LOCALES = ["en", "es", "fr", "de", "cs", "zh-CN"] as const;
+export const AGENT_LOCALES = ["en", "es", "fr", "de", "cs", "zh-CN", "he"] as const;
 export type AgentLocale = (typeof AGENT_LOCALES)[number];
 
 /** The agent app's language from the browser's; a language it is not translated into gets English. */
@@ -133,10 +133,10 @@ export function loadAgentCatalogs(lng: string = pickAgentLocale()): Promise<void
 /**
  * A label (a field's entity, a view's name, a rewrite mode) placed inside a
  * sentence. English, Spanish, French and Czech lowercase it; German keeps its capital,
- * which its nouns need; Chinese has no letter case, so it is unchanged.
+ * which its nouns need; Chinese and Hebrew have no letter case.
  */
 export function inSentence(label: string): string {
-  return i18n.resolvedLanguage === "de" || i18n.resolvedLanguage === "zh-CN" ? label : label.toLowerCase();
+  return i18n.resolvedLanguage === "de" || i18n.resolvedLanguage === "zh-CN" || i18n.resolvedLanguage === "he" ? label : label.toLowerCase();
 }
 
 /** Public routes, which load only the namespaces they show. */
@@ -149,6 +149,12 @@ export function isPublicPath(pathname: string): boolean {
 let pageLocale: string | null = null;
 let localeVersion = 0;
 
+function setDocumentLocale(lng: Locale) {
+  if (typeof document === "undefined") return;
+  document.documentElement.lang = lng;
+  document.documentElement.dir = RTL.has(lng) ? "rtl" : "ltr";
+}
+
 /** Switch language for the page (customer surfaces) and set <html lang dir>. */
 export async function setLocale(lng: Locale, ns: Namespace[] = ["common"]): Promise<void> {
   const version = ++localeVersion;
@@ -158,10 +164,7 @@ export async function setLocale(lng: Locale, ns: Namespace[] = ["common"]): Prom
   if (version !== localeVersion) return;
   await i18n.changeLanguage(lng);
   if (version !== localeVersion) return;
-  if (typeof document !== "undefined") {
-    document.documentElement.lang = lng;
-    document.documentElement.dir = RTL.has(lng) ? "rtl" : "ltr";
-  }
+  setDocumentLocale(lng);
 }
 
 /** Restore the browser's agent language when leaving a public page. */
@@ -170,16 +173,13 @@ export function resetLocale() {
   pageLocale = null;
   const lng = pickAgentLocale();
   if (i18n.language !== lng) void i18n.changeLanguage(lng);
-  if (typeof document !== "undefined") {
-    document.documentElement.lang = lng;
-    document.documentElement.dir = "ltr";
-  }
+  setDocumentLocale(lng);
 }
 
 resetLocale();
 
 /**
- * The language the app shows, as a lowercase base tag ("en", "es", "fr", "de", "cs", "zh"): what a server that
+ * The language the app shows, as a lowercase base tag ("en", "es", "fr", "de", "cs", "zh", "he"): what a server that
  * writes text for this reader is told (a ticket panel's URL, contracts/integrations.md).
  */
 export function uiLanguage(): string {

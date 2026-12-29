@@ -1,3 +1,4 @@
+import { Direction } from "radix-ui";
 import { Toaster as Sonner, toast as sonner } from "sonner";
 import { errorMessage } from "@/lib/api/client";
 import { i18n } from "@/i18n";
@@ -14,14 +15,16 @@ function ToastIcon({ hue, children }: { hue: Tone; children: React.ReactNode }) 
 
 export function Toaster() {
   const { dark } = useTheme();
+  const dir = Direction.useDirection();
   return (
     <Sonner
       theme={dark ? "dark" : "light"}
-      position="bottom-right"
+      dir={dir}
+      position={dir === "rtl" ? "bottom-left" : "bottom-right"}
       gap={6}
       visibleToasts={4}
       offset={16}
-      swipeDirections={["right", "bottom"]}
+      swipeDirections={[dir === "rtl" ? "left" : "right", "bottom"]}
       toastOptions={{
         unstyled: true,
         classNames: {
@@ -29,7 +32,7 @@ export function Toaster() {
             "relative flex w-[340px] items-center gap-2.5 overflow-hidden rounded-lg border border-line bg-raised px-3 py-2.5 text-[12.5px] text-fg shadow-float",
           title: "font-medium",
           description: "text-fg-3 text-xs",
-          actionButton: "ml-auto h-6 rounded-md bg-inverse px-2 text-xs font-medium text-inverse-fg",
+          actionButton: "ms-auto h-6 rounded-md bg-inverse px-2 text-xs font-medium text-inverse-fg",
           cancelButton: "h-6 rounded-md px-2 text-xs text-fg-3 hover:bg-hover",
           icon: "flex",
         },
@@ -48,7 +51,7 @@ function Countdown({ ms }: { ms: number }) {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left animate-toast-progress bg-fg-4/40 motion-reduce:hidden [[data-expanded=true]_&]:[animation-play-state:paused]"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left rtl:origin-right animate-toast-progress bg-fg-4/40 motion-reduce:hidden [[data-expanded=true]_&]:[animation-play-state:paused]"
       style={{ animationDuration: `${ms}ms` }}
     />
   );

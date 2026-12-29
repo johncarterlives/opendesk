@@ -48,7 +48,7 @@ export function SnoozePresetsEditor({ value, onChange, disabled }: { value: Snoo
               <TimeField value={p.time} onChange={(v) => set(i, { ...p, time: v })} aria-label={t("workspace.snoozeTime")} />
             </>
           )}
-          <span className="min-w-0 flex-1 truncate text-[12px] text-fg-3">
+          <span className="min-w-0 flex-1 basis-36 text-[12px] text-fg-3">
             {snoozeLabel(p, ti)} · <span className="mono text-[11px] text-fg-4">{upcomingTime(snoozeAt(p, now), now.getTime())}</span>
           </span>
           <Button

@@ -6,6 +6,15 @@
   "on": "Activé",
   "off": "Désactivé",
   "checks": {
+    "names": {
+      "Database": "Base de données",
+      "Event relay": "Relais d’événements",
+      "Background jobs": "Tâches en arrière-plan",
+      "Platform mail": "E-mails de la plateforme",
+      "Mailboxes": "Boîtes de réception",
+      "Webhooks": "Webhooks",
+      "Updates": "Mises à jour"
+    },
     "title": "Vérifications",
     "failing_one": "{{count}} en échec",
     "failing_other": "{{count}} en échec",

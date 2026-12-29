@@ -716,6 +716,22 @@
     "nameHint": "U tiketů se zobrazí nad údaji z panelu.",
     "nameRequired": "Zadejte název.",
     "renamed": "Přejmenováno na {{name}}",
+    "nameAndIcon": "Název a ikona",
+    "nameAndIconTitle": "Název a ikona panelu {{name}}",
+    "saved": "{{name}} uloženo",
+    "icon": {
+      "label": "Ikona",
+      "hint": "Tikety ji zobrazují vedle názvu panelu.",
+      "change": "Změnit",
+      "default": "Výchozí",
+      "searchEmoji": "Hledat emoji",
+      "searchIcon": "Hledat ikony",
+      "noMatch": "Nic neodpovídá.",
+      "tabs": {
+        "emoji": "Emoji",
+        "icon": "Ikona"
+      }
+    },
     "rotateSecret": "Nový podpisový tajný klíč",
     "remove": "Odebrat",
     "removeTitle": "Odebrat {{name}}?",
