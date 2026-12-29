@@ -1,8 +1,9 @@
 import { DropdownMenu as M } from "radix-ui";
 import { Check, ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { useShortcutLabel } from "@/lib/shortcuts";
+import { bindingOf, useShortcutKeys, useShortcutLabel } from "@/lib/shortcuts";
+import { keyName } from "@/lib/hotkeys";
 import { floatingPanel } from "./popover";
 import { Kbd } from "./kbd";
 
@@ -34,12 +35,26 @@ export function MenuContent({
         collisionPadding={8}
         className={cn(floatingPanel, "min-w-[180px] origin-[var(--radix-dropdown-menu-content-transform-origin)] p-1", className)}
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={pressShownShortcut}
         onCloseAutoFocus={onCloseAutoFocus}
       >
         {children}
       </M.Content>
     </M.Portal>
   );
+}
+
+/**
+ * With a menu open, the key of a shortcut an item names runs that item, as it would with the
+ * menu closed, instead of jumping to an item by its first letter. A submenu's keys reach here
+ * through React's tree and stay its own.
+ */
+function pressShownShortcut(e: ReactKeyboardEvent<HTMLDivElement>) {
+  if (e.nativeEvent.isComposing || !e.currentTarget.contains(e.target as Node)) return;
+  const item = e.currentTarget.querySelector<HTMLElement>(`[data-shortcut-key="${CSS.escape(keyName(e.nativeEvent))}"]:not([data-disabled])`);
+  if (!item) return;
+  e.preventDefault();
+  item.click();
 }
 
 export const menuItemCls =
@@ -62,9 +77,12 @@ export function MenuItem({
   disabled?: boolean;
 }) {
   const keys = useShortcutLabel(shortcut);
+  const bindings = useShortcutKeys((s) => s.bindings);
+  const binding = shortcut ? bindingOf(shortcut, bindings) : null;
   return (
     <M.Item
       disabled={disabled}
+      data-shortcut-key={binding ?? undefined}
       onSelect={onSelect}
       className={cn(menuItemCls, danger && "text-danger-fg data-[highlighted]:bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] [&_svg]:text-danger-fg")}
     >

@@ -127,7 +127,9 @@
     "snoozed": "Odloženo",
     "linkCopied": "Odkaz zkopírován",
     "copiedForAgent": "Zkopírováno. Vložte to do svého AI agenta.",
-    "copyFailed": "Kopírování se nezdařilo. Zkuste to znovu."
+    "copyFailed": "Kopírování se nezdařilo. Zkuste to znovu.",
+    "alreadyYours": "Tiket #{{number}} už je přiřazen vám",
+    "readOnly": "Tento tiket můžete zobrazit, ale ne měnit"
   },
   "finish": {
     "close": {

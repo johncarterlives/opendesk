@@ -120,19 +120,24 @@ func (s *svc) registerInvitations(api huma.API) {
 				}
 				// Inviting the same address again replaces the invitation; the shared mail
 				// accounts it carried move to the new one (contracts/collab.md "Who sees what").
-				rows, err := tx.Query(ctx, `SELECT id FROM invitations WHERE workspace_id = $1 AND email = $2 AND accepted_at IS NULL`, p.WorkspaceID, email)
+				rows, err := tx.Query(ctx, `SELECT id, role FROM invitations WHERE workspace_id = $1 AND email = $2 AND accepted_at IS NULL FOR UPDATE`, p.WorkspaceID, email)
 				if err != nil {
 					return err
 				}
-				replaced, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
-				if err != nil {
+				var replaced []uuid.UUID
+				var prevID uuid.UUID
+				var prevRole auth.Role
+				if _, err := pgx.ForEachRow(rows, []any{&prevID, &prevRole}, func() error {
+					replaced = append(replaced, prevID)
+					return checkInvitationReach(p, prevRole)
+				}); err != nil {
 					return err
 				}
 				kept, err := collab.TakeInvitedShares(ctx, tx, p.WorkspaceID, replaced)
 				if err != nil {
 					return err
 				}
-				if _, err := tx.Exec(ctx, `DELETE FROM invitations WHERE workspace_id = $1 AND email = $2 AND accepted_at IS NULL`, p.WorkspaceID, email); err != nil {
+				if _, err := tx.Exec(ctx, `DELETE FROM invitations WHERE workspace_id = $1 AND id = ANY($2)`, p.WorkspaceID, replaced); err != nil {
 					return err
 				}
 				if err := s.d.Plan.CheckMember(ctx, tx, p.WorkspaceID); err != nil {
@@ -199,12 +204,19 @@ func (s *svc) registerInvitations(api huma.API) {
 				return nil, err
 			}
 			err = s.tx(ctx, func(tx pgx.Tx) error {
-				tag, err := tx.Exec(ctx, `DELETE FROM invitations WHERE id = $1 AND workspace_id = $2 AND accepted_at IS NULL`, id, p.WorkspaceID)
+				var role auth.Role
+				err := tx.QueryRow(ctx, `SELECT role FROM invitations WHERE id = $1 AND workspace_id = $2 AND accepted_at IS NULL FOR UPDATE`, id, p.WorkspaceID).Scan(&role)
+				if db.IsNotFound(err) {
+					return httpx.NotFound("Invitation")
+				}
 				if err != nil {
 					return err
 				}
-				if tag.RowsAffected() == 0 {
-					return httpx.NotFound("Invitation")
+				if err := checkInvitationReach(p, role); err != nil {
+					return err
+				}
+				if _, err := tx.Exec(ctx, `DELETE FROM invitations WHERE id = $1 AND workspace_id = $2`, id, p.WorkspaceID); err != nil {
+					return err
 				}
 				return audit.Log(ctx, tx, p, p.WorkspaceID, "invitation.revoked", "invitation", &id, nil)
 			})
@@ -242,7 +254,7 @@ func (s *svc) registerInvitations(api huma.API) {
 				}
 			}{}
 			err = s.tx(ctx, func(tx pgx.Tx) error {
-				inv, err := s.openInvitation(ctx, tx, p.WorkspaceID, id)
+				inv, err := s.openInvitation(ctx, tx, p, id)
 				if err != nil {
 					return err
 				}
@@ -279,7 +291,7 @@ func (s *svc) registerInvitations(api huma.API) {
 			}
 			var out CoreInvitation
 			err = s.tx(ctx, func(tx pgx.Tx) error {
-				inv, err := s.openInvitation(ctx, tx, p.WorkspaceID, id)
+				inv, err := s.openInvitation(ctx, tx, p, id)
 				if err != nil {
 					return err
 				}
@@ -438,16 +450,26 @@ func (s *svc) registerInvitations(api huma.API) {
 		})
 }
 
+// checkInvitationReach refuses p a pending invitation to a role they could not grant: an
+// admin's is the owner's alone to revoke, resend, copy, replace or settle.
+func checkInvitationReach(p *auth.Principal, role auth.Role) error {
+	if !canGrant(managerRole(p), role) {
+		return httpx.E(403, "forbidden", "Only the owner can manage an admin's invitation.")
+	}
+	return nil
+}
+
 // openedInvitation is a pending invitation with its token readable again.
 type openedInvitation struct {
 	email, role, token string
 	expiresAt          time.Time
 }
 
-// openInvitation locks a pending invitation of the workspace, gives it seven more days and
+// openInvitation locks a pending invitation within p's reach, gives it seven more days and
 // returns its token. An invitation from before tokens were kept sealed gets a new token, so
 // the link it was first sent with stops working.
-func (s *svc) openInvitation(ctx context.Context, tx pgx.Tx, wid, id uuid.UUID) (openedInvitation, error) {
+func (s *svc) openInvitation(ctx context.Context, tx pgx.Tx, p *auth.Principal, id uuid.UUID) (openedInvitation, error) {
+	wid := p.WorkspaceID
 	var inv openedInvitation
 	var sealed []byte
 	var expired bool
@@ -457,6 +479,9 @@ func (s *svc) openInvitation(ctx context.Context, tx pgx.Tx, wid, id uuid.UUID) 
 		return inv, httpx.NotFound("Invitation")
 	}
 	if err != nil {
+		return inv, err
+	}
+	if err := checkInvitationReach(p, auth.Role(inv.role)); err != nil {
 		return inv, err
 	}
 	// The shared mail accounts of an expired invitation dropped out (contracts/collab.md).

@@ -277,7 +277,12 @@ export default function TicketDetail({
       },
       { title: tr("detail.deleteTitle", { number: t.number }), confirmLabel: tr("detail.delete"), danger: true },
     );
-  const assignMe = () => t && update.mutate({ id: t.id, patch: { assignee_id: me } });
+  // Assign to me (i) says so when the ticket is already yours, instead of doing nothing.
+  const assignMe = () => {
+    if (!t) return;
+    if (t.assignee?.id === me) return void toast.info(tr("toast.alreadyYours", { number: t.number }));
+    update.mutate({ id: t.id, patch: { assignee_id: me } });
+  };
   // Property pickers live in the details panel, unless in the bar; show the panel first when hidden.
   const openPicker = (p: Exclude<PropPicker, null>) => {
     if (bar) return setPicker(p);
@@ -301,6 +306,13 @@ export default function TicketDetail({
       // mod+J drafts a reply from inside the composer (Composer.tsx); elsewhere it opens Ollie.
     },
     !!t && canEdit,
+  );
+  const readOnly = () => toast.info(tr("toast.readOnly"));
+  useShortcuts(
+    Object.fromEntries(
+      (["ticket.assign", "ticket.assignMe", "ticket.status", "ticket.priority", "ticket.team", "ticket.snooze", "ticket.solve", "ticket.spam"] as const).map((id) => [id, readOnly]),
+    ),
+    !!t && !canEdit,
   );
 
   // Offer the ticket's actions in the command menu while it's open.

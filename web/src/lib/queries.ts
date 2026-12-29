@@ -602,8 +602,9 @@ export const q = {
       getNextPageParam: (last) => last.next_cursor,
     }),
   kbCollections: () => list(qk.kbCollections, () => api.kb.collections.list({ limit: 100 })),
+  // Every page: the knowledge base counts and lists all of them. A search (q) answers with one.
   kbArticles: (query: { collection_id?: string; status?: "draft" | "published"; q?: string; for_brand_id?: string }) =>
-    list(qk.kbArticles(query), () => api.kb.articles.search({ ...query, limit: 100 })),
+    queryOptions({ queryKey: qk.kbArticles(query), queryFn: () => allPages((page) => api.kb.articles.search({ ...query, ...page })) }),
   kbArticle: (id: string) => queryOptions({ queryKey: qk.kbArticle(id), queryFn: () => api.kb.articles.get(id) }),
   changelogEntries: (query: ChangelogFilters) =>
     infiniteQueryOptions({

@@ -155,17 +155,20 @@ struct MembersSettings: View {
                 ) {
                     HStack(spacing: 8) {
                         TonePill(text: invite.role.title, tone: WSMemberRules.tone(invite.role))
-                        Menu {
-                            Button("Copy invite link", systemImage: "link") { Task { await copyLink(invite) } }
-                            Button("Resend email", systemImage: "arrow.clockwise") { Task { await resend(invite) } }
-                            Button("Revoke", systemImage: "xmark.circle", role: .destructive) { askRevoke(invite) }
-                        } label: {
-                            Image(systemName: "ellipsis.circle")
-                                .font(.system(size: 18))
-                                .foregroundStyle(Theme.fg3)
-                                .frame(width: 30, height: 30)
+                        // An admin's invitation is the owner's alone.
+                        if WSMemberRules.grantable(by: me).contains(invite.role) {
+                            Menu {
+                                Button("Copy invite link", systemImage: "link") { Task { await copyLink(invite) } }
+                                Button("Resend email", systemImage: "arrow.clockwise") { Task { await resend(invite) } }
+                                Button("Revoke", systemImage: "xmark.circle", role: .destructive) { askRevoke(invite) }
+                            } label: {
+                                Image(systemName: "ellipsis.circle")
+                                    .font(.system(size: 18))
+                                    .foregroundStyle(Theme.fg3)
+                                    .frame(width: 30, height: 30)
+                            }
+                            .accessibilityLabel("Invitation options for \(invite.email)")
                         }
-                        .accessibilityLabel("Invitation options for \(invite.email)")
                     }
                 }
             }

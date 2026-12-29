@@ -443,6 +443,7 @@ function Invitations() {
   const { t } = useTranslation("settings");
   const qc = useQueryClient();
   const confirm = useConfirm();
+  const role = useRole();
   const { data, isLoading } = useQuery(q.invitations());
 
   const revoke = async (inv: Invitation) => {
@@ -503,33 +504,36 @@ function Invitations() {
                 <span className="w-[72px]">
                   <RolePill role={inv.role} />
                 </span>
-                <Button size="sm" variant="ghost" icon={<Link2 />} onClick={() => void copyLink(inv)}>
-                  {t("members.invites.copyLink")}
-                </Button>
-                <Menu>
-                  <MenuTrigger asChild>
-                    <Button size="sm" variant="ghost" square aria-label={t("members.invites.actions", { email: inv.email })}>
-                      <MoreHorizontal className="size-4" />
-                    </Button>
-                  </MenuTrigger>
-                  <MenuContent>
-                    <MenuItem icon={<Send />} onSelect={() => void resend(inv)}>
-                      {t("members.invites.resend")}
-                    </MenuItem>
-                    <MenuItem
-                      danger
-                      icon={<X />}
-                      onSelect={() =>
-                        confirm.show(t("members.invites.revokeBody", { email: inv.email }), () => revoke(inv), {
-                          title: t("members.invites.revokeTitle"),
-                          confirmLabel: t("members.invites.revoke"),
-                        })
-                      }
-                    >
-                      {t("members.invites.revoke")}
-                    </MenuItem>
-                  </MenuContent>
-                </Menu>
+                {/* An admin's invitation is the owner's alone; the space keeps the columns in line. */}
+                <div className={cn("flex items-center gap-3", !grantable(role).some((r) => r === inv.role) && "invisible")}>
+                  <Button size="sm" variant="ghost" icon={<Link2 />} onClick={() => void copyLink(inv)}>
+                    {t("members.invites.copyLink")}
+                  </Button>
+                  <Menu>
+                    <MenuTrigger asChild>
+                      <Button size="sm" variant="ghost" square aria-label={t("members.invites.actions", { email: inv.email })}>
+                        <MoreHorizontal className="size-4" />
+                      </Button>
+                    </MenuTrigger>
+                    <MenuContent>
+                      <MenuItem icon={<Send />} onSelect={() => void resend(inv)}>
+                        {t("members.invites.resend")}
+                      </MenuItem>
+                      <MenuItem
+                        danger
+                        icon={<X />}
+                        onSelect={() =>
+                          confirm.show(t("members.invites.revokeBody", { email: inv.email }), () => revoke(inv), {
+                            title: t("members.invites.revokeTitle"),
+                            confirmLabel: t("members.invites.revoke"),
+                          })
+                        }
+                      >
+                        {t("members.invites.revoke")}
+                      </MenuItem>
+                    </MenuContent>
+                  </Menu>
+                </div>
               </ListRow>
             </MotionRow>
           );

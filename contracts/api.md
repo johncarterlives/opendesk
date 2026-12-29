@@ -581,7 +581,9 @@ Core notes:
   audit-logged (`passkey.added`, `passkey.removed`); a passkey sign-in logs `login` with `method: "passkey"`, a refused one
   `login.failed`. Deleting the account deletes its passkeys.
 - Member rules: owners change and remove anyone but themselves; admins manage agents and viewers; only the owner grants
-  `admin`; `owner` moves only by transfer. `DELETE /v1/members/{own id}` leaves (owner: `409 owner_cannot_leave`).
+  `admin`; `owner` moves only by transfer. A pending `admin` invitation is the owner's alone too, expired or not:
+  for anyone else revoking, resending, copying its link, or inviting the same address again answers `403`, and so does
+  adding the address directly while the invitation is live. `DELETE /v1/members/{own id}` leaves (owner: `409 owner_cannot_leave`).
 - A signed-in admin can include `setup: {from_user_id, teams?: [{id, role}], sidebar?: boolean, max_open_tickets?: number}`
   on an invitation. The source must be an active member of this workspace. The admin reviews
   each non-private team and its `member` or `observer` role. Viewers and source observers may
@@ -603,7 +605,7 @@ Core notes:
 - Role and list endpoints for API keys: workspace/members/teams read `settings:read`; writes `settings:write`.
 - `members:write` lets an API key manage people, for a system that provisions them: `GET` and `POST /v1/members`, `PATCH` and `DELETE
   /v1/members/{user_id}`, and list, create, resend and revoke invitations. The key has an admin's reach: agents and viewers
-  only, never an owner or admin (`403`). `settings:write` does not change or remove members. Copying an invitation's link
+  only, never an owner, an admin or an admin's invitation (`403`). `settings:write` does not change or remove members. Copying an invitation's link
   stays with `settings:write`. No preset in the app includes the scope, and AI clients connected with OAuth cannot ask for it.
 - Adding members directly: `POST /v1/members` (admin, or `members:write`) makes someone a member at once and sends no email.
   An address without an account gets one with no password and an unconfirmed address: only its owner gets in, through a provider

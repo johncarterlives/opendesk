@@ -498,7 +498,7 @@ func (s *service) saveDraft(ctx context.Context, p *auth.Principal, t target, dr
 		return uuid.Nil, nil, err
 	}
 	defer prov.Close()
-	d := draftSave{Raw: out.Raw, ThreadRemoteID: threadRemote, MessageID: out.MessageID,
+	d := draftSave{Raw: out.Raw, Message: out.Message, ThreadRemoteID: threadRemote, MessageID: out.MessageID,
 		Fields: &draftFields{Subject: out.Subject, HTML: out.HTML, To: out.To, Cc: out.Cc, Bcc: out.Bcc,
 			Files: out.HasFiles || (draft != nil && len(draft.Attachments) > 0)}}
 	if draft != nil {

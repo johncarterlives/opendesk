@@ -127,7 +127,9 @@
     "snoozed": "Mis en attente",
     "linkCopied": "Lien copié",
     "copiedForAgent": "Copié. Collez-le dans votre agent IA.",
-    "copyFailed": "Impossible de copier. Réessayez."
+    "copyFailed": "Impossible de copier. Réessayez.",
+    "alreadyYours": "#{{number}} vous est déjà attribué",
+    "readOnly": "Vous pouvez consulter ce ticket, mais pas le modifier"
   },
   "finish": {
     "close": {

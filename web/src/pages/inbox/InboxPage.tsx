@@ -396,12 +396,14 @@ export default function InboxPage() {
   }
   const quick = useCallback(
     (t: Ticket, a: QuickAction) => {
-      if (!canEdit) return;
+      // A shortcut that can't act says why, never nothing.
+      if (!canEdit) return void toast.info(tr("toast.readOnly"));
       if (a === "solve") {
         const i = tickets.findIndex((x) => x.id === t.id);
         if (i >= 0) setFocusIdx(i);
         solveTicket(t);
       } else if (a === "assign" && me) {
+        if (t.assignee?.id === me.id) return void toast.info(tr("toast.alreadyYours", { number: t.number }));
         update.mutate({ id: t.id, patch: { assignee_id: me.id } });
         toast.success(tr("quick.assigned", { number: t.number }), {
           action: { label: tr("toast.undo"), onClick: () => update.mutate({ id: t.id, patch: { assignee_id: t.assignee?.id ?? null } }) },
@@ -447,7 +449,7 @@ export default function InboxPage() {
           "tickets.enter": () => open(tickets[focusIdx]),
           "tickets.solve": solveFocused,
           "tickets.reply": replyFocused,
-          "tickets.assign": () => tickets[focusIdx] && !tickets[focusIdx].assignee && quick(tickets[focusIdx], "assign"),
+          "tickets.assign": () => tickets[focusIdx] && (!tickets[focusIdx].assignee || tickets[focusIdx].assignee?.id === me?.id) && quick(tickets[focusIdx], "assign"),
           "tickets.snooze": () => tickets[focusIdx] && quick(tickets[focusIdx], "snooze"),
           "tickets.spam": spamFocused,
         }),

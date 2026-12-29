@@ -510,10 +510,15 @@ apart, for each member:
 Drafts are kept at the provider and stored like synced mail: `draft: true`, in the Drafts folder,
 a reply in its conversation, a new message or a forward in a conversation of its own.
 
+Microsoft drafts upload each file under 3 MB directly. Larger files use a Graph upload
+session where Microsoft allows it, within the normal total attachment limit. Microsoft
+[may reject delegated uploads of large files in shared mailboxes](https://learn.microsoft.com/en-us/graph/known-issues).
+A failed upload leaves the previous draft available.
+
 | | Gmail | Microsoft | IMAP |
 | --- | --- | --- | --- |
-| save | `users.drafts.create` with the MIME (and the `threadId` of a reply) | `POST /me/messages` with the MIME | `APPEND` to Drafts with `\Draft \Seen` |
-| save again | `users.drafts.update` (a new message id, the same draft) | `PATCH` subject, body and recipients when no files are involved, else a new draft from the MIME and the old one deleted | `APPEND` the new version, then `\Deleted` and `UID EXPUNGE` (`EXPUNGE` without UIDPLUS) of the old |
+| save | `users.drafts.create` with the MIME (and the `threadId` of a reply) | `POST /me/messages` (or `/users/{address}/messages`) with the MIME body, then upload any attachments | `APPEND` to Drafts with `\Draft \Seen` |
+| save again | `users.drafts.update` (a new message id, the same draft) | `PATCH` subject, body and recipients when no files are involved, else keep the previous draft until the new draft and its attachments are saved | `APPEND` the new version, then `\Deleted` and `UID EXPUNGE` (`EXPUNGE` without UIDPLUS) of the old |
 | discard | `users.drafts.delete` | `DELETE` the message | `\Deleted` and expunge |
 | send | `users.drafts.send` | `POST /messages/{id}/send` (the id stays in Sent Items) | SMTP, `APPEND` to Sent, then the draft expunged |
 

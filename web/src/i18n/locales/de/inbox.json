@@ -127,7 +127,9 @@
     "snoozed": "Zurückgestellt",
     "linkCopied": "Link kopiert",
     "copiedForAgent": "Kopiert. Füge es in deinen KI-Agenten ein.",
-    "copyFailed": "Kopieren fehlgeschlagen. Versuch es noch einmal."
+    "copyFailed": "Kopieren fehlgeschlagen. Versuch es noch einmal.",
+    "alreadyYours": "#{{number}} ist dir bereits zugewiesen",
+    "readOnly": "Du kannst dieses Ticket ansehen, aber nicht ändern"
   },
   "finish": {
     "close": {

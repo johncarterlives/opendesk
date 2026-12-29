@@ -127,7 +127,9 @@
     "snoozed": "Pospuesto",
     "linkCopied": "Enlace copiado",
     "copiedForAgent": "Copiado. Pégalo en tu agente de IA.",
-    "copyFailed": "No se pudo copiar. Inténtalo de nuevo."
+    "copyFailed": "No se pudo copiar. Inténtalo de nuevo.",
+    "alreadyYours": "#{{number}} ya está asignado a ti",
+    "readOnly": "Puedes ver este ticket, pero no cambiarlo"
   },
   "finish": {
     "close": {

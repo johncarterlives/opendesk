@@ -49,6 +49,14 @@ answers `409 import_running`.
    A ticket whose requester the source changed gets that customer as its contact
    (the new messages are theirs), unless it is a chat or the team worked it here: it has a
    message no import wrote, or its contact was changed here (`contact_changed`).
+   A new source ticket whose email the workspace received itself (the same Message-ID from
+   the same sender, on a ticket no import brought) joins that ticket: the email shows once and
+   the source's other messages are added. The ticket keeps its status, assignee and contact,
+   and stays when the source trashes its copy or the import is undone. An email in a
+   side conversation or on a ticket in spam joins nothing, and a source ticket whose group maps
+   to a private team joins only a ticket of that team. On any synced ticket, a source email
+   without a Message-ID that the ticket received itself (same sender and text, within 10
+   seconds) is that email.
    Tickets that did not move in the source are skipped, articles already imported
    are left as they are, and a ticket deleted here stays deleted. CSV imports run once.
 5. **Undo** (`POST /v1/imports/{id}/undo`) removes everything the import created: tickets

@@ -136,7 +136,9 @@
     "snoozed": "Snoozed",
     "linkCopied": "Link copied",
     "copiedForAgent": "Copied. Paste it into your AI agent.",
-    "copyFailed": "Couldn't copy. Try again."
+    "copyFailed": "Couldn't copy. Try again.",
+    "alreadyYours": "#{{number}} is already assigned to you",
+    "readOnly": "You can view this ticket but not change it"
   },
   "finish": {
     "close": {
