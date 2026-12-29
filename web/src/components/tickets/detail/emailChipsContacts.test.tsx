@@ -66,7 +66,7 @@ describe("EmailChips contact suggestions", () => {
 
   const input = () => host.querySelector<HTMLInputElement>('input[aria-label="Cc"]')!;
   const options = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')];
-  async function type(text: string) {
+  async function type(text: string, settle = true) {
     const el = input();
     await act(async () => {
       el.focus();
@@ -74,6 +74,7 @@ describe("EmailChips contact suggestions", () => {
       set.call(el, text);
       el.dispatchEvent(new Event("input", { bubbles: true }));
     });
+    if (!settle) return;
     await act(async () => vi.advanceTimersByTimeAsync(250));
     await act(async () => vi.advanceTimersByTimeAsync(50));
   }
@@ -118,6 +119,18 @@ describe("EmailChips contact suggestions", () => {
     await type("bo@acme.test");
     await key("Enter");
     expect(onChange).toHaveBeenLastCalledWith(["sam@acme.test", "bo@acme.test"]);
+  });
+
+  it("never adds someone found for earlier text when Enter follows quickly", async () => {
+    const onChange = await chips([]);
+    await type("ja");
+    await type("jane", false);
+    expect(options().map((o) => o.querySelector(".mono")?.textContent)).toEqual(["jane@acme.test"]);
+    await type("jazz", false);
+    expect(options()).toHaveLength(0);
+    await key("Enter");
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input().value).toBe("jazz");
   });
 
   it("does not search when contacts are off", async () => {

@@ -239,16 +239,19 @@ export function EmailChips({
   });
   const options = useMemo(() => {
     if (!contacts || text.trim().length < 2) return [];
+    // Until the search catches up with the typing, only the contacts what is typed still matches.
+    const q = text.trim().toLowerCase();
+    const late = term.toLowerCase() !== q;
     const taken = new Set(values.map((v) => v.toLowerCase()));
     const out: ContactOption[] = [];
     for (const c of found.data?.data ?? []) {
       const email = c.email?.toLowerCase();
-      if (!email || taken.has(email)) continue;
+      if (!email || taken.has(email) || (late && !email.includes(q) && !c.name.toLowerCase().includes(q))) continue;
       taken.add(email);
       out.push({ name: c.name, email: c.email! });
     }
     return out.slice(0, 6);
-  }, [contacts, text, found.data, values]);
+  }, [contacts, text, term, found.data, values]);
   const showList = open && options.length > 0;
   const active = Math.min(index, Math.max(options.length - 1, 0));
 
@@ -305,7 +308,7 @@ export function EmailChips({
                   return;
                 }
                 // Enter picks the highlighted contact, unless what is typed is a whole address.
-                if (showList && e.key === "Enter" && !emailRe.test(text.trim())) {
+                if (showList && e.key === "Enter" && !e.metaKey && !e.ctrlKey && !emailRe.test(text.trim())) {
                   e.preventDefault();
                   pick(options[active]);
                   return;
