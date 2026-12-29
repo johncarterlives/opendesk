@@ -111,7 +111,14 @@ curl -X PATCH https://api.opendesk.sh/v1/mailboxes/0192f0c4-... \
 
 The list replaces the stored one. A domain of a public email provider (such as `@gmail.com`) is refused; list the form's exact address instead.
 
-A form that sends `From` the mailbox's own address (or another of your addresses) needs no entry, and cannot have one. When such a message names nobody outside your addresses in `To` or `Cc` and did not fail sender checks, the visitor in its `Reply-To` becomes the contact and replies go to them. The message stays your own mail: it keeps its `From`, and no auto-reply or automation email answers it.
+A form that sends `From` the mailbox's own address, or another of your addresses, cannot be listed and needs no entry. The visitor in its `Reply-To` becomes the contact, and replies go to them, when the message:
+
+- names nobody outside your addresses in `To` or `Cc`, and did not fail sender checks
+- was sent by a website's own mailer: its `X-Mailer` is PHPMailer (WordPress and most PHP sites), WP Mail SMTP, Postman SMTP, Drupal, Nodemailer or PHP
+- has the visitor's address in its text, as a form that includes every field does
+- starts a conversation rather than answering one
+
+The visitor's address cannot be at your own domain or one a teammate signs in with. The message stays your own mail: it keeps its `From`, and no auto-reply or automation email answers it. Any other mail from your addresses, such as a teammate's, keeps its sender as the contact whatever its `Reply-To`. If your form's mail does not match, send it from an address that is not one of your mailboxes and list that address.
 
 ## Automatic mail
 

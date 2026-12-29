@@ -1,8 +1,11 @@
 package email
 
 import (
+	"context"
 	"regexp"
 	"strings"
+
+	"github.com/google/uuid"
 
 	"github.com/useopendesk/opendesk/internal/httpx"
 )
@@ -79,6 +82,37 @@ func formSenderTrusted(list []string, from string) bool {
 func (s *service) formVisitorOK(visitor string, own []string) bool {
 	return visitor != "" && validAddress(visitor) && !slicesContainsFold(own, visitor) &&
 		!strings.EqualFold(emailDomain(visitor), s.inboundDomain())
+}
+
+// siteMailerRe is the X-Mailer of what websites send their own mail with, never of a mail
+// client or webmail a person writes in: PHPMailer (WordPress and most PHP sites), the
+// WordPress mail plugins, Drupal, Nodemailer and PHP's own mail().
+var siteMailerRe = regexp.MustCompile(`(?i)^\s*(PHPMailer|WPMailSMTP|Postman SMTP|Drupal|nodemailer|PHP/\d)`)
+
+// ownFormVisitor is the visitor of a website form that sends From one of the workspace's
+// own addresses, or "". The mail of a teammate, whose Reply-To may be anything, comes from
+// the same addresses, so only a message that says it is a form's counts: a website's
+// software sent it (siteMailerRe), it answers nothing, and it reports the Reply-To address
+// in its text, as a form does with what the visitor entered. The address is never one of
+// the workspace's own, at its own domain, or one a teammate signs in with.
+func (s *service) ownFormVisitor(ctx context.Context, wid uuid.UUID, pm *parsedMail, own []string) (string, error) {
+	visitor := pm.replyTo()
+	if !s.formVisitorOK(visitor, own) || claimsOwnDomain(own, visitor) || pm.InReplyTo != "" || len(pm.References) > 0 ||
+		!siteMailerRe.MatchString(pm.header("X-Mailer")) || !namesAddress(pm, visitor) {
+		return "", nil
+	}
+	var teammate bool
+	err := s.d.DB.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM members mb JOIN users u ON u.id = mb.user_id WHERE mb.workspace_id = $1 AND u.email = $2)`, wid, visitor).Scan(&teammate)
+	if err != nil || teammate {
+		return "", err
+	}
+	return visitor, nil
+}
+
+// namesAddress reports addr written out in the message, not as part of a longer address.
+func namesAddress(pm *parsedMail, addr string) bool {
+	re := regexp.MustCompile(`(?i)(^|[^\w.+%-])` + regexp.QuoteMeta(addr) + `($|[^\w-])`)
+	return re.MatchString(pm.Text) || re.MatchString(pm.HTML)
 }
 
 // PublicMailDomain reports a provider anyone can sign up to (gmail.com, outlook.com and the like):

@@ -193,24 +193,35 @@ func (s *service) processInbound(ctx context.Context, wid, inboundID uuid.UUID) 
 	// teammate writing to a customer) is about that someone: they are the customer. It is
 	// the workspace's own mail when it is from one of its addresses, or passed DMARC from one
 	// of its own domains with none of its addresses in To and is written to someone outside.
-	// Mail from one of its addresses that names nobody outside, such as a website form sent
-	// From the mailbox's own address, is about the visitor its Reply-To names.
+	// A website form that sends From one of its addresses and names nobody outside is about
+	// the visitor in its Reply-To (ownFormVisitor).
 	customer, customerName := sender, senderName
+	visitor := ""
 	if formSender == "" && !unverified {
 		to := s.customerOf(pm, own)
 		ownCopy := verdict == authPass && !formSenderTrusted(m.TrustedFormSenders, sender) && s.copiedOwnMail(pm, own, sender, to.Address)
 		if to.Address != "" && (internal || ownCopy) {
 			internal = true
 			customer, customerName = to.Address, to.Name
-		} else if visitor := pm.replyTo(); to.Address == "" && internal && s.formVisitorOK(visitor, own) {
-			customer, customerName = visitor, pm.ReplyName
+		} else if internal && to.Address == "" {
+			if visitor, err = s.ownFormVisitor(ctx, wid, pm, own); err != nil {
+				return err
+			}
+			if visitor != "" {
+				customer, customerName = visitor, pm.ReplyName
+			}
 		}
 	}
 	receivedAt := receivedAddress(m, pm, rcpt)
+	// Who wrote it: the sender, and the visitor of a form.
+	writers := []string{sender}
+	if visitor != "" {
+		writers = append(writers, visitor)
+	}
 	var blocked bool
-	if err := s.d.DB.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM contacts c WHERE c.workspace_id = $1 AND c.blocked AND (c.email = $2
-			OR EXISTS (SELECT 1 FROM contact_emails e WHERE e.workspace_id = c.workspace_id AND e.contact_id = c.id AND e.email = $2)))`,
-		wid, sender).Scan(&blocked); err != nil {
+	if err := s.d.DB.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM contacts c WHERE c.workspace_id = $1 AND c.blocked AND (c.email = ANY($2::text[]::citext[])
+			OR EXISTS (SELECT 1 FROM contact_emails e WHERE e.workspace_id = c.workspace_id AND e.contact_id = c.id AND e.email = ANY($2::text[]::citext[]))))`,
+		wid, writers).Scan(&blocked); err != nil {
 		return err
 	}
 	if blocked {
@@ -249,7 +260,8 @@ func (s *service) processInbound(ctx context.Context, wid, inboundID uuid.UUID) 
 	noAuto := internal || unverified || automatic || noReplySender(sender) || keptAuto
 
 	err = s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
-		match, err := s.findThread(ctx, tx, wid, m, pm, rcpt, sender)
+		// A ticket number a form's visitor names threads only into their own conversation.
+		match, err := s.findThread(ctx, tx, wid, m, pm, rcpt, writers[len(writers)-1])
 		if err != nil {
 			return err
 		}

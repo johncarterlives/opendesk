@@ -3,6 +3,8 @@ package email
 import (
 	"bytes"
 	"context"
+	"fmt"
+	"net/mail"
 	"strings"
 	"testing"
 
@@ -186,6 +188,18 @@ func TestOwnDomainCopyIsAboutItsCustomer(t *testing.T) {
 	}
 }
 
+// siteForm is a website form's mail as its software sends it: marked by its mailer, with
+// what the visitor entered in the text.
+func siteForm(from, replyTo, to, extra string) string {
+	visitor := replyTo
+	if a, err := mail.ParseAddress(replyTo); err == nil {
+		visitor = a.Address
+	}
+	return "From: Website <" + from + ">\r\nReply-To: " + replyTo + "\r\nTo: " + to + "\r\nSubject: Contact form\r\n" +
+		"Message-ID: <f" + crypto.RandomString(10) + "@site.test>\r\nX-Mailer: PHPMailer 6.9.3 (https://github.com/PHPMailer/PHPMailer)\r\n" + extra +
+		"\r\nEmail: " + visitor + "\r\nMessage: I have a question about pricing.\r\n"
+}
+
 func TestWorkspaceFormMailIsAboutItsVisitor(t *testing.T) {
 	w := newWorld(t)
 	m := w.mailbox(InboundForwarding, OutboundSystem, func(m *mailboxRow, _ *credentials) {
@@ -193,10 +207,9 @@ func TestWorkspaceFormMailIsAboutItsVisitor(t *testing.T) {
 		m.AutoReplyEnabled, m.AutoReplyHTML = true, "<p>Got it</p>"
 	})
 
-	// A website form sends From the mailbox's own address to itself, the visitor in Reply-To:
-	// the visitor is the customer, and replies go to them.
-	visitor := "vera-" + crypto.RandomString(5) + "@visitor.test"
-	msg := w.loadMsg(w.messageFor(w.receive(m, formMail("", m.Email, "Vera Visitor <"+visitor+">", m.Email))).ID)
+	// The visitor is the customer, and replies go to them. No DMARC result is needed.
+	visitor := "vera-" + strings.ToLower(crypto.RandomString(5)) + "@visitor.test"
+	msg := w.loadMsg(w.messageFor(w.receive(m, siteForm(m.Email, "Vera Visitor <"+visitor+">", m.Email, ""))).ID)
 	tk := w.ticket(msg.TicketID)
 	if got := w.contactEmail(tk); got != visitor || tk.Contact.Name != "Vera Visitor" {
 		t.Fatalf("contact %s %q, want the visitor", got, tk.Contact.Name)
@@ -223,28 +236,100 @@ func TestWorkspaceFormMailIsAboutItsVisitor(t *testing.T) {
 		}
 		return w.contactEmail(w.ticket(w.messageFor(id).TicketID))
 	}
+	// From the mailbox's address to another of the workspace's.
+	if other := customer(); contactOf(siteForm(m.Email, other, "sales@acme.test", "")) != other {
+		t.Error("a form written to an alias is not about its visitor")
+	}
 	// Someone outside in To or Cc still wins over Reply-To.
 	buyer := customer()
-	if got := contactOf(formMail("", "sales@acme.test", customer(), m.Email+", "+buyer)); got != buyer {
+	if got := contactOf(siteForm("sales@acme.test", customer(), m.Email+", "+buyer, "")); got != buyer {
 		t.Fatalf("outside recipient: contact %s, want %s", got, buyer)
 	}
 	dom := emailDomain(m.Email)
-	for name, raw := range map[string]string{
-		// A Reply-To that is one of the workspace's own addresses, or on the forwarding domain.
-		"own reply-to":        formMail("", m.Email, "sales@acme.test", m.Email),
-		"forwarding reply-to": formMail("", m.Email, w.forwardAddr(m, ""), m.Email),
-		// Mail that failed sender authentication.
-		"dmarc fail": formMail("Authentication-Results: mx.in.test; dmarc=fail header.from="+dom+"\r\n", m.Email, customer(), m.Email),
-		// Another address at the workspace's domain is not one of its addresses.
-		"same domain": formMail("", "website@"+dom, customer(), m.Email),
+	for name, c := range map[string]struct{ from, raw string }{
+		"own reply-to":        {m.Email, siteForm(m.Email, "sales@acme.test", m.Email, "")},
+		"reply-to at our own": {m.Email, siteForm(m.Email, "colleague@"+dom, m.Email, "")},
+		"forwarding reply-to": {m.Email, siteForm(m.Email, w.forwardAddr(m, ""), m.Email, "")},
+		"dmarc fail":          {m.Email, siteForm(m.Email, customer(), m.Email, "Authentication-Results: mx.in.test; dmarc=fail header.from="+dom+"\r\n")},
+		"same domain":         {"website@" + dom, siteForm("website@"+dom, customer(), m.Email, "")},
 	} {
-		from := m.Email
-		if name == "same domain" {
-			from = "website@" + dom
+		if got := contactOf(c.raw); got != c.from {
+			t.Errorf("%s: contact %s, want the sender %s", name, got, c.from)
 		}
-		if got := contactOf(raw); got != from {
-			t.Errorf("%s: contact %s, want the sender %s", name, got, from)
+	}
+}
+
+// A teammate's mail from a workspace address keeps its sender, whatever Reply-To their
+// mail client adds.
+func TestTeammateReplyToIsNotTheCustomer(t *testing.T) {
+	w := newWorld(t)
+	m := w.mailbox(InboundForwarding, OutboundSystem, func(m *mailboxRow, _ *credentials) { m.Aliases = []string{"ana@acme.test"} })
+	private := "ana-" + strings.ToLower(crypto.RandomString(6)) + "@private.test"
+	written := func(headers, body string) string {
+		return "From: Ana <ana@acme.test>\r\nReply-To: Ana <" + private + ">\r\nTo: " + m.Email + "\r\nSubject: Stock on Monday\r\n" +
+			"Message-ID: <" + crypto.RandomString(12) + "@mail.test>\r\n" + headers + "\r\n" + body + "\r\n"
+	}
+	const php = "X-Mailer: PHPMailer 6.9.3\r\n"
+	signed := "Can you count it?\r\n\r\nAna\r\n" + private
+	for name, raw := range map[string]string{
+		"no mark":            written("", signed),
+		"a mail client":      written("X-Mailer: Apple Mail (2.3826.300.87)\r\n", signed),
+		"webmail":            written("User-Agent: Roundcube Webmail/1.6.9\r\nX-PHP-Originating-Script: 1000:rcube.php\r\n", signed),
+		"a delivery service": written("X-SES-Outgoing: 2026.12.29-54.240.0.1\r\n", signed),
+		"address not in it":  written(php, "Can you count it?"),
+		"longer address":     written(php, "Ask x"+private),
+		"an answer":          written(php+"In-Reply-To: <gone@mail.test>\r\n", signed),
+	} {
+		id := w.receive(m, raw)
+		if got := w.contactEmail(w.ticket(w.messageFor(id).TicketID)); got != "ana@acme.test" {
+			t.Errorf("%s: contact %s, want the teammate", name, got)
 		}
+	}
+	// The address a teammate signs in with is never a visitor's.
+	mustExec(t, w.d, `WITH u AS (INSERT INTO users (email, name) VALUES ($2, 'Ana') RETURNING id)
+		INSERT INTO members (workspace_id, user_id, role) SELECT $1, id, 'agent' FROM u`, w.wid, private)
+	id := w.receive(m, written(php, signed))
+	if got := w.contactEmail(w.ticket(w.messageFor(id).TicketID)); got != "ana@acme.test" {
+		t.Errorf("a member's address: contact %s, want the teammate", got)
+	}
+}
+
+func TestBlockedFormVisitor(t *testing.T) {
+	w := newWorld(t)
+	m := w.mailbox(InboundForwarding, OutboundSystem, nil)
+	block := func(col string) string {
+		addr := customer()
+		mustExec(t, w.d, `WITH c AS (INSERT INTO contacts (workspace_id, email, blocked) VALUES ($1, CASE WHEN $3 = 'main' THEN $2 ELSE 'main-' || $2 END, true) RETURNING id)
+			INSERT INTO contact_emails (workspace_id, contact_id, email) SELECT $1, id, $2 FROM c WHERE $3 = 'other'`, w.wid, addr, col)
+		return addr
+	}
+	for _, col := range []string{"main", "other"} {
+		visitor := block(col)
+		if st, reason := w.inbound(w.receive(m, siteForm(m.Email, strings.ToUpper(visitor[:1])+visitor[1:], m.Email, ""))); st != "ignored" || reason != "blocked_contact" {
+			t.Errorf("%s address: %s %s, want ignored blocked_contact", col, st, reason)
+		}
+	}
+	if st, reason := w.inbound(w.receive(m, siteForm(m.Email, customer(), m.Email, ""))); st != "processed" {
+		t.Errorf("another visitor: %s %s", st, reason)
+	}
+}
+
+// A ticket number a visitor writes in the subject joins their own ticket and nobody else's.
+func TestFormVisitorThreadsIntoTheirOwnTicketOnly(t *testing.T) {
+	w := newWorld(t)
+	m := w.mailbox(InboundForwarding, OutboundSystem, nil)
+	internal := w.ticket(w.messageFor(w.receive(m, rawMail("Acme <"+m.Email+">", m.Email, "Stock report", ""))).TicketID)
+	visitor := customer()
+	own := w.ticket(w.messageFor(w.receive(m, siteForm(m.Email, visitor, m.Email, ""))).TicketID)
+	about := func(n int64) uuid.UUID {
+		raw := strings.Replace(siteForm(m.Email, visitor, m.Email, ""), "Subject: Contact form", fmt.Sprintf("Subject: Contact form [#%d]", n), 1)
+		return w.messageFor(w.receive(m, raw)).TicketID
+	}
+	if about(internal.Number) == internal.ID || w.contactEmail(w.ticket(internal.ID)) != m.Email {
+		t.Error("a visitor joined the workspace's own ticket")
+	}
+	if about(own.Number) != own.ID {
+		t.Error("a visitor did not join their own ticket")
 	}
 }
 
