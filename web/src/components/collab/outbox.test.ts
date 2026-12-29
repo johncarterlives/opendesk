@@ -21,6 +21,8 @@ vi.mock("@/components/ui/toast", () => ({
 
 const { flushSends, holdSend, queueSend, releaseSend, undoSend, undoSendSeconds, useHeldSends } = await import("./outbox");
 const { ApiError, setActiveAccount, setWorkspaceId } = await import("@/lib/api/client");
+const { qk } = await import("@/lib/queries");
+const { queryClient } = await import("@/lib/queryClient");
 const { runBeforeSignOut, useSession } = await import("@/lib/session");
 
 /** What a request sent with no account or workspace pinned carries. */
@@ -228,6 +230,19 @@ describe("collab outbox: a send handed off by its composer", () => {
     expect(q.reopen).toHaveBeenCalledTimes(1);
     expect(q.reopen).toHaveBeenCalledWith(null);
     expect(leaving()).toBe(false);
+  });
+
+  it("shows the saved draft in its conversation before it opens again, so it is not taken for one changed elsewhere", async () => {
+    const seen: unknown[] = [];
+    const key = qk.mailThread("th1");
+    queryClient.setQueryData(key, { messages: [{ id: "m0" }], thread: {} });
+    const { save, finish } = slowSave();
+    queueSend(queued({ save, reopen: () => void seen.push(queryClient.getQueryData<{ messages: unknown[] }>(key)?.messages) }), 10);
+    notices.pending[0].action!.onClick();
+    finish();
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0]).toEqual([{ id: "m0" }, saved]);
+    queryClient.clear();
   });
 
   it("Undo pressed twice while it saves opens it once", async () => {

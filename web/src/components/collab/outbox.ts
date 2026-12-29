@@ -112,6 +112,18 @@ function shown(m: MailMessage, draftId: string | null, h: Pick<HeldSend, "snooze
   });
 }
 
+/** A draft just saved, in its conversation at once: opened again, it is compared with the copy there. */
+function savedDraft(m: MailMessage, origin: Origin) {
+  inWorkspace(origin.workspace, () => {
+    const queryKey = qk.mailThread(m.thread_id);
+    // A read that began before the save would bring the conversation back without it.
+    void qc.cancelQueries({ queryKey });
+    qc.setQueryData<MailThreadDetail>(queryKey, (old) =>
+      old && { ...old, messages: old.messages.some((x) => x.id === m.id) ? old.messages.map((x) => (x.id === m.id ? m : x)) : [...old.messages, m] });
+    void qc.invalidateQueries({ queryKey });
+  });
+}
+
 /** The draft was changed or removed elsewhere (contracts/collab.md `draft_version`): it is not sent. */
 function stale(e: unknown): boolean {
   return isApiError(e, "draft_changed") || isApiError(e, "not_found");
@@ -265,6 +277,7 @@ export function queueSend(q: QueuedSend, seconds: number, origin: Origin = curre
   track(
     q.save().then(
       (saved) => {
+        savedDraft(saved, origin);
         done();
         if (undone !== null) {
           toast.dismiss(undone);
