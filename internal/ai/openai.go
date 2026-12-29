@@ -236,7 +236,7 @@ func (o *OpenAI) send(ctx context.Context, build func(mode int32) map[string]any
 		errBody, _ := io.ReadAll(io.LimitReader(res.Body, 64<<10))
 		res.Body.Close()
 		if res.StatusCode == http.StatusTooManyRequests && bytes.Contains(errBody, []byte("insufficient_quota")) {
-			return nil, errors.Join(ErrUnavailable, ErrNoFunds)
+			return nil, withStatus(res.StatusCode, ErrUnavailable, ErrNoFunds)
 		}
 		if res.StatusCode == http.StatusBadRequest && refusedMaxTokens(sent, errBody) {
 			if model, _ := sent["model"].(string); model != "" {

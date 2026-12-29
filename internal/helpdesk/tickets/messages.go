@@ -31,7 +31,8 @@ import (
 type MessageInput struct {
 	Kind          string            `json:"kind" enum:"reply,note"`
 	Direction     string            `json:"direction,omitempty" enum:"inbound,outbound" doc:"Default outbound. inbound (replies only) stores the message as the ticket's contact's own words, as if they had emailed it; nothing is sent"`
-	BodyHTML      string            `json:"body_html" maxLength:"500000"`
+	BodyHTML      string            `json:"body_html,omitempty" maxLength:"500000"`
+	BodyMarkdown  *string           `json:"body_markdown,omitempty" minLength:"1" maxLength:"20000" doc:"Internal notes only, instead of body_html"`
 	To            []string          `json:"to,omitempty" maxItems:"20" doc:"Email replies: who it goes to; left out: the customer's reply address (their address, or the Reply-To of their latest email at their own organisation)"`
 	Cc            []string          `json:"cc,omitempty" maxItems:"20"`
 	Bcc           []string          `json:"bcc,omitempty" maxItems:"20"`
@@ -41,6 +42,12 @@ type MessageInput struct {
 	FromNoteID    string            `json:"from_note_id,omitempty" doc:"Replies: an internal note of yours, without files, this reply is written from. The note stays as a marker pointing at the reply; only admins read what it said"`
 	FromAccount   *FromAccountInput `json:"from_account,omitempty" doc:"Email replies: send from one of your own Collab addresses instead of the ticket's reply address, which stays as it is"`
 	SavedReplyIDs []string          `json:"saved_reply_ids,omitempty" maxItems:"10" doc:"Saved replies used in this message: their actions apply to the ticket once it is added"`
+}
+
+// noteOnly permits the body of an internal note without applying further ticket actions.
+func (b MessageInput) noteOnly() bool {
+	return b.Kind == "note" && b.Direction == "" && b.Status == nil && b.MailboxID == "" &&
+		b.FromNoteID == "" && b.FromAccount == nil && len(b.To)+len(b.Cc)+len(b.Bcc)+len(b.AttachmentIDs)+len(b.SavedReplyIDs) == 0
 }
 
 // FromAccountInput is the Collab address a reply goes out from (contracts/collab.md
@@ -124,7 +131,11 @@ func registerMessages(d *deps.Deps, api huma.API) {
 			ID   string `path:"id"`
 			Body MessageInput
 		}) (*struct{ Body domain.Message }, error) {
-			p, err := auth.RequireWorkspace(ctx, auth.RoleAgent, auth.ScopeTicketsWrite)
+			scope := auth.ScopeTicketsWrite
+			if key := auth.FromContext(ctx); key != nil && key.Kind == auth.KindAPIKey && !key.HasScope(scope) && in.Body.noteOnly() {
+				scope = auth.ScopeTicketsNotes
+			}
+			p, err := auth.RequireWorkspace(ctx, auth.RoleAgent, scope)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
@@ -139,6 +150,9 @@ func registerMessages(d *deps.Deps, api huma.API) {
 			})
 			if err != nil {
 				return nil, httpx.Wrap(err)
+			}
+			if scope == auth.ScopeTicketsNotes {
+				msg.Subject = ""
 			}
 			return &struct{ Body domain.Message }{msg}, nil
 		})
@@ -227,6 +241,16 @@ func registerMessages(d *deps.Deps, api huma.API) {
 func PostMessage(ctx context.Context, tx pgx.Tx, d *deps.Deps, p *auth.Principal, tid uuid.UUID, b MessageInput) (domain.Message, error) {
 	wid := p.WorkspaceID
 	actor := actorOf(p)
+	if b.BodyMarkdown != nil {
+		if b.Kind != "note" {
+			return domain.Message{}, httpx.Validation("body_markdown applies to internal notes only.")
+		}
+		var err error
+		b.BodyHTML, err = hd.NoteHTML(b.BodyHTML, b.BodyMarkdown)
+		if err != nil {
+			return domain.Message{}, err
+		}
+	}
 	if b.Direction == "inbound" {
 		return postInbound(ctx, tx, d, p, tid, b)
 	}
@@ -442,7 +466,7 @@ func PostMessage(ctx context.Context, tx pgx.Tx, d *deps.Deps, p *auth.Principal
 			return domain.Message{}, err
 		}
 	}
-	if b.Kind == "note" {
+	if b.Kind == "note" && (p.Kind != auth.KindAPIKey || p.HasScope(auth.ScopeTicketsWrite)) {
 		if err := notifyMentions(ctx, tx, wid, tid, msg, actor.UserID); err != nil {
 			return domain.Message{}, err
 		}

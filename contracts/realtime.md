@@ -111,6 +111,16 @@ Clients send messages through REST, never through the socket.
 
 ## Live events
 
+Mail typing travels on `od.live.<wid>` as `collab.typing` with `workspace_id`, recipient user
+ids in `users`, and `data: {thread_id, user: {id, name}, active}`. The API resolves the audience
+of the account and conversation, excluding the writer. The gateway checks the workspace and
+ids, then pushes `collab_typing` with `{workspace_id, thread_id, user: {id, name}, active}` to
+each recipient’s `user:<uid>` channel. The signal includes no draft text and has no replay.
+Clients clear it on `active: false` or after five seconds of silence. A saved revision uses
+the existing `collab.changed` event (contracts/collab.md "Drafts").
+
+### Chat previews and typing
+
 Short-lived events that are never stored or replayed: the widget agent's reply as it is generated
 (`contracts/agent.md`), and typing between agents and a chat's visitor. The API publishes them on
 NATS subject **`od.live.<wid>`**:

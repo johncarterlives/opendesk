@@ -37,14 +37,22 @@ func (s *service) registerCommentRoutes(api huma.API) {
 		func(ctx context.Context, in *struct {
 			ID   string `path:"id"`
 			Body struct {
-				BodyHTML string      `json:"body_html" minLength:"1" maxLength:"20000"`
-				Mentions []uuid.UUID `json:"mentions,omitempty" maxItems:"50"`
-				ReplyTo  *uuid.UUID  `json:"reply_to,omitempty" doc:"The comment of this conversation it replies to"`
+				BodyHTML     string      `json:"body_html,omitempty" minLength:"1" maxLength:"20000"`
+				BodyMarkdown *string     `json:"body_markdown,omitempty" minLength:"1" maxLength:"20000" doc:"Markdown instead of body_html"`
+				Mentions     []uuid.UUID `json:"mentions,omitempty" maxItems:"50"`
+				ReplyTo      *uuid.UUID  `json:"reply_to,omitempty" doc:"The comment of this conversation it replies to"`
 			}
 		}) (*commentBody, error) {
-			// A collab:draft key may add an AI note ("AI notes"); every other comment route
-			// stays a person's.
-			p, err := s.requireDrafter(ctx, auth.RoleAgent)
+			var p *auth.Principal
+			var grants []uuid.UUID
+			var err error
+			key := auth.FromContext(ctx)
+			automation := key != nil && key.Kind == auth.KindAPIKey && !key.HasScope(auth.ScopeCollabDraft)
+			if automation {
+				p, grants, err = s.collabKeyMember(ctx, s.d.DB.Pool, auth.RoleAgent, auth.ScopeCollabNotes, false)
+			} else {
+				p, err = s.requireDrafter(ctx, auth.RoleAgent)
+			}
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
@@ -56,20 +64,29 @@ func (s *service) registerCommentRoutes(api huma.API) {
 			if err != nil {
 				return nil, notFound(err, "Conversation")
 			}
-			var ai *aiDrafter
-			if viaAIClient(p) {
-				if !s.allowAINote(p) {
-					return nil, httpx.RateLimited()
-				}
-				if ai, err = s.aiDrafterOf(ctx, p); err != nil {
-					return nil, httpx.Wrap(err)
-				}
+			if automation && !slices.Contains(grants, t.AccountID) {
+				return nil, httpx.NotFound("Conversation")
 			}
-			cid, err := s.addComment(ctx, p, t, in.Body.BodyHTML, in.Body.Mentions, in.Body.ReplyTo, ai)
+			raw, err := hd.NoteHTML(in.Body.BodyHTML, in.Body.BodyMarkdown)
 			if err != nil {
 				return nil, err
 			}
-			return s.commentResponse(ctx, p, cid)
+			var author *noteAuthor
+			if key.Kind == auth.KindAPIKey {
+				if !s.allowKeyNote(p) {
+					return nil, httpx.RateLimited()
+				}
+				author = &noteAuthor{automation: automation}
+			}
+			cid, err := s.addComment(ctx, p, t, raw, in.Body.Mentions, in.Body.ReplyTo, author)
+			if err != nil {
+				return nil, err
+			}
+			result, err := s.commentResponse(ctx, p, cid)
+			if err == nil && automation {
+				result.Body.Author = nil
+			}
+			return result, err
 		})
 
 	collabOp(api, huma.Operation{OperationID: "update-collab-comment", Method: http.MethodPatch, Path: "/v1/collab/comments/{id}",
@@ -88,8 +105,8 @@ func (s *service) registerCommentRoutes(api huma.API) {
 			if err != nil {
 				return nil, err
 			}
-			// An AI note stays the key's words: it can be deleted, not edited ("AI notes").
-			if c.AuthorID == nil || *c.AuthorID != p.UserID || c.AIClient != nil {
+			// Notes from keys keep their original wording.
+			if c.AuthorID == nil || *c.AuthorID != p.UserID || c.AIClient != nil || c.AutomationBy != nil {
 				return nil, httpx.Forbidden()
 			}
 			body, err := cleanComment(in.Body.BodyHTML)
@@ -159,32 +176,63 @@ func (s *service) registerCommentRoutes(api huma.API) {
 		})
 }
 
-// aiNotesPerMinute bounds the AI notes one key adds, on a conversation or with a draft.
-const aiNotesPerMinute = 30
+// keyNotesPerMinute bounds the notes one key adds, on a conversation or with a draft.
+const keyNotesPerMinute = 30
 
-// allowAINote counts an AI note against its key's limit.
-func (s *service) allowAINote(p *auth.Principal) bool {
-	return s.d.Limiter.Allow("collab-ai-note:"+p.APIKeyID.String(), aiNotesPerMinute, time.Minute)
+// allowKeyNote counts a note against its key's limit.
+func (s *service) allowKeyNote(p *auth.Principal) bool {
+	return s.d.Limiter.Allow("collab-ai-note:"+p.APIKeyID.String(), keyNotesPerMinute, time.Minute)
 }
 
 var errAINoteMentions = httpx.E(422, "ai_note_mentions", "An AI note cannot mention anyone: a mention would share the conversation.")
 
 var errAINoteReply = httpx.E(422, "ai_note_reply", "An AI note cannot reply to a comment: a reply would notify its author.")
 
+type noteAuthor struct {
+	name       string
+	automation bool
+}
+
 // addComment stores a comment on t by p, optionally as a reply to another comment of t,
 // notifies and shares with the people it mentions (and the author it answers), and
-// publishes the change. ai is the key adding an AI note (nil for a person): it is
-// labelled with the key's name, may mention and answer no one, and is audit-logged.
-func (s *service) addComment(ctx context.Context, p *auth.Principal, t *threadRow, raw string, listed []uuid.UUID, replyTo *uuid.UUID, ai *aiDrafter) (uuid.UUID, error) {
-	if ai != nil && replyTo != nil {
+// publishes the change. A key writes a labelled, audited note without mentions or replies.
+func (s *service) addComment(ctx context.Context, p *auth.Principal, t *threadRow, raw string, listed []uuid.UUID, replyTo *uuid.UUID, author *noteAuthor) (uuid.UUID, error) {
+	if author != nil && author.automation && (replyTo != nil || len(listed) > 0) {
+		return uuid.Nil, httpx.Validation("Automation notes cannot reply to comments or mention people.")
+	}
+	if author != nil && replyTo != nil {
 		return uuid.Nil, errAINoteReply
 	}
 	body, err := cleanComment(raw)
 	if err != nil {
 		return uuid.Nil, err
 	}
+	if author != nil && author.automation && mentionAttr.MatchString(body) {
+		return uuid.Nil, httpx.Validation("Automation notes cannot mention people.")
+	}
 	cid := ids.New()
 	err = s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
+		if author != nil {
+			scope := auth.ScopeCollabDraft
+			if author.automation {
+				scope = auth.ScopeCollabNotes
+			}
+			member, accounts, err := s.collabKeyMember(ctx, tx, auth.RoleAgent, scope, true)
+			if err != nil {
+				return err
+			}
+			if member.UserID != p.UserID {
+				return auth.ErrForbidden
+			}
+			if author.automation {
+				if _, err := grantedAccount(ctx, tx, member, accounts, t.AccountID); err != nil {
+					return err
+				}
+			}
+			if err := tx.QueryRow(ctx, `SELECT name FROM api_keys WHERE workspace_id = $1 AND id = $2`, p.WorkspaceID, p.APIKeyID).Scan(&author.name); err != nil {
+				return err
+			}
+		}
 		before, err := threadsAudience(ctx, tx, p.WorkspaceID, []uuid.UUID{t.ID})
 		if err != nil {
 			return err
@@ -197,18 +245,17 @@ func (s *service) addComment(ctx context.Context, p *auth.Principal, t *threadRo
 		if err != nil {
 			return err
 		}
-		if ai != nil && len(mentions) > 0 {
+		if author != nil && len(mentions) > 0 {
 			return errAINoteMentions
 		}
-		if err := insertComment(ctx, tx, p, t.ID, cid, body, mentions, replyTo, ai); err != nil {
+		if err := insertComment(ctx, tx, p, t.ID, cid, body, mentions, replyTo, author); err != nil {
 			return err
 		}
 		if err := s.mentionPeople(ctx, tx, p, t, cid, body, mentions); err != nil {
 			return err
 		}
-		// A person's comment answers the teammates who commented before (Mentions); an AI
-		// note is the key's, not its creator's answer, so it brings no one into Mentions.
-		if ai == nil {
+		// Only a person's comment counts as an answer to teammates.
+		if author == nil {
 			if err := s.answerPerson(ctx, tx, p, t, cid, body, parent, mentions); err != nil {
 				return err
 			}
@@ -224,23 +271,27 @@ func (s *service) addComment(ctx context.Context, p *auth.Principal, t *threadRo
 	return cid, nil
 }
 
-// insertComment writes comment cid on conversation threadID as p, in tx. An AI note (ai set)
-// carries the key's name and is audit-logged, never with its words.
-func insertComment(ctx context.Context, tx pgx.Tx, p *auth.Principal, threadID, cid uuid.UUID, body string, mentions []uuid.UUID, replyTo *uuid.UUID, ai *aiDrafter) error {
-	var keyID *uuid.UUID
-	var client *string
-	if ai != nil {
-		keyID, client = &ai.APIKeyID, &ai.Client
+// insertComment attributes a note to the key at posting time and audits it without its words.
+func insertComment(ctx context.Context, tx pgx.Tx, p *auth.Principal, threadID, cid uuid.UUID, body string, mentions []uuid.UUID, replyTo *uuid.UUID, author *noteAuthor) error {
+	var aiKey *uuid.UUID
+	var aiClient, automation *string
+	actor := "ai"
+	if author != nil {
+		if author.automation {
+			actor, automation = "automation", &author.name
+		} else {
+			aiKey, aiClient = &p.APIKeyID, &author.name
+		}
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO collab_comments (id, workspace_id, thread_id, author_id, body_html, mentions, reply_to, replied, ai_api_key_id, ai_client)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, cid, p.WorkspaceID, threadID, p.UserID, body, mentions, replyTo, replyTo != nil, keyID, client); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO collab_comments (id, workspace_id, thread_id, author_id, body_html, mentions, reply_to, replied, ai_api_key_id, ai_client, automation_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`, cid, p.WorkspaceID, threadID, p.UserID, body, mentions, replyTo, replyTo != nil, aiKey, aiClient, automation); err != nil {
 		return err
 	}
-	if ai == nil {
+	if author == nil {
 		return nil
 	}
-	return audit.Log(ctx, tx, p, p.WorkspaceID, "collab.ai_note_added", "collab_comment", &cid,
-		map[string]any{"actor": "ai", "client": ai.Client, "api_key_id": ai.APIKeyID, "thread_id": threadID})
+	return audit.Log(ctx, tx, p, p.WorkspaceID, "collab."+actor+"_note_added", "collab_comment", &cid,
+		map[string]any{"actor": actor, "client": author.name, "api_key_id": p.APIKeyID, "thread_id": threadID})
 }
 
 // cleanAINote sanitizes an AI note that comes with a draft; a mention in it is refused.

@@ -13,6 +13,7 @@ vi.mock(import("../api/client"), async (importOriginal) => ({ ...(await importOr
 
 import { inWorkspace } from "../api/client";
 import { qk } from "../queries";
+import { useRealtime } from "./store";
 import { RealtimeManager } from "./manager";
 import { setSocketFactory, type RtChannel, type RtSocket } from "./transport";
 
@@ -66,6 +67,28 @@ describe("RealtimeManager user channel", () => {
   afterEach(() => m.stop());
 
   const push = (env: Envelope) => handlers.get("user:u1/event")!(env);
+
+  it("shows mail typing only in followed workspaces and clears it on stop or expiry", () => {
+    vi.useFakeTimers();
+    try {
+      const notify = handlers.get("user:u1/collab_typing")!;
+      const typing = () => useRealtime.getState().typing["mail:th1"] ?? [];
+      const msg = { workspace_id: "w1", thread_id: "th1", user: { id: "u2", name: "Harry" }, active: true };
+      notify({ ...msg, workspace_id: "other" });
+      notify({ ...msg, user: { id: "u1", name: "Me" } });
+      expect(typing()).toHaveLength(0);
+      notify(msg);
+      notify(msg);
+      expect(typing().map((u) => u.name)).toEqual(["Harry"]);
+      notify({ ...msg, active: false });
+      expect(typing()).toHaveLength(0);
+      notify(msg);
+      vi.advanceTimersByTime(6000);
+      expect(typing()).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it("lowers the bell and the badge when notifications are read in another window or on another device", () => {
     push(userEvent("e1", "notification.read", { ids: ["n1"], read_at: "2026-12-16T10:00:00Z" }));

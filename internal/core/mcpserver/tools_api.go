@@ -22,7 +22,7 @@ const apiResultBudget = 24000
 
 // writeScopes are the scopes that let a connection change anything.
 var writeScopes = []string{auth.ScopeTicketsWrite, auth.ScopeContactsWrite, auth.ScopeKBWrite, auth.ScopeChangelogWrite,
-	auth.ScopeWikiWrite, auth.ScopeSettingsWrite}
+	auth.ScopeWikiWrite, auth.ScopeSettingsWrite, auth.ScopeMembersWrite}
 
 func apiTools() []*tool {
 	queryProp := map[string]any{"type": "object", "description": `Query parameters by name, such as {"limit": 20}.`,

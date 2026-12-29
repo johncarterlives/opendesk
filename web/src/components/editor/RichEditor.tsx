@@ -12,6 +12,28 @@ import { cn } from "@/lib/cn";
 import { modClickedLink, openableLink } from "@/lib/links";
 import { Tooltip } from "@/components/ui/tooltip";
 
+// A copied link can include a site icon alongside its label. Remove it before
+// the block image node splits the sentence, keeping image-only links intact.
+function withoutLinkIcons(html: string): string {
+  if (!/<img\b/i.test(html) || !/<a\b/i.test(html)) return html;
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  let changed = false;
+  for (const image of template.content.querySelectorAll("img")) {
+    if (image.closest(".od-signature, .gmail_signature")) continue;
+    const favicon = /favicon/i.test(image.getAttribute("src") ?? "") || image.classList.contains("favicon");
+    const link = image.closest("a[href]") ?? (favicon ? image.nextElementSibling?.closest("a[href]") : null);
+    if (!link?.textContent?.trim()) continue;
+    // Keep captioned photos and illustrations. Icons may have no dimensions
+    // in the clipboard HTML, or be sized for a single line of text.
+    const size = Math.max(image.width, image.height);
+    if (!favicon && (size > 48 || (!size && image.alt.trim()))) continue;
+    image.remove();
+    changed = true;
+  }
+  return changed ? template.innerHTML : html;
+}
+
 export type RichEditorHandle = {
   editor: Editor | null;
   focus: () => void;
@@ -78,6 +100,8 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
       StarterKit.configure({
         heading: { levels: [2, 3] },
         link: { openOnClick: false, autolink: true, HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" } },
+        // A paragraph of its own from the caller (the mail composer's keeps Gmail's lines) replaces the kit's.
+        ...(extensions.some((e) => e.name === "paragraph") ? { paragraph: false as const } : {}),
       }),
       Placeholder.configure({ placeholder: () => placeholderRef.current ?? "" }),
       Image.configure({ inline: false }),
@@ -92,6 +116,22 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
         class: cn("tiptap prose-od min-h-[64px] px-3 py-2.5", contentClassName),
         "aria-label": ariaLabel ?? placeholder ?? "Editor",
         "data-ph-mask": "true",
+        dir: "auto",
+      },
+      transformPastedHTML: withoutLinkIcons,
+      // Some clipboards also offer the link icon as an image file. Let the
+      // editor paste the link without the surrounding composer attaching it.
+      handlePaste: (_view, event, slice) => {
+        const data = event.clipboardData;
+        if (data?.files.length !== 1 || !data.files[0].type.startsWith("image/")) return false;
+        let linked = false;
+        let hasImage = false;
+        slice.content.descendants((node) => {
+          if (node.type.name === "image") hasImage = true;
+          if (node.isText && node.marks.some((mark) => mark.type.name === "link")) linked = true;
+        });
+        if (!hasImage && (linked || /^https?:\/\/\S+$/i.test(data.getData("text/plain").trim()))) event.stopPropagation();
+        return false;
       },
       // A plain click places the cursor in a link to edit it; Ctrl/Cmd+click opens it, to
       // check where it goes before sending.
@@ -344,7 +384,7 @@ function LinkButton({ editor }: { editor: Editor }) {
           apply();
         }}
       >
-        <TextInput autoFocus inputSize="sm" value={href} onChange={(e) => setHref(e.target.value)} placeholder="https://" aria-label={ui("linkAddress")} />
+        <TextInput autoFocus inputSize="sm" onPaste={(e) => e.stopPropagation()} value={href} onChange={(e) => setHref(e.target.value)} placeholder="https://" aria-label={ui("linkAddress")} />
         {openableLink(saved) && href.trim() === saved.trim() && (
           <Tooltip content={ui("openLink")}>
             <button

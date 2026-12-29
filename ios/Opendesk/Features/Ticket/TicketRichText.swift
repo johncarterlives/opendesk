@@ -171,11 +171,8 @@ struct TicketMessageBody: View {
                     .frame(maxWidth: .infinity)
                     .clipShape(RoundedRectangle(cornerRadius: HTMLText.isDesignedEmail(html) ? 8 : 0, style: .continuous))
             } else {
-                Text(TicketRichText.attributed(html, style: TicketRichText.Style(color: textColor)))
-                    .lineSpacing(3)
+                DirectionalText(TicketRichText.attributed(html, style: TicketRichText.Style(color: textColor)), lineSpacing: 3, gap: 25)
                     .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

@@ -200,25 +200,27 @@ const ticketsOn = `COALESCE(w.settings->>'tickets_enabled', 'true') <> 'false'`
 const autoCloseDays = `(CASE WHEN jsonb_typeof(w.settings->'auto_close_days') = 'number'
 	THEN GREATEST(floor((w.settings->>'auto_close_days')::numeric), 0)::int ELSE 7 END)`
 
+const readyToClose = `FROM tickets t JOIN workspaces w ON w.id = t.workspace_id
+	WHERE t.status = 'solved' AND t.deleted_at IS NULL AND ` + ticketsOn + ` AND ` + autoCloseDays + ` > 0
+	AND t.solved_at < now() - make_interval(days => ` + autoCloseDays + `)`
+
 // AutoClose closes solved tickets past the delay (settings.auto_close_days, 0 = never).
 func AutoClose(ctx context.Context, d *deps.Deps) error {
-	refs, err := collectRefs(d.DB.Pool.Query(ctx, `SELECT t.workspace_id, t.id FROM tickets t JOIN workspaces w ON w.id = t.workspace_id
-		WHERE t.status = 'solved' AND t.deleted_at IS NULL AND `+ticketsOn+` AND `+autoCloseDays+` > 0
-		AND t.solved_at < now() - make_interval(days => `+autoCloseDays+`) ORDER BY t.solved_at LIMIT $1`, scanBatch))
+	refs, err := collectRefs(d.DB.Pool.Query(ctx, `SELECT t.workspace_id, t.id `+readyToClose+` ORDER BY t.solved_at LIMIT $1`, scanBatch))
 	if err != nil {
 		return err
 	}
 	closed := domain.StatusClosed
 	for _, r := range refs {
 		err := d.DB.Tx(ctx, func(tx pgx.Tx) error {
-			var status string
-			if err := tx.QueryRow(ctx, `SELECT status FROM tickets WHERE workspace_id = $1 AND id = $2 FOR UPDATE`, r.wid, r.tid).Scan(&status); err != nil {
+			// A reply and a new solve between the scan and the lock restart the delay.
+			var due bool
+			err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 `+readyToClose+`
+				AND t.workspace_id = $1 AND t.id = $2 FOR UPDATE OF t)`, r.wid, r.tid).Scan(&due)
+			if err != nil || !due {
 				return err
 			}
-			if status != domain.StatusSolved {
-				return nil
-			}
-			_, err := applyPatch(ctx, tx, d, r.wid, r.tid, Actor{Type: "system", Meta: map[string]any{"via": "auto_close"}},
+			_, err = applyPatch(ctx, tx, d, r.wid, r.tid, Actor{Type: "system", Meta: map[string]any{"via": "auto_close"}},
 				Patch{Status: &closed}, applyOpts{Enqueue: true})
 			return err
 		})

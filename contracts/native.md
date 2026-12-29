@@ -82,8 +82,15 @@ in the response body and keeps it in the Keychain.
 - Every endpoint that issues a session (`/v1/auth/register`, `/login`, `/mfa`,
   `/oauth/exchange`, `/passkey/login/finish`, `/v1/auth/refresh`) answers a native request
   with `refresh_token` in the body (`CoreAuthResult.refresh_token`) and **sets no cookie**.
-  Everything else about the session is unchanged: stored hashed, rotates on use, reuse
-  outside the grace window revokes it (inside it: `409 refresh_in_progress`), 30-day cap.
+  Everything else about the session is unchanged: stored hashed, rotates on use, 30-day cap.
+- A refresh answer can be lost (the app suspended or quit mid-request, a dropped connection), so
+  the session remembers the access token each rotation issued until a request uses it. The
+  previous refresh token presented again while that access token is unused rotates the session
+  again from it; once it was used, the replay is a stolen copy and ends the session. Native
+  requests get no `409 refresh_in_progress` grace: one client holds the token. The app keeps the
+  refresh token in memory, writes it to the Keychain (again before the next request if a write
+  fails), asks iOS for background time while a refresh is in flight, and treats a Keychain still
+  closed after a restart as "unlock to continue", never as signed out.
 - `POST /v1/auth/refresh` and `POST /v1/auth/logout` accept `{ "refresh_token": "…" }` in the
   body when there is no cookie.
 - Sessions record their client (`sessions.client`: `web`, `desktop`, `ios`), taken from

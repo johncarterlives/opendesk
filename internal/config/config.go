@@ -159,6 +159,11 @@ type Config struct {
 	// sends through the platform mailer sends nothing until it connects one. opendesk
 	// Cloud turns it off.
 	MailboxSystemSend bool
+	// MemberDirectAdd lets an admin, or an API key with members:write, add a member by email
+	// without an invitation they accept (MEMBER_DIRECT_ADD). On by default where one
+	// organization runs the instance, off with billing configured: accounts are then shared by
+	// customers who do not know each other, and joining a workspace is the person's own choice.
+	MemberDirectAdd bool
 	// Collab (contracts/collab.md): members' own mail accounts. COLLAB (default on) makes it
 	// exist on this instance; with billing it is on the Pro and Premium plans. The OAuth
 	// clients default to the mailbox clients; COLLAB_IMAP (default on) offers IMAP accounts.
@@ -697,6 +702,7 @@ func Load() (*Config, error) {
 	c.MailhostISPDB = envBool("MAILHOST_ISPDB", c.BillingEnabled())
 	c.MailboxIMAP = envBool("MAILBOX_IMAP", true)
 	c.MailboxSystemSend = envBool("MAILBOX_SYSTEM_SEND", true)
+	c.MemberDirectAdd = envBool("MEMBER_DIRECT_ADD", !c.BillingEnabled())
 	c.Collab = envBool("COLLAB", true)
 	c.CollabIMAP = envBool("COLLAB_IMAP", true)
 	c.CollabGoogleClientID, c.CollabGoogleClientSecret = env("COLLAB_GOOGLE_CLIENT_ID", ""), env("COLLAB_GOOGLE_CLIENT_SECRET", "")

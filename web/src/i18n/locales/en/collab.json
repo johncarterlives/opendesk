@@ -186,6 +186,9 @@
     "firstSelectedMatching_one": "The first {{count}} conversation matching your search is selected.",
     "firstSelectedMatching_other": "The first {{count}} conversations matching your search are selected.",
     "unreadCount": "{{n}} unread",
+    "teamMailTitle": "Mail shared with {{team}}",
+    "noTeamMail": "No shared mail accounts",
+    "noTeamMailHint": "When someone shares a mail account with this team, it will appear here.",
     "nothingUnread": "Nothing unread"
   },
   "action": {
@@ -322,6 +325,8 @@
     "draftTo": "To {{who}}",
     "draftNoRecipients": "No recipients yet",
     "aiDraftBy": "AI draft by {{name}}",
+    "draftBy": "Draft by {{name}}",
+    "writing": "{{name}} is writing a reply…",
     "useDraft": "Use it",
     "toAlias": "To {{email}}",
     "toAliasHint": "Written to this address. Show its mail",
@@ -388,6 +393,11 @@
     "saving": "Saving…",
     "saved": "Saved",
     "saveFailed": "Not saved",
+    "draftChanged": "This draft changed or was removed. Copy your edits before closing and reopening the conversation.",
+    "discardEdits": "Discard my edits",
+    "discardEditsConfirm": "Close your unsaved edits? The team's saved draft will stay as it is.",
+    "replyChanged": "Someone has replied since you started writing. Review their reply before sending yours.",
+    "reviewed": "I've reviewed the reply",
     "discardFailed": "The draft was not discarded",
     "discardDraftTitle": "Discard draft",
     "discardDraftConfirm": "Discard this draft? It is deleted from the mail account too."
@@ -406,6 +416,7 @@
     "deleteTitle": "Delete comment",
     "edited": "edited",
     "someone": "A former teammate",
+    "automation": "Automation",
     "aiNote": "AI note",
     "aiNoteVia": "Added through an API key made by {{name}}",
     "aiSkipped": "{{name}} looked at this and did not draft: {{reason}}",

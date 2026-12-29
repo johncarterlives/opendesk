@@ -1,6 +1,6 @@
 // The sidebar with Collab on: the member's sections in their order, with Favorites
 // (pinned boxes, folders, accounts, views, view sections and teams) and Mail, kept short: All inboxes,
-// Shared with me and Assigned to me while they hold something (the work queues always once
+// Drafts, Shared with me and Assigned to me while they hold something (the work queues always once
 // an account has Handling on), then one row per account
 // (its folders unfold on request) with its own Assigned to me under it while it has some. Unread counts come from GET /v1/collab/counts, kept
 // fresh by collab.changed events.
@@ -78,7 +78,7 @@ function MailRow({
   depth?: number;
   title?: string;
   end?: ReactNode;
-  /** Beside the label, before the count (the Away pill, the addresses pill). */
+  /** Beside the label, before the count (the Away pill, the address indicator). */
   tag?: ReactNode;
   prefs: SidebarPrefs;
   menu?: Menu;
@@ -437,6 +437,18 @@ export function MailSection({ prefs, shown: view = prefs, rail, first }: { prefs
           rail={rail}
           prefs={prefs}
           menu={{ badge: { key: "box:mentions", kind: "mail", sections: ["mail"] }, pin: { kind: "box", id: "mentions" }, hideId: hid.box("mentions") }}
+        />
+      )}
+      {!hidden.has(hid.box("drafts")) && (
+        <MailRow
+          link={{ box: "drafts" }}
+          active={here.box === "drafts" && !here.account}
+          icon={boxIcon.drafts}
+          label={t("box.drafts")}
+          shown={mailShown(prefs, "box:drafts", ["mail"], listBoxNumbers("drafts", counts))}
+          rail={rail}
+          prefs={prefs}
+          menu={{ badge: { key: "box:drafts", kind: "mail", sections: ["mail"] }, pin: { kind: "box", id: "drafts" }, hideId: hid.box("drafts") }}
         />
       )}
       {/* AI drafts waiting for a person to send, edit or discard (contracts/collab.md "AI queue"). */}

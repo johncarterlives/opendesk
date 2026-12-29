@@ -85,9 +85,9 @@ function NoteLine({ note }: { note: TicketLastNote }) {
     <Tooltip content={<NoteTip note={note} />} align="start">
       <div className="mt-1 flex min-w-0 items-center gap-1.5 rounded-sm bg-note px-1.5 py-px text-xs">
         <Lock aria-hidden className={cn("size-3 shrink-0", tone.amber.text)} />
-        <span className="min-w-0 truncate text-fg-3" data-ph-mask>
-          <span className="sr-only">{tr("row.note")}: </span>
-          <span className="font-medium text-fg-2">{tr("row.noteBy", { name: noteAuthor(note) })} </span>
+        <span className="min-w-0 truncate text-fg-3" dir="auto" data-ph-mask>
+          <bdi className="sr-only">{tr("row.note")}: </bdi>
+          <bdi className="font-medium text-fg-2">{tr("row.noteBy", { name: noteAuthor(note) })}</bdi>{" "}
           {note.preview}
         </span>
       </div>
@@ -324,7 +324,7 @@ const Row = forwardRef<HTMLAnchorElement, RowProps>(function TicketRow(
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
-              <span className={cn("min-w-[72px] shrink-[0.25] truncate text-[12.5px]", unread ? "font-medium text-fg" : "text-fg-2")} data-ph-mask>
+              <span className={cn("min-w-[72px] shrink-[0.25] truncate text-[12.5px]", unread ? "font-medium text-fg" : "text-fg-2")} dir="auto" data-ph-mask>
                 {contactName}
               </span>
               {channel}
@@ -336,14 +336,18 @@ const Row = forwardRef<HTMLAnchorElement, RowProps>(function TicketRow(
             </div>
             <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
               {severity}
-              <span className={cn("min-w-0 truncate text-[12.5px]", unread ? "font-medium text-fg" : "text-fg")} data-ph-mask>
+              <span className={cn("min-w-0 truncate text-[12.5px]", unread ? "font-medium text-fg" : "text-fg")} dir="auto" data-ph-mask>
                 {subject}
               </span>
               {wait && <Labels labels={t.tags} className="ml-auto pl-1" />}
             </div>
             <div className="mt-1 flex items-center gap-1.5">
-              <span className={cn("min-w-0 flex-1 truncate text-xs", urgent ? "text-fg-2" : "text-fg-3")} data-ph-mask>
-                {botLast && <span className="font-medium text-tone-violet">{tr("waiting.botSaid", { name: bot })} </span>}
+              <span className={cn("min-w-0 flex-1 truncate text-xs", urgent ? "text-fg-2" : "text-fg-3")} dir="auto" data-ph-mask>
+                {botLast && (
+                  <>
+                    <bdi className="font-medium text-tone-violet">{tr("waiting.botSaid", { name: bot })}</bdi>{" "}
+                  </>
+                )}
                 {t.last_message_preview}
               </span>
               {received}
@@ -364,14 +368,14 @@ const Row = forwardRef<HTMLAnchorElement, RowProps>(function TicketRow(
           {statusSlot}
           {prioritySlot}
           <span className="flex w-[180px] shrink-0 items-center gap-1.5">
-            <span className={cn("min-w-0 truncate text-[13px]", unread ? "font-medium text-fg" : "text-fg-2")} data-ph-mask>
+            <span className={cn("min-w-0 truncate text-[13px]", unread ? "font-medium text-fg" : "text-fg-2")} dir="auto" data-ph-mask>
               {contactName}
             </span>
             {channel}
           </span>
           <span className="flex min-w-0 flex-1 items-center gap-2">
             {severity}
-            <span className={cn("max-w-[60%] shrink-0 truncate text-[13px]", unread ? "font-medium text-fg" : "text-fg-2")} data-ph-mask>
+            <span className={cn("max-w-[60%] shrink-0 truncate text-[13px]", unread ? "font-medium text-fg" : "text-fg-2")} dir="auto" data-ph-mask>
               {subject}
             </span>
             {wait && <Labels labels={t.tags} className="shrink-0" />}
@@ -381,8 +385,12 @@ const Row = forwardRef<HTMLAnchorElement, RowProps>(function TicketRow(
             <NewCount count={newCount} urgent={urgent} />
             {alert ? <WaitPill wait={alert} /> : <SlaIfAtRisk ticket={t} />}
             {lastNote && <NoteMark note={lastNote} />}
-            <span className={cn("min-w-0 flex-1 truncate text-[12.5px]", urgent ? "text-fg-3" : "text-fg-4")} data-ph-mask>
-              {botLast && <span className="font-medium text-tone-violet">{tr("waiting.botSaid", { name: bot })} </span>}
+            <span className={cn("min-w-0 flex-1 truncate text-[12.5px]", urgent ? "text-fg-3" : "text-fg-4")} dir="auto" data-ph-mask>
+              {botLast && (
+                <>
+                  <bdi className="font-medium text-tone-violet">{tr("waiting.botSaid", { name: bot })}</bdi>{" "}
+                </>
+              )}
               {t.last_message_preview}
             </span>
             {received && <span className="flex max-w-[180px] shrink-0">{received}</span>}

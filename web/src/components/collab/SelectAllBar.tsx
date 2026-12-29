@@ -1,5 +1,6 @@
-// The master checkbox above Collab's conversation list while conversations are selected, with the scope of what it selects:
-// the conversations loaded, or (one click more) every one in the box, folder, tab or search in view.
+// The master checkbox above Collab's conversation list, in line with the rows' own, with the scope of what it selects:
+// the conversations loaded, or (one click more) every one in the box, folder, tab or search in view. While conversations
+// are selected the same row holds what to do with them, so nothing moves when the selection starts.
 
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,24 +33,9 @@ export type SelectAllBarProps = {
   actions?: ReactNode;
   /** A narrow list (beside an open conversation): the count is left to the checkbox and the toolbar's name. */
   compact?: boolean;
-  /** False where the page shows the checkbox already, under its name (Spam, GH#720). */
-  checkbox?: boolean;
 };
 
-export type SelectAllCheckboxProps = Pick<SelectAllBarProps, "loaded" | "selected" | "loading" | "onToggle"> & { className?: string };
-
-/**
- * The master checkbox itself: unticked, ticked or mixed by what is selected of the loaded
- * conversations. The bar shows it while something is selected; Spam shows it instead on the line
- * under its name, before anything is selected and after (GH#720).
- */
-export function SelectAllCheckbox({ loaded, selected, loading, onToggle, className }: SelectAllCheckboxProps) {
-  const { t } = useTranslation("collab");
-  const state = loaded > 0 && selected === loaded ? true : selected > 0 ? "indeterminate" : false;
-  return <Checkbox checked={state} disabled={!loaded} aria-label={selected || loading ? t("list.clear") : t("list.selectAll")} onCheckedChange={onToggle} className={className} />;
-}
-
-export function SelectAllBar({ loaded, selected, hasMore, loading, scope, matching, onToggle, onSelectEvery, actions, compact, checkbox = true }: SelectAllBarProps) {
+export function SelectAllBar({ loaded, selected, hasMore, loading, scope, matching, onToggle, onSelectEvery, actions, compact }: SelectAllBarProps) {
   const { t } = useTranslation("collab");
   const all = loaded > 0 && selected === loaded;
   // The note under the checkbox says what "all" means, never silently more than it is.
@@ -76,12 +62,19 @@ export function SelectAllBar({ loaded, selected, hasMore, loading, scope, matchi
   );
   return (
     <div className="flex shrink-0 flex-col border-b border-line-soft text-[12px] text-fg-3">
-      <div className="flex min-h-9 items-center gap-2.5 px-3.5">
-        {checkbox && <SelectAllCheckbox loaded={loaded} selected={selected} loading={loading} onToggle={onToggle} />}
-        <span className={cn("mono shrink-0 tabular-nums", actions && compact && "sr-only")}>{selected ? t("list.selected", { count: selected }) : t("list.selectAll")}</span>
+      {/* The checkbox's centre and the count's start meet the rows' checkbox and sender's name (ThreadRow).
+          Narrow, the space is the actions': the checkbox alone sets them apart, without a rule. */}
+      <div className={cn("flex min-h-9 items-center pl-10", compact ? "gap-1.5 pr-1.5" : "gap-2.5 pr-3.5")}>
+        <Checkbox
+          checked={all ? true : selected > 0 ? "indeterminate" : false}
+          disabled={!loaded}
+          aria-label={selected || loading ? t("list.clear") : t("list.selectAll")}
+          onCheckedChange={onToggle}
+        />
+        <span className={cn("mono shrink-0 tabular-nums", compact ? "ml-[13px]" : "ml-[17px]", actions && compact && "sr-only")}>{selected ? t("list.selected", { count: selected }) : t("list.selectAll")}</span>
         {actions ? (
           <div role="toolbar" aria-label={t("list.selected", { count: selected })} className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 py-1">
-            {(checkbox || !compact) && <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />}
+            {!compact && <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />}
             {actions}
           </div>
         ) : (

@@ -123,11 +123,12 @@ enum KBArticleDocument {
         h3 { font-size: 1.07em; margin: 1.3em 0 0.4em; }
         strong, b { color: \(fg); font-weight: 600; }
         a { color: \(link); text-decoration: none; border-bottom: 1px solid \(link)44; }
-        ul, ol { margin: 0 0 0.9em; padding-left: 1.35em; }
-        li { margin: 0.28em 0; padding-left: 0.15em; }
+        ul, ol { margin: 0 0 0.9em; padding-inline-start: 1.35em; }
+        ol { padding-inline-start: 1.8em; }
+        li { margin: 0.28em 0; padding-inline-start: 0.15em; }
         li::marker { color: \(fg3); }
         ol li::marker { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.86em; }
-        blockquote { margin: 1.1em 0; padding: 0.7em 1em; border-left: 3px solid \(quote); background: \(quote)14; border-radius: 0 8px 8px 0; color: \(fg); }
+        blockquote { margin: 1.1em 0; padding: 0.7em 1em; border-inline-start: 3px solid \(quote); background: \(quote)14; border-radius: 0; border-start-end-radius: 8px; border-end-end-radius: 8px; color: \(fg); }
         blockquote p { margin: 0 0 0.5em; } blockquote p:last-child { margin: 0; }
         code { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.86em; background: \(hover); border: 1px solid \(line); border-radius: 5px; padding: 0.08em 0.36em; color: \(fg); }
         pre { margin: 1.1em 0; padding: 0.95em 1.05em; background: \(sunken); border: 1px solid \(line); border-radius: 10px; overflow-x: auto; white-space: pre-wrap; }
@@ -135,10 +136,11 @@ enum KBArticleDocument {
         hr { border: 0; height: 1px; background: \(line); margin: 1.8em 0; }
         img { max-width: 100%; height: auto; border-radius: 10px; border: 1px solid \(line); }
         table { width: 100%; border-collapse: collapse; margin: 1em 0; font-size: 0.92em; }
-        th, td { border-bottom: 1px solid \(line); padding: 0.5em 0.4em; text-align: left; }
+        th, td { border-bottom: 1px solid \(line); padding: 0.5em 0.4em; text-align: start; }
         th { color: \(fg); font-weight: 600; }
+        \(HTMLText.directionCSS)
         \(extraCSS)
-        </style></head><body>\(body)</body></html>
+        </style></head><body dir="auto">\(HTMLText.directedLists(body))</body></html>
         """
     }
 }

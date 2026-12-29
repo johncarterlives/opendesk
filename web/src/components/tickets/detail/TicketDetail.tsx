@@ -69,6 +69,7 @@ function SubjectEditor({ value, onSave, disabled }: { value: string; onSave: (v:
         className={cn("min-w-0 truncate text-[14px] font-semibold tracking-[-0.01em]", !disabled && "-mx-1 cursor-text rounded-sm px-1 transition-colors hover:bg-hover")}
         onClick={() => !disabled && setEditing(true)}
         title={disabled ? value : t("detail.editSubject")}
+        dir="auto"
         data-ph-mask
       >
         {value || t("row.noSubject")}
@@ -93,6 +94,7 @@ function SubjectEditor({ value, onSave, disabled }: { value: string; onSave: (v:
           setEditing(false);
         }
       }}
+      dir="auto"
       aria-label={t("detail.subject")}
       className="-mx-1 h-7 min-w-0 flex-1 rounded-sm border border-line bg-surface px-1 text-[14px] font-semibold tracking-[-0.01em] outline-none focus:border-fg-4 focus:shadow-[0_0_0_3px_var(--focus)]"
     />

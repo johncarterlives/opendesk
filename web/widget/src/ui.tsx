@@ -335,10 +335,10 @@ function Home({ c }: { c: Controller }) {
                   <span class={`dot${isFinished(v) ? "" : " open"}`} aria-hidden="true" />
                   <span class="conv-main">
                     <span class="conv-top">
-                      <span class={`conv-subject${v.unread ? " unread" : ""}`}>{v.subject || t("conversation")}</span>
+                      <span class={`conv-subject${v.unread ? " unread" : ""}`} dir="auto">{v.subject || t("conversation")}</span>
                       <span class="time">{relTime(v.last_message_at)}</span>
                     </span>
-                    <span class="conv-prev">{s.typing[v.id] ? t("typing", { name: s.typing[v.id] }) : v.last_message_preview}</span>
+                    <span class="conv-prev" dir="auto">{s.typing[v.id] ? t("typing", { name: s.typing[v.id] }) : v.last_message_preview}</span>
                   </span>
                 </button>
               ))}
@@ -956,7 +956,7 @@ function Composer({
               disabled={disabled}
               placeholder={disabled ? (hint ?? t("placeholder")) : t("placeholder")}
               aria-label={t("message")}
-              dir="auto"
+              dir={text ? "auto" : undefined}
               onInput={(e) => {
                 setText(e.currentTarget.value);
                 c.typing();

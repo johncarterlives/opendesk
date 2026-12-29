@@ -146,7 +146,7 @@ describe("MessageItem's original recipient", () => {
         </QueryClientProvider>,
       ),
     );
-    return sp(document.querySelector("header [data-ph-mask]:not(.shrink-0)")?.textContent);
+    return sp(document.querySelector("header [data-ph-mask]:not([data-author])")?.textContent);
   }
   const inbound = (patch: Partial<Message>) => message({ mailbox_id: "mb1", received_at: "support@new.example", ...patch } as Partial<Message>);
 

@@ -98,6 +98,9 @@
     }
   },
   "list": {
+    "teamMailTitle": "E-mails partagés avec {{team}}",
+    "noTeamMail": "Aucun compte de messagerie partagé",
+    "noTeamMailHint": "Les comptes de messagerie partagés avec cette équipe apparaîtront ici.",
     "label": "Conversations",
     "search": "Rechercher des messages",
     "searchIn": "Rechercher dans {{place}}",
@@ -289,6 +292,8 @@
     "aiFeedbackSaved": "Avis enregistré"
   },
   "thread": {
+    "draftBy": "Brouillon de {{name}}",
+    "writing": "{{name}} rédige une réponse…",
     "label": "Conversation",
     "loading": "Chargement de la conversation",
     "notFound": "Cette conversation n’est plus disponible",
@@ -336,6 +341,11 @@
     "replyToName": "Répondre à {{name}}"
   },
   "composer": {
+    "draftChanged": "Ce brouillon a été modifié ou supprimé. Copiez vos modifications avant de fermer et de rouvrir la conversation.",
+    "discardEdits": "Abandonner mes modifications",
+    "discardEditsConfirm": "Abandonner vos modifications non enregistrées ? Le brouillon enregistré par l’équipe sera conservé.",
+    "replyChanged": "Quelqu’un a répondu pendant que vous écriviez. Lisez sa réponse avant d’envoyer la vôtre.",
+    "reviewed": "J’ai lu la réponse",
     "to": "À",
     "cc": "Cc",
     "bcc": "Cci",
@@ -406,6 +416,7 @@
     "deleteTitle": "Supprimer le commentaire",
     "edited": "modifié",
     "someone": "Un ancien collègue",
+    "automation": "Automatisation",
     "aiNote": "Note IA",
     "aiNoteVia": "Ajoutée via une clé d’API créée par {{name}}",
     "aiSkipped": "{{name}} a examiné cette conversation sans rédiger de brouillon : {{reason}}",

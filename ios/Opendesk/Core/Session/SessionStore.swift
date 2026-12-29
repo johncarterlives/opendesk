@@ -90,7 +90,14 @@ final class SessionStore {
     // MARK: Launch
 
     func bootstrap() async {
-        let saved = AccountKeyring.load()
+        let saved: AccountKeyring.Saved
+        do {
+            saved = try AccountKeyring.load()
+        } catch {
+            // Launched before the first unlock after a restart: the accounts are there once the Keychain opens.
+            await KeychainStore.waitUntilOpen()
+            return await bootstrap()
+        }
         accounts = saved.accounts
         guard let target = accounts.first(where: { $0.id == saved.active }) ?? accounts.first else {
             // A version with one account kept its token under the server alone: it becomes the first account.
@@ -413,7 +420,7 @@ final class SessionStore {
     private func leaveDemo() {
         DemoMode.leave()
         clients = [:]
-        let saved = AccountKeyring.load()
+        let saved = (try? AccountKeyring.load()) ?? AccountKeyring.Saved()
         accounts = saved.accounts
         signInFlow.useInstance(Preferences.instance ?? .cloud, config: nil)
         if let next = accounts.first(where: { $0.id == saved.active }) ?? accounts.first {

@@ -4,7 +4,7 @@ import type { Attachment, Channel, Message, Priority, ReportsAgents, ReportsOver
 import { chatReachable, contactRef, db, me, userRef, type WsData } from "../db";
 import { publish } from "../gateway";
 import { rawMessage, sourceFile } from "../mailSource";
-import { HttpError, del, forbidden, get, invalid, notFound, paginate, patch, post, required, respond, s, strArr, type Ctx } from "../router";
+import { HttpError, del, forbidden, get, invalid, notFound, noteHtml, paginate, patch, post, required, respond, s, strArr, type Ctx } from "../router";
 import { searchWiki } from "./wiki";
 import { canCreateLabels, checkRequiredOnSolve, mergeFields } from "../labels";
 import { canSeeTicket, defaultBrand, isAdmin, teamRole } from "../teams";
@@ -615,7 +615,8 @@ export function registerTickets() {
   post("/v1/tickets/:id/messages", (ctx) => {
     const t = ticket(ctx);
     const kind = s(ctx, "kind") === "note" ? "note" : "reply";
-    const html = required(ctx, "body_html");
+    if (kind !== "note" && ctx.body.body_markdown !== undefined) throw invalid("body_markdown applies to internal notes only.");
+    const html = kind === "note" ? noteHtml(ctx) : required(ctx, "body_html");
     const status = s(ctx, "status") as TicketStatus | undefined;
     if (status && !STATUSES.includes(status)) throw invalid("Unknown status");
     if ((status === "solved" || status === "closed") && t.status !== "solved" && t.status !== "closed") checkRequiredOnSolve(ctx.ws, t.fields);

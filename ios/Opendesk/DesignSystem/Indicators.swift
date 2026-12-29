@@ -141,8 +141,8 @@ struct SLAPill: View {
     var now: Date = AppClock.now
 
     var body: some View {
-        let left = state.due.timeIntervalSince(now) / 60
-        let paused = state.paused && state.kind != .breached
+        let left = state.due.timeIntervalSince(state.pausedAt ?? now) / 60
+        let paused = state.pausedAt != nil && state.kind != .breached
         let label = paused ? "Paused" : left < 0 ? "\(Format.minutes(-left)) over" : Format.minutes(left)
         let tone: Tone? = state.kind == .breached ? .red : state.kind == .dueSoon ? .amber : nil
         HStack(spacing: 4) {

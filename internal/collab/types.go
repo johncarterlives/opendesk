@@ -265,16 +265,26 @@ type MailThread struct {
 	ToAddress *string `json:"to_address"`
 	// Category is its category key (contracts/collab.md "Categories"); null when the
 	// account's inbox is not split.
-	Category *string `json:"category"`
+	Category   *string      `json:"category"`
+	Draft      *ThreadDraft `json:"draft"`
+	LastSentID *uuid.UUID   `json:"last_sent_id"`
 	// AIDraft is the draft an AI client saved last and no person has taken over, sent or
 	// discarded, so a list can show it and act on it in place (GH#430); null otherwise.
 	AIDraft *ThreadAIDraft `json:"ai_draft"`
 }
 
+// ThreadDraft is the latest saved human or provider draft. A provider draft may have no known author.
+type ThreadDraft struct {
+	DraftID   uuid.UUID `json:"draft_id"`
+	DraftedBy string    `json:"drafted_by"`
+	SavedAt   time.Time `json:"saved_at"`
+}
+
 // ThreadAIDraft is a conversation's waiting AI draft, as a list row shows it.
 type ThreadAIDraft struct {
 	// DraftID is the id the /v1/collab/drafts routes take.
-	DraftID uuid.UUID `json:"draft_id"`
+	DraftID      uuid.UUID `json:"draft_id"`
+	DraftVersion string    `json:"draft_version"`
 	// DraftedBy is the AI client's name ("AI draft by <name>").
 	DraftedBy string `json:"drafted_by"`
 	// Snippet is the draft's first lines.
@@ -307,7 +317,9 @@ type MailMessage struct {
 	Attachments []MailAttachment `json:"attachments"`
 	SentBy      *domain.UserRef  `json:"sent_by"`
 	// DraftID is set on drafts: the id the /v1/collab/drafts routes take.
-	DraftID *uuid.UUID `json:"draft_id"`
+	DraftID      *uuid.UUID `json:"draft_id"`
+	DraftVersion string     `json:"draft_version,omitempty"`
+	DraftSavedAt *time.Time `json:"draft_saved_at,omitempty"`
 	// DraftedByAI is, on a draft an AI client saved, the client's name ("Draft by <name>");
 	// null on anything a person wrote or saved last.
 	DraftedByAI *string `json:"drafted_by_ai"`
@@ -348,7 +360,8 @@ type MailComment struct {
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
 	// AINoteBy is, for a note an AI key added, the key's name then, shown as its author ("AI notes").
-	AINoteBy *string `json:"ai_note_by"`
+	AINoteBy     *string `json:"ai_note_by"`
+	AutomationBy *string `json:"automation_by,omitempty"`
 }
 
 // CommentQuote is what a reply shows of the comment it answers: who wrote it and its first line.
@@ -356,7 +369,8 @@ type CommentQuote struct {
 	Author  *domain.UserRef `json:"author"`
 	Excerpt string          `json:"excerpt"`
 	// AINoteBy names the key when the comment is an AI note ("AI notes").
-	AINoteBy *string `json:"ai_note_by"`
+	AINoteBy     *string `json:"ai_note_by"`
+	AutomationBy *string `json:"automation_by,omitempty"`
 }
 
 // ThreadAccount is the account a conversation belongs to, as its detail shows it.

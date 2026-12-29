@@ -79,11 +79,14 @@ export function clearPresence(key: string) {
 
 const TYPING_MS = 5000;
 
-export function noteTyping(ticketId: string, t: { user_id: string; name: string }) {
+export const mailTypingKey = (threadId: string) => `mail:${threadId}`;
+
+export function noteTyping(ticketId: string, t: { user_id: string; name: string }, active = true) {
   useRealtime.setState((s) => {
     const cur = (s.typing[ticketId] ?? []).filter((x) => x.user_id !== t.user_id && Date.now() - x.at < TYPING_MS);
-    return { typing: { ...s.typing, [ticketId]: [...cur, { ...t, at: Date.now() }] } };
+    return { typing: { ...s.typing, [ticketId]: active ? [...cur, { ...t, at: Date.now() }] : cur } };
   });
+  if (!active) return;
   setTimeout(() => {
     useRealtime.setState((s) => ({
       typing: { ...s.typing, [ticketId]: (s.typing[ticketId] ?? []).filter((x) => Date.now() - x.at < TYPING_MS) },

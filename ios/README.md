@@ -7,7 +7,8 @@ See [the native contract](../contracts/native.md) for authentication, push, and 
 
 The required CI status builds the app for the simulator in both Debug and
 Release configurations. The **iOS** workflow can also run these checks manually.
-These builds do not use Apple signing credentials.
+These builds do not use Apple signing credentials. A build GitHub finds no Mac for is
+cancelled after a while and fails CI status: re-run the failed jobs.
 
 ## Release to TestFlight
 

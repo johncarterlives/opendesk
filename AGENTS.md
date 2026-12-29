@@ -17,7 +17,7 @@ service (opendesk.sh) and as a self-host, and **the two are the same code**.
 | `ios/` | native SwiftUI iPhone app (`sh.opendesk.app`); `contracts/native.md` | App Store / TestFlight |
 | `site/` | Astro marketing site | `opendesk.sh` (Cloudflare Pages) |
 | `docs/` | Starlight docs | `docs.opendesk.sh` (Cloudflare Pages) |
-| `deploy/` | Dockerfiles, self-host compose + Caddy, Terraform (AWS, Cloudflare), Cloudflare Email Worker | |
+| `deploy/` | Dockerfiles, self-host compose + Caddy, Terraform (AWS, Cloudflare), inbound email relays (SES Lambda, Cloudflare Email Worker) | |
 | `contracts/` | **the contracts between parts**: API, events, realtime, tokens. Read before changing an interface | |
 | `migrations/` | SQL migrations, embedded in the binary, applied at boot | |
 | `brand/` | logo, icons, tokens | |
@@ -101,12 +101,16 @@ instance option (`MAILBOX_SYSTEM_SEND`), off on the cloud.
 
 ## Deploying
 
-Merging to `main` deploys opendesk.sh on its own (`.github/workflows/deploy.yml`): Terraform plans and
-applies (a new task definition revision applies by itself; deleting or replacing anything else waits for
-a reviewer), the images build, migrations run, api, worker and gateway roll, and the Pages projects
-deploy. Production settings (`terraform.tfvars`, such as `ai_model`) are not in git: CI plans with the
-copy in the state bucket. Change them with `scripts/tfvars.sh pull`, edit, `scripts/tfvars.sh push`;
-an apply from a local copy alone is undone by the next deploy (`deploy/terraform/README.md`).
+A release tag (`v1.2.3`, no pre-release suffix) on a commit on `main` deploys opendesk.sh
+(`.github/workflows/deploy.yml`): Terraform plans and applies (a new task definition revision applies by
+itself; deleting or replacing anything else waits for a reviewer), the images build, migrations run, api,
+worker and gateway roll, and the Pages projects deploy. The tag also publishes the self-host images, the
+installer and the desktop apps (`release.yml`) and uploads the iPhone app to TestFlight (`ios.yml`); only
+maintainers push one. Merging to `main` deploys only the marketing site and the docs: the API, the app,
+the widget and the admin panel wait for the next release. Production settings (`terraform.tfvars`, such
+as `ai_model`) are not in git: CI plans with the copy in the state bucket. Change them with
+`scripts/tfvars.sh pull`, edit, `scripts/tfvars.sh push`; an apply from a local copy alone is undone by
+the next deploy (`deploy/terraform/README.md`).
 
 ## Security and compliance invariants (CASA Tier 1 / OWASP ASVS L1)
 
@@ -250,6 +254,10 @@ Errors, logging, data
 `pnpm qa` in `qa/` runs CI's checks for every area the branch changes, on the committed HEAD
 (`qa/README.md`). Run it before opening a pull request and after every follow-up commit: fix what
 fails, commit, run it again.
+
+An iPhone build GitHub found no Mac for is cancelled before it starts and fails CI status.
+`.github/workflows/ios-rerun.yml` runs it again by itself, up to five attempts in all, but a pull
+request the merge queue dropped this way has to be queued again.
 
 Never merge with `--admin` or change rulesets: those are the maintainer's (the hook in
 `.claude/settings.json` refuses both).

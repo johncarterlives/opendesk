@@ -3,12 +3,13 @@ title: Messages and attachments
 description: Read a ticket's conversation, send replies and notes, and upload attachments.
 ---
 
-Scopes: `tickets:read` to read, `tickets:write` to send.
+Use `tickets:read` to read messages and `tickets:write` to send replies. For [internal notes](#add-a-note) alone, use `tickets:notes` on tickets or `collab:notes` on Mail conversations.
 
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/v1/tickets/{id}/messages` | All messages, ascending |
 | `POST` | `/v1/tickets/{id}/messages` | Send a reply or add a note |
+| `POST` | `/v1/collab/threads/{id}/comments` | Add a comment to a Mail conversation |
 | `PATCH` | `/v1/tickets/{id}/messages/{messageId}` | Edit your own internal note |
 | `DELETE` | `/v1/tickets/{id}/messages/{messageId}` | Delete a message, leaving a marker |
 | `POST` | `/v1/tickets/{id}/messages/{messageId}/restore` | Admins: bring a deleted message back |
@@ -124,7 +125,31 @@ curl https://api.opendesk.sh/v1/tickets/1042/messages \
   -d '{ "kind": "note", "body_html": "<p>Refund approved by finance.</p>" }'
 ```
 
-Notes are never sent to the customer.
+Notes are never sent to the customer. To format a note with Markdown, send `body_markdown` in place of `body_html`. You can use links, bold text, italics, lists and line breaks. Raw HTML in Markdown is ignored. Send up to 20,000 characters. For Mail comments, the rendered HTML must also fit in 20,000 bytes.
+
+### Post a Markdown note from an automation
+
+In **Settings → API keys**, create a key named after your workflow, such as **PAYG check**. Choose **Custom** to clear the default read permissions, then select **Add notes** for the resource you need.
+
+For a **ticket**, grant `tickets:notes`. Use the ticket number or ID from the workflow.
+
+```sh
+curl https://api.opendesk.sh/v1/tickets/1042/messages \
+  -H "Authorization: Bearer $TICKET_NOTES_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"kind":"note","body_markdown":"**Subscription ended**\n\n[View billing record](https://example.com/billing/42)\n\n*Checked by n8n*"}'
+```
+
+For a **Mail conversation**, grant `collab:notes` and choose the accounts the automation can post to. Use the conversation ID in the URL. The note appears as a team comment with the key name and an **Automation** label.
+
+```sh
+curl "https://api.opendesk.sh/v1/collab/threads/$THREAD_ID/comments" \
+  -H "Authorization: Bearer $MAIL_NOTES_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"body_markdown":"**Payment received**\n\n[Open invoice](https://example.com/invoices/82)\n\n*Checked by n8n*"}'
+```
+
+These grants let the workflow post to a known conversation without reading its history or sending mail. Ticket note keys respect private team access and cannot change status, apply saved replies or notify mentions. Mail note keys require the creator to retain access to the account and cannot mention people or reply to a comment. A key with `collab:draft` uses the AI note label and its existing conversation access.
 
 ## Edit a note
 
