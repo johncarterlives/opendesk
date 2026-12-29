@@ -50,6 +50,8 @@ export function Calendar({
 }) {
   const { t: ui, i18n } = useTranslation("ui");
   const locale = dateLocale(i18n.resolvedLanguage);
+  const rtl = i18n.dir() === "rtl";
+  const weekStartsOn = locale?.options?.weekStartsOn ?? 1;
   const [focus, setFocus] = useState(() => startOfDay(value ?? new Date()));
   const [month, setMonth] = useState(() => startOfMonth(focus));
   const grid = useRef<HTMLDivElement>(null);
@@ -63,10 +65,10 @@ export function Calendar({
 
   const days = useMemo(() => {
     const out: Date[] = [];
-    const end = endOfWeek(endOfMonth(month), { weekStartsOn: 1 });
-    for (let d = startOfWeek(month, { weekStartsOn: 1 }); !isAfter(d, end); d = addDays(d, 1)) out.push(d);
+    const end = endOfWeek(endOfMonth(month), { weekStartsOn });
+    for (let d = startOfWeek(month, { weekStartsOn }); !isAfter(d, end); d = addDays(d, 1)) out.push(d);
     return out;
-  }, [month]);
+  }, [month, weekStartsOn]);
 
   const out = (d: Date) => (!!min && isBefore(d, startOfDay(min))) || (!!max && isAfter(d, startOfDay(max)));
 
@@ -78,14 +80,14 @@ export function Calendar({
 
   const onKey = (e: KeyboardEvent) => {
     const step: Record<string, () => Date> = {
-      ArrowLeft: () => addDays(focus, -1),
-      ArrowRight: () => addDays(focus, 1),
+      ArrowLeft: () => addDays(focus, rtl ? 1 : -1),
+      ArrowRight: () => addDays(focus, rtl ? -1 : 1),
       ArrowUp: () => addDays(focus, -7),
       ArrowDown: () => addDays(focus, 7),
       PageUp: () => addMonths(focus, -1),
       PageDown: () => addMonths(focus, 1),
-      Home: () => startOfWeek(focus, { weekStartsOn: 1 }),
-      End: () => endOfWeek(focus, { weekStartsOn: 1 }),
+      Home: () => startOfWeek(focus, { weekStartsOn }),
+      End: () => endOfWeek(focus, { weekStartsOn }),
     };
     const next = step[e.key];
     if (!next) return;
@@ -97,7 +99,7 @@ export function Calendar({
   return (
     <div className={cn("w-[224px] select-none", className)}>
       <div className="mb-1.5 flex items-center justify-between">
-        <span className="pl-1 text-[12.5px] font-medium">{format(month, datePattern("monthYear", i18n.resolvedLanguage), { locale })}</span>
+        <span className="ps-1 text-[12.5px] font-medium">{format(month, datePattern("monthYear", i18n.resolvedLanguage), { locale })}</span>
         <div className="flex">
           {[-1, 1].map((n) => (
             <button
@@ -107,7 +109,7 @@ export function Calendar({
               onClick={() => setMonth((m) => addMonths(m, n))}
               className="grid size-7 place-items-center rounded-md text-fg-3 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:bg-hover"
             >
-              {n < 0 ? <ChevronLeft className="size-3.5" /> : <ChevronRight className="size-3.5" />}
+              {(n < 0) !== rtl ? <ChevronLeft className="size-3.5" /> : <ChevronRight className="size-3.5" />}
             </button>
           ))}
         </div>
@@ -197,9 +199,9 @@ export function DateField({
             autoFocus={autoFocus}
             className={cn(
               inputBase,
-              "flex items-center gap-2 text-left",
+              "flex items-center gap-2 text-start",
               size === "sm" ? "h-7 text-[12.5px]" : "h-8",
-              clearable && day && "pr-7",
+              clearable && day && "pe-7",
             )}
           >
             <CalendarDays className="size-3.5 shrink-0 text-fg-3" />
@@ -222,7 +224,7 @@ export function DateField({
           type="button"
           aria-label={ui("clearDate")}
           onClick={() => onChange("")}
-          className="absolute right-1 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded text-fg-4 hover:bg-hover hover:text-fg"
+          className="absolute end-1 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded text-fg-4 hover:bg-hover hover:text-fg"
         >
           <X className="size-3" />
         </button>

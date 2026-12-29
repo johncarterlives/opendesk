@@ -34,10 +34,12 @@ export const TextInput = forwardRef<HTMLInputElement, InputProps>(function TextI
   ref,
 ) {
   const h = heights[inputSize];
+  const dir = rest.dir ?? (rest.type === "email" || rest.type === "url" || rest.type === "tel" ? "ltr" : undefined);
   const shake = useShake(invalid);
   if (!leading && !trailing)
     return (
       <input
+        dir={dir}
         ref={ref}
         aria-invalid={invalid || undefined}
         className={cn(inputBase, h, className, shake.className)}
@@ -49,15 +51,15 @@ export const TextInput = forwardRef<HTMLInputElement, InputProps>(function TextI
       />
     );
   return (
-    <div className={cn("relative flex items-center", className, shake.className)} onAnimationEnd={shake.onAnimationEnd}>
-      {leading && <span className="pointer-events-none absolute left-2.5 flex text-fg-3 [&_svg]:size-3.5">{leading}</span>}
+    <div dir={dir} className={cn("relative flex items-center", className, shake.className)} onAnimationEnd={shake.onAnimationEnd}>
+      {leading && <span className="pointer-events-none absolute start-2.5 flex text-fg-3 [&_svg]:size-3.5">{leading}</span>}
       <input
         ref={ref}
         aria-invalid={invalid || undefined}
-        className={cn(inputBase, h, leading && (inputSize === "lg" ? "pl-9" : "pl-8"), trailing && (inputSize === "lg" ? "pr-10" : "pr-8"))}
+        className={cn(inputBase, h, leading && (inputSize === "lg" ? "ps-9" : "ps-8"), trailing && (inputSize === "lg" ? "pe-10" : "pe-8"))}
         {...rest}
       />
-      {trailing && <span className="absolute right-1.5 flex items-center text-fg-3">{trailing}</span>}
+      {trailing && <span className="absolute end-1.5 flex items-center text-fg-3">{trailing}</span>}
     </div>
   );
 });
@@ -298,7 +300,7 @@ export function NumberInput({
   };
 
   return (
-    <div className={cn("relative flex h-8 items-center", className)}>
+    <div dir="ltr" className={cn("relative flex h-8 items-center", className)}>
       <input
         id={id}
         type="text"
@@ -318,10 +320,10 @@ export function NumberInput({
           e.preventDefault();
           stepBy((e.key === "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1));
         }}
-        className={cn(inputBase, "h-8 mono tabular-nums", suffix && "pr-10")}
+        className={cn(inputBase, "h-8 mono tabular-nums", suffix && "pe-10")}
         {...aria}
       />
-      {suffix && <span className="pointer-events-none absolute right-2.5 text-xs text-fg-3">{suffix}</span>}
+      {suffix && <span className="pointer-events-none absolute end-2.5 text-xs text-fg-3">{suffix}</span>}
     </div>
   );
 }

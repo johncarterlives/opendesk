@@ -27,7 +27,7 @@ export function Cell({ prop, row, ctx, canEdit, onChange, onAddOption, variant =
   const [open, setOpen] = useState(false);
   const wrap = variant !== "table";
   const box = cn(
-    "flex min-w-0 items-center text-left outline-none",
+    "flex min-w-0 items-center text-start outline-none",
     variant === "table" && "h-full w-full px-2",
     variant === "page" && "min-h-8 w-full rounded-md px-2 py-1 transition-colors",
     variant === "card" && "min-h-5",

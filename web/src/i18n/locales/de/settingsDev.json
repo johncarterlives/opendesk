@@ -691,6 +691,22 @@
     "nameHint": "Tickets zeigen ihn über dem, was das Panel antwortet.",
     "nameRequired": "Gib einen Namen ein.",
     "renamed": "In {{name}} umbenannt",
+    "nameAndIcon": "Name und Symbol",
+    "nameAndIconTitle": "Name und Symbol von {{name}}",
+    "saved": "{{name}} gespeichert",
+    "icon": {
+      "label": "Symbol",
+      "hint": "Tickets zeigen es neben dem Namen des Panels.",
+      "change": "Ändern",
+      "default": "Standard",
+      "searchEmoji": "Emoji suchen",
+      "searchIcon": "Symbole suchen",
+      "noMatch": "Nichts gefunden.",
+      "tabs": {
+        "emoji": "Emoji",
+        "icon": "Symbol"
+      }
+    },
     "rotateSecret": "Neues Signatur-Secret",
     "remove": "Entfernen",
     "removeTitle": "{{name}} entfernen?",

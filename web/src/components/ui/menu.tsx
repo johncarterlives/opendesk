@@ -100,7 +100,7 @@ export function MenuCheckItem({
     >
       {icon}
       <span className="flex-1 truncate">{children}</span>
-      {hint !== undefined && hint !== null && <span className="mono shrink-0 pl-2 text-[11px] tabular-nums text-fg-4">{hint}</span>}
+      {hint !== undefined && hint !== null && <span className="mono shrink-0 ps-2 text-[11px] tabular-nums text-fg-4">{hint}</span>}
       {hint !== undefined && hint !== null ? <Check className={cn("!text-fg", !checked && "invisible")} /> : checked && <Check className="!text-fg" />}
     </M.CheckboxItem>
   );
@@ -109,8 +109,8 @@ export function MenuCheckItem({
 /** One of several choices: the current one shows its check, and `hint` sits at the right (a count, a key). */
 export function MenuChoice({ children, checked, onSelect, hint }: { children: ReactNode; checked: boolean; onSelect: () => void; hint?: ReactNode }) {
   return (
-    <M.CheckboxItem checked={checked} onSelect={onSelect} className={cn(menuItemCls, "pl-[30px]")}>
-      <M.ItemIndicator className="absolute left-2 flex">
+    <M.CheckboxItem checked={checked} onSelect={onSelect} className={cn(menuItemCls, "ps-[30px]")}>
+      <M.ItemIndicator className="absolute start-2 flex">
         <Check className="!text-fg" />
       </M.ItemIndicator>
       <span className="flex-1 truncate">{children}</span>
@@ -133,7 +133,7 @@ export function MenuSub({ label, icon, children }: { label: ReactNode; icon?: Re
       <M.SubTrigger className={cn(menuItemCls, "data-[state=open]:bg-hover")}>
         {icon}
         <span className="flex-1">{label}</span>
-        <ChevronRight />
+        <ChevronRight className="rtl:-scale-x-100" />
       </M.SubTrigger>
       <M.Portal>
         <M.SubContent sideOffset={6} collisionPadding={8} className={cn(floatingPanel, "min-w-[180px] origin-[var(--radix-dropdown-menu-content-transform-origin)] p-1")}>

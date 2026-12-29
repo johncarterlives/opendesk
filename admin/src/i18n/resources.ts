@@ -35,6 +35,17 @@ import de_jobs from "./locales/de/jobs.json";
 import de_health from "./locales/de/health.json";
 import de_audit from "./locales/de/audit.json";
 import de_admins from "./locales/de/admins.json";
+import he_common from "./locales/he/common.json";
+import he_shell from "./locales/he/shell.json";
+import he_auth from "./locales/he/auth.json";
+import he_overview from "./locales/he/overview.json";
+import he_workspaces from "./locales/he/workspaces.json";
+import he_testWorkspaces from "./locales/he/testWorkspaces.json";
+import he_users from "./locales/he/users.json";
+import he_jobs from "./locales/he/jobs.json";
+import he_health from "./locales/he/health.json";
+import he_audit from "./locales/he/audit.json";
+import he_admins from "./locales/he/admins.json";
 
 export const NAMESPACES = ["common", "shell", "auth", "overview", "workspaces", "testWorkspaces", "users", "jobs", "health", "audit", "admins"] as const;
 export type Namespace = (typeof NAMESPACES)[number];
@@ -42,5 +53,6 @@ export type Namespace = (typeof NAMESPACES)[number];
 export const en = { common: en_common, shell: en_shell, auth: en_auth, overview: en_overview, workspaces: en_workspaces, testWorkspaces: en_testWorkspaces, users: en_users, jobs: en_jobs, health: en_health, audit: en_audit, admins: en_admins } as const;
 const fr = { common: fr_common, shell: fr_shell, auth: fr_auth, overview: fr_overview, workspaces: fr_workspaces, testWorkspaces: fr_testWorkspaces, users: fr_users, jobs: fr_jobs, health: fr_health, audit: fr_audit, admins: fr_admins } as const;
 const de = { common: de_common, shell: de_shell, auth: de_auth, overview: de_overview, workspaces: de_workspaces, testWorkspaces: de_testWorkspaces, users: de_users, jobs: de_jobs, health: de_health, audit: de_audit, admins: de_admins } as const;
+const he = { common: he_common, shell: he_shell, auth: he_auth, overview: he_overview, workspaces: he_workspaces, testWorkspaces: he_testWorkspaces, users: he_users, jobs: he_jobs, health: he_health, audit: he_audit, admins: he_admins } as const;
 
-export const resources = { en, fr, de };
+export const resources = { en, fr, de, he };

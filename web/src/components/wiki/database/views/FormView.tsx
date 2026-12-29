@@ -75,7 +75,7 @@ export default function FormView(p: ViewProps) {
         </Tooltip>
         <span className="flex-1" />
         {canEdit && (
-          <Button size="sm" variant="ghost" icon={building ? <PanelRightClose /> : <PanelRightOpen />} aria-expanded={building} onClick={() => setBuilding(!building)}>
+          <Button size="sm" variant="ghost" icon={building ? <PanelRightClose className="rtl:-scale-x-100" /> : <PanelRightOpen className="rtl:-scale-x-100" />} aria-expanded={building} onClick={() => setBuilding(!building)}>
             {building ? t("db.form.hideBuilder") : t("db.form.editForm")}
           </Button>
         )}
@@ -220,7 +220,7 @@ function FormFill({ p, questions, form }: { p: ViewProps; questions: FormQuestio
           </span>
         )}
         {missing.length > 0 && (
-          <span role="alert" className="ml-auto text-[12px] text-danger-fg">
+          <span role="alert" className="ms-auto text-[12px] text-danger-fg">
             {t("db.form.missing", { count: missing.length })}
           </span>
         )}

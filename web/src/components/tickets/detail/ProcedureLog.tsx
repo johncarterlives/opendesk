@@ -55,7 +55,7 @@ export function ProcedureLog({ data }: { data: Record<string, unknown> }) {
             <StepIcon outcome={s.outcome} />
             <span className="min-w-0 flex-1">
               <span className={cn(s.outcome === "refused" && "text-fg-3 line-through decoration-fg-4")}>{label(s)}</span>
-              {s.outcome !== "done" && <span className="ml-1.5 text-[11px] text-fg-4">{t(`procedureLog.outcome.${s.outcome}`)}</span>}
+              {s.outcome !== "done" && <span className="ms-1.5 text-[11px] text-fg-4">{t(`procedureLog.outcome.${s.outcome}`)}</span>}
             </span>
           </li>
         ))}

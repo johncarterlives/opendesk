@@ -76,7 +76,7 @@ function ParentQuote({ c }: { c: MailComment }) {
   const reduce = !!useReducedMotion();
   if (c.parent_deleted) {
     return (
-      <p className="mt-0.5 flex items-center gap-1.5 border-l-2 border-line pl-2 text-[12px] italic text-fg-4">
+      <p className="mt-0.5 flex items-center gap-1.5 border-s-2 border-line ps-2 text-[12px] italic text-fg-4">
         <CornerUpLeft aria-hidden className="size-3 shrink-0" />
         {t("comments.parentDeleted")}
       </p>
@@ -90,7 +90,7 @@ function ParentQuote({ c }: { c: MailComment }) {
       type="button"
       onClick={() => showComment(parentId, reduce)}
       aria-label={t("comments.showParent", { name })}
-      className="mt-0.5 flex w-full min-w-0 items-center gap-1.5 rounded-sm border-l-2 border-line-strong py-px pl-2 pr-1 text-left text-[12px] text-fg-3 transition-colors duration-150 hover:bg-hover hover:text-fg-2 outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+      className="mt-0.5 flex w-full min-w-0 items-center gap-1.5 rounded-sm border-s-2 border-line-strong py-px ps-2 pe-1 text-start text-[12px] text-fg-3 transition-colors duration-150 hover:bg-hover hover:text-fg-2 outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
     >
       <CornerUpLeft aria-hidden className="size-3 shrink-0 text-fg-4" />
       <span className="shrink-0 font-medium">{name}</span>
@@ -182,7 +182,7 @@ function CommentItem({ c, threadId, canAct, fresh, onReply }: { c: MailComment; 
           </Tooltip>
           {c.updated_at !== c.created_at && <span className="text-[12px] text-fg-4">{t("comments.edited")}</span>}
           {canAct && !editing && (reply || mine || ownKeyNote || admin) && (
-            <span className="ml-auto flex items-center gap-0.5">
+            <span className="ms-auto flex items-center gap-0.5">
               {reply && (
                 <Tooltip content={t("comments.reply")}>
                   <button
@@ -396,7 +396,7 @@ export const CommentBar = forwardRef<CommentBarHandle, { detail: MailThreadDetai
               transition={barMotion}
               className="overflow-hidden"
             >
-              <div className="flex items-center gap-1.5 border-b border-dashed border-note-line py-1 pl-2.5 pr-1 text-[12px] text-fg-3">
+              <div className="flex items-center gap-1.5 border-b border-dashed border-note-line py-1 ps-2.5 pe-1 text-[12px] text-fg-3">
                 <CornerUpLeft aria-hidden className="size-3 shrink-0 text-fg-4" />
                 <p className="min-w-0 flex-1 truncate" data-ph-mask>
                   <span className="font-medium">{t("comments.replyingTo", { name: target.name })}</span> <span className="text-fg-4">{target.excerpt}</span>
@@ -419,7 +419,7 @@ export const CommentBar = forwardRef<CommentBarHandle, { detail: MailThreadDetai
           )}
         </AnimatePresence>
         <div className="flex items-start">
-          <Lock aria-hidden className="ml-2.5 mt-[9px] size-3 shrink-0 text-fg-4" />
+          <Lock aria-hidden className="ms-2.5 mt-[9px] size-3 shrink-0 text-fg-4" />
           <RichEditor
             ref={editor}
             value={html}
@@ -451,7 +451,7 @@ export const CommentBar = forwardRef<CommentBarHandle, { detail: MailThreadDetai
               transition={barMotion}
               className="overflow-hidden"
             >
-              <div className="flex items-center gap-2 pb-2 pl-[30px] pr-2">
+              <div className="flex items-center gap-2 pb-2 ps-[30px] pe-2">
                 <p className="min-w-0 flex-1 truncate text-[12px] text-fg-4">{t("comments.hint")}</p>
                 <Button
                   size="xs"
@@ -481,13 +481,13 @@ export const CommentBar = forwardRef<CommentBarHandle, { detail: MailThreadDetai
             key="aside"
             // Everything that takes room is inside, so at width 0 it takes none and leaving moves nothing.
             // The margin gives focus rings room past the edge and closes with the width.
-            initial={reduce ? { opacity: 0 } : { opacity: 0, width: 0, marginRight: 0 }}
-            animate={{ opacity: 1, width: "auto", marginRight: -4 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, width: 0, marginRight: 0 }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, width: 0, marginInlineEnd: 0 }}
+            animate={{ opacity: 1, width: "auto", marginInlineEnd: -4 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, width: 0, marginInlineEnd: 0 }}
             transition={barMotion}
             className="-my-1 shrink-0 overflow-hidden"
           >
-            <div className="flex w-max items-center gap-1.5 py-1 pl-1.5 pr-1">{children}</div>
+            <div className="flex w-max items-center gap-1.5 py-1 ps-1.5 pe-1">{children}</div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -80,6 +80,7 @@
     "reopen": "Wieder öffnen",
     "more": "Mehr",
     "merge": "Mit anderem Ticket zusammenführen",
+    "filterLikeThis": "Ähnliche Nachrichten filtern",
     "markSpam": "Als Spam markieren",
     "notSpam": "Kein Spam",
     "spam": "Spam",
@@ -1327,5 +1328,17 @@
       "asked": "fragt zuerst, einem Teammitglied überlassen",
       "refused": "nicht ausgeführt"
     }
+  },
+  "arrange": {
+    "open": "Abschnitte anordnen",
+    "hidden": "{{count}} ausgeblendet",
+    "title": "Abschnitte anordnen",
+    "description": "Ziehe einen Abschnitt oder drücke Alt+Pfeil nach oben oder unten auf seinem Griff, um ihn zu verschieben. Deine Reihenfolge und ausgeblendete Abschnitte gelten auf all deinen Geräten.",
+    "move": "{{name}} verschieben",
+    "hide": "{{name}} ausblenden",
+    "show": "{{name}} einblenden",
+    "required": "{{name}} wird zum Bearbeiten eines Tickets gebraucht, lässt sich also einklappen, aber nicht ausblenden.",
+    "reset": "Standard wiederherstellen",
+    "done": "Fertig"
   }
 }

@@ -1,0 +1,153 @@
+{
+  "undo": "ביטול הפעולה",
+  "suggested": {
+    "label": "התשובה שהציע {{name}}",
+    "title": "{{name}} הציע תשובה",
+    "hint": "שום דבר לא יישלח עד לשליחה שלך",
+    "send": "שליחה",
+    "edit": "עריכה",
+    "discard": "מחיקת הטיוטה",
+    "basedOn": "על סמך",
+    "sent": "התשובה נשלחה",
+    "gone": "ההצעה הזו כבר טופלה",
+    "sendFailed": "שליחת התשובה נכשלה",
+    "discardFailed": "הסרת ההצעה נכשלה",
+    "replaceTitle": "להחליף את הטיוטה שלך?",
+    "replaceBody": "התשובה של {{name}} תחליף את מה שכתבת.",
+    "replaceConfirm": "החלפת הטיוטה"
+  },
+  "composer": {
+    "menuLabel": "כתיבה בעזרת AI",
+    "menuShort": "AI",
+    "draft": "ניסוח תשובה",
+    "draftWithGuide": "ניסוח לפי הנחיות",
+    "guideTitle": "מה צריך לכלול בתשובה?",
+    "guidePlaceholder": "תשובה קצרה עם אזכור של ההחזר הכספי",
+    "rewriteLabel": "ניסוח מחדש",
+    "translateInto": "תרגום לשפה",
+    "drafting": "התשובה בהכנה",
+    "rewriting": "הטיוטה שלך מנוסחת מחדש",
+    "rewritingSelection": "הקטע שנבחר מנוסח מחדש",
+    "translating": "בתרגום",
+    "stop": "עצירה",
+    "basedOn": "על סמך",
+    "hideSources": "הסתרת המקורות",
+    "replaceTitle": "להחליף את הטיוטה שלך?",
+    "replaceBody": "טיוטת ה־AI תחליף את מה שכתבת. אפשר לבטל את השינוי אחר כך.",
+    "replaceConfirm": "החלפת הטיוטה",
+    "draftReplaced": "הטיוטה הוחלפה",
+    "draftFailed": "ניסוח התשובה נכשל",
+    "rewrote": "הניסוח שונה לסגנון {{mode}}",
+    "rewroteSelection": "הקטע שנבחר נוסח מחדש",
+    "rewriteFailed": "ניסוח הטיוטה מחדש נכשל",
+    "translated": "תורגם ל{{language}}",
+    "translateFailed": "תרגום הטיוטה נכשל",
+    "command": "ניסוח תשובה בעזרת AI",
+    "reading": "קריאת השיחה",
+    "keep": "שמירה",
+    "diffBefore": "לפני",
+    "diffAfter": "אחרי",
+    "diffSummary": "נוספו {{added}} מילים, הוסרו {{removed}}"
+  },
+  "rewrite": {
+    "friendlier": "ידידותי יותר",
+    "more_formal": "רשמי יותר",
+    "shorter": "קצר יותר",
+    "longer": "ארוך יותר",
+    "fix_grammar": "תיקון כתיב ודקדוק",
+    "simplify": "פשוט יותר"
+  },
+  "ollie": {
+    "idle": "כאן כדי לעזור בטיפול בפנייה",
+    "waiting_one": "הצעות עבורך: {{count}}",
+    "waiting_two": "יש {{count}} הצעות עבורך",
+    "waiting_other": "יש {{count}} הצעות עבורך",
+    "applying": "עדכון הפנייה",
+    "show": "הצגה",
+    "hide": "הסתרה"
+  },
+  "summary": {
+    "generate": "סיכום",
+    "refresh": "רענון",
+    "refreshHint": "סיכום מחדש",
+    "updated": "עודכן {{when}}",
+    "mood": "איך הלקוח מרגיש",
+    "failed": "לא ניתן לסכם את הפנייה הזו",
+    "working": "קריאת השיחה",
+    "hint": "{{name}} קורא את השיחה ומסכם אותה"
+  },
+  "sentiment": {
+    "label": "תחושת הלקוח",
+    "positive": "חיובי",
+    "neutral": "ניטרלי",
+    "negative": "שלילי",
+    "frustrated": "מתוסכל"
+  },
+  "suggest": {
+    "run": "הצעת שינויים",
+    "working": "בדיקת הפנייה",
+    "apply": "החלה",
+    "skip": "דילוג",
+    "applyAll": "החלת הכול",
+    "skipAll": "דילוג על הכול",
+    "applyAria": "החלת {{what}}",
+    "skipAria": "דילוג על {{what}}",
+    "sure": "רמת הביטחון של {{name}} היא {{pct}}%",
+    "why": {
+      "below_threshold": "מתחת לסף של {{pct}}%",
+      "field_off": "המיון הראשוני לא הוגדר לשנות את השדה הזה",
+      "not_on_team": "הנציג האחראי אינו חבר בצוות הזה"
+    },
+    "newTag": "תווית חדשה שתיווצר עם החלת השינוי",
+    "done": "בוצע. הפנייה עודכנה.",
+    "nothing": "כל הפרטים כבר תואמים לבחירה של {{name}}.",
+    "failed": "לא נמצאו הצעות לפנייה הזו",
+    "spam": "סימון כדואר זבל",
+    "fields": {
+      "priority": "עדיפות",
+      "severity": "חומרה",
+      "team": "צוות",
+      "labels": "תוויות",
+      "newLabels": "תוויות חדשות",
+      "spam": "דואר זבל"
+    },
+    "hint": "{{name}} מציע עדיפות, דרגת חומרה, צוות ותוויות. השינויים ייכנסו לתוקף רק לאחר אישורך."
+  },
+  "ask": {
+    "title": "שאלה ל־{{name}}",
+    "placeholder": "שאלה ל־{{name}} על הפנייה הזו",
+    "send": "שליחת שאלה",
+    "thinking": "חושב",
+    "writing": "בכתיבה",
+    "answered": "תשובה תוך {{time}}",
+    "sources": "מקורות",
+    "failed": "לא ניתן להשיב לשאלה הזו",
+    "clear": "ניקוי",
+    "starters": {
+      "want": "מה הלקוח רוצה?",
+      "tried": "מה כבר ניסינו?",
+      "next": "מה כדאי לעשות עכשיו?"
+    }
+  },
+  "message": {
+    "translate": "תרגום",
+    "translateHint": "תרגום מ{{language}}",
+    "translateInto": "תרגום ל{{language}}",
+    "translating": "בתרגום",
+    "translatedFrom": "תורגם מ{{language}}",
+    "translatedInto": "תורגם ל{{language}}",
+    "showOriginal": "הצגת המקור",
+    "showTranslation": "הצגת התרגום",
+    "failed": "תרגום ההודעה נכשל",
+    "aiLabel": "AI",
+    "aiHint": "תשובה של עוזר ה־AI על סמך מאגר הידע שלך",
+    "apiBotHint": "נכתב על ידי ה־AI שלך באמצעות מפתח ה־API בשם {{key}}"
+  },
+  "tools": {
+    "title": "בכלים שלך",
+    "more_one": "עוד {{count}}",
+    "more_two": "עוד {{count}}",
+    "more_other": "עוד {{count}}",
+    "fewer": "פחות"
+  }
+}

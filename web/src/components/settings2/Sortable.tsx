@@ -131,7 +131,7 @@ export function DragHandle({ label, onPointerDown, onMove, dragging }: { label?:
         }
       }}
       className={cn(
-        "absolute left-0.5 top-1/2 z-[1] flex h-7 w-4 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-sm text-fg-4 transition-opacity hover:text-fg-2 focus-visible:opacity-100 active:cursor-grabbing",
+        "absolute start-0.5 top-1/2 z-[1] flex h-7 w-4 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-sm text-fg-4 transition-opacity hover:text-fg-2 focus-visible:opacity-100 active:cursor-grabbing",
         dragging ? "opacity-100" : "opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
       )}
     >

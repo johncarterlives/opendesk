@@ -30,7 +30,7 @@ export function DatabaseBlockView({ node, updateAttributes, selected, editor }: 
               emptyText={t("db.noDatabases")}
               width={300}
               trigger={
-                <button type="button" className="flex h-11 w-full items-center gap-2.5 rounded-lg bg-hover px-3 text-left text-[13px] text-fg-3 transition-colors hover:bg-active hover:text-fg-2">
+                <button type="button" className="flex h-11 w-full items-center gap-2.5 rounded-lg bg-hover px-3 text-start text-[13px] text-fg-3 transition-colors hover:bg-active hover:text-fg-2">
                   <DatabaseIcon className="size-4" />
                   {t("db.pickDatabase")}
                 </button>

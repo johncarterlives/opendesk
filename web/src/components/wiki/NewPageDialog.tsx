@@ -85,9 +85,9 @@ function NewPage() {
             <h3 id="new-page-templates" className="label-caps">
               {t("newPage.fromTemplate")}
             </h3>
-            <Link to={areaPath(area, "templates")} onClick={close} className="ml-auto flex items-center gap-1 text-[12px] text-fg-3 transition-colors hover:text-fg">
+            <Link to={areaPath(area, "templates")} onClick={close} className="ms-auto flex items-center gap-1 text-[12px] text-fg-3 transition-colors hover:text-fg">
               {t("templatesPage.all")}
-              <ArrowRight className="size-3" />
+              <ArrowRight className="size-3 rtl:-scale-x-100" />
             </Link>
           </div>
           <ul className="-mx-1 flex flex-col">
@@ -125,7 +125,7 @@ function Kind({ icon, label, hint, busy, onPick }: { icon: ReactNode; label: str
       type="button"
       disabled={busy}
       onClick={onPick}
-      className="flex flex-col items-start gap-1 rounded-lg border border-line bg-surface p-3 text-left shadow-xs outline-none transition-[border-color,background-color] hover:border-line-strong hover:bg-canvas focus-visible:shadow-[0_0_0_2px_var(--focus)] disabled:opacity-60 [&_svg]:size-4 [&_svg]:text-fg-3"
+      className="flex flex-col items-start gap-1 rounded-lg border border-line bg-surface p-3 text-start shadow-xs outline-none transition-[border-color,background-color] hover:border-line-strong hover:bg-canvas focus-visible:shadow-[0_0_0_2px_var(--focus)] disabled:opacity-60 [&_svg]:size-4 [&_svg]:text-fg-3"
     >
       {icon}
       <span className="mt-1 text-[13px] font-medium text-fg">{label}</span>
@@ -137,7 +137,7 @@ function Kind({ icon, label, hint, busy, onPick }: { icon: ReactNode; label: str
 function TemplateRow({ icon, label, hint, onPick }: { icon: ReactNode; label: string; hint?: string; onPick: () => void }) {
   return (
     <li>
-      <button type="button" onClick={onPick} className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left outline-none transition-colors hover:bg-hover focus-visible:bg-hover">
+      <button type="button" onClick={onPick} className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-start outline-none transition-colors hover:bg-hover focus-visible:bg-hover">
         {icon}
         <span className="shrink-0 text-[12.5px] text-fg">{label}</span>
         {hint && <span className="min-w-0 truncate text-[12px] text-fg-4">{hint}</span>}

@@ -78,7 +78,7 @@ export function ExpiryDialog({ apiKey, onClose }: { apiKey: ApiKey; onClose: () 
       description={current ? t("apiKeys.expiry.current", { date: fullDate(current) }) : t("apiKeys.expiry.currentNever")}
       footer={
         <>
-          <span className="mr-auto text-xs text-danger-fg">{error}</span>
+          <span className="me-auto text-xs text-danger-fg">{error}</span>
           <Button variant="ghost" onClick={onClose}>
             {t("cancel")}
           </Button>

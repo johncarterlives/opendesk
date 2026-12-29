@@ -111,9 +111,9 @@ export function PagePanel({
   const { t } = useTranslation("wiki");
   const backlinks = useQuery(q.wikiBacklinks(page.id));
   return (
-    <aside aria-label={t("panel.label")} className={cn("flex h-full w-[320px] shrink-0 flex-col border-l border-line bg-surface animate-slide-in-right motion-reduce:animate-none", className)}>
+    <aside aria-label={t("panel.label")} className={cn("flex h-full w-[320px] shrink-0 flex-col border-s border-line bg-surface animate-slide-in-end motion-reduce:animate-none", className)}>
       <Tabs value={tab} onValueChange={(v) => onTab(v as PanelTab)} className="flex min-h-0 flex-1 flex-col">
-        <div className="flex h-11 shrink-0 items-center border-b border-line pr-1.5">
+        <div className="flex h-11 shrink-0 items-center border-b border-line pe-1.5">
           <TabsList className="h-full min-w-0 flex-1 gap-0 border-b-0 px-1">
             <TabsTrigger value="outline" icon={<ListTree />}>
               {t("panel.outline")}
@@ -181,13 +181,13 @@ function Outline({ editor, scrollEl }: { editor: Editor | null; scrollEl: HTMLEl
           onClick={() => scrollToBlock(h.id)}
           aria-current={current === h.id ? "location" : undefined}
           className={cn(
-            "relative block w-full truncate rounded-md py-1 pr-2 text-left text-[12.5px] transition-colors hover:bg-hover hover:text-fg",
+            "relative block w-full truncate rounded-md py-1 pe-2 text-start text-[12.5px] transition-colors hover:bg-hover hover:text-fg",
             current === h.id ? "font-medium text-fg" : "text-fg-3",
             h.level === min && "text-fg-2",
           )}
-          style={{ paddingLeft: 10 + (h.level - min) * 14 }}
+          style={{ paddingInlineStart: 10 + (h.level - min) * 14 }}
         >
-          {current === h.id && <span className="absolute inset-y-1.5 left-0 w-[2px] rounded-full bg-fg" />}
+          {current === h.id && <span className="absolute inset-y-1.5 start-0 w-[2px] rounded-full bg-fg" />}
           {h.text || t("editor.untitledHeading")}
         </button>
       ))}
@@ -206,7 +206,7 @@ function MentionRow({ m, action }: { m: WikiMention; action?: ReactNode }) {
         </Link>
         {action}
       </div>
-      {m.snippet && <p className="mt-0.5 line-clamp-2 pl-[22px] text-[11.5px] leading-[16px] text-fg-3">{m.snippet}</p>}
+      {m.snippet && <p className="mt-0.5 line-clamp-2 ps-[22px] text-[11.5px] leading-[16px] text-fg-3">{m.snippet}</p>}
     </div>
   );
 }
@@ -351,7 +351,7 @@ function LocalGraph({ page }: { page: WikiPage }) {
             {t("panel.depth", { count: d })}
           </button>
         ))}
-        <Link to="/wiki/graph" search={{ focus: page.id }} className="ml-auto flex items-center gap-1 rounded-md px-1.5 py-1 text-[11.5px] text-fg-3 transition-colors hover:bg-hover hover:text-fg">
+        <Link to="/wiki/graph" search={{ focus: page.id }} className="ms-auto flex items-center gap-1 rounded-md px-1.5 py-1 text-[11.5px] text-fg-3 transition-colors hover:bg-hover hover:text-fg">
           {t("panel.openGraph")}
           <ArrowUpRight className="size-3" />
         </Link>
@@ -395,7 +395,7 @@ function PageInfo({ page, editor, canEdit }: { page: WikiPage; editor: Editor | 
   const row = (label: string, value: ReactNode, title?: string) => (
     <div className="flex items-baseline justify-between gap-3 py-1.5 text-[12.5px]" title={title}>
       <span className="text-fg-3">{label}</span>
-      <span className="min-w-0 truncate text-right text-fg">{value}</span>
+      <span className="min-w-0 truncate text-end text-fg">{value}</span>
     </div>
   );
   return (

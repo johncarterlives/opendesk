@@ -71,7 +71,7 @@ export default function EmailDesign() {
     >
       {!admin && <p className="-mb-4 text-[12.5px] text-fg-3">{t("readOnly")}</p>}
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
+        <TabsList className="whitespace-nowrap @max-md/settings:overflow-x-auto @max-md/settings:pb-px">
           <TabsTrigger value="layout">{t("tabs.layout")}</TabsTrigger>
           <TabsTrigger value="csat">{t("tabs.csat")}</TabsTrigger>
           <TabsTrigger value="portal">{t("tabs.portal")}</TabsTrigger>
@@ -181,7 +181,7 @@ function BrandTemplates({ brand, kind, admin }: { brand: Brand; kind: "layout" |
   const setOpt = (p: Partial<EmailLayoutOptions>) => setDraft((d) => (d ? { ...d, options: { ...d.options, ...p } } : d));
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div className="grid grid-cols-1 gap-6 @md/settings:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <div className="flex min-w-0 flex-col gap-6">
         <div className="flex items-center gap-2">
           <span className={cn("inline-flex h-[22px] items-center rounded-sm px-1.5 text-[11.5px] font-medium", saved.is_default ? "bg-hover text-fg-3" : "bg-tone-blue-soft text-tone-blue")}>
@@ -212,11 +212,11 @@ function BrandTemplates({ brand, kind, admin }: { brand: Brand; kind: "layout" |
           )}
         </fieldset>
       </div>
-      <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
+      <div className="min-w-0 @md/settings:sticky @md/settings:top-4 @md/settings:self-start">
         <EmailPreview body={previewBody} onProblems={onProblems} height={620} />
       </div>
       {admin && (
-        <div className="lg:col-span-2">
+        <div className="@md/settings:col-span-2">
           <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate(draft)} onDiscard={() => setDraft(toDraft(saved))} />
         </div>
       )}
@@ -289,7 +289,7 @@ function LayoutForm({
                   disabled={disabled}
                   onClick={() => setOpt({ style: s })}
                   className={cn(
-                    "flex flex-col gap-2 rounded-lg border p-2.5 text-left outline-none transition-colors focus-visible:shadow-[0_0_0_3px_var(--focus)]",
+                    "flex flex-col gap-2 rounded-lg border p-2.5 text-start outline-none transition-colors focus-visible:shadow-[0_0_0_3px_var(--focus)]",
                     o.style === s ? "border-fg-3 bg-surface shadow-xs" : "border-line hover:border-line-strong",
                   )}
                 >
@@ -324,11 +324,12 @@ function LayoutForm({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label={t("layout.accent")} hint={t("layout.accentHint")}>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="size-7 shrink-0 rounded-md border border-line" style={{ background: HEX.test(accentText) ? accentText : brandColour }} aria-hidden />
                 <TextInput
                   aria-label={t("layout.accent")}
-                  className="mono w-[120px]"
+                  dir="ltr"
+                  className="mono w-[120px] max-w-full"
                   value={accentText}
                   placeholder={brandColour}
                   invalid={accentBad}
@@ -510,7 +511,7 @@ function PortalEmails({ brand, onLayout }: { brand: Brand; onLayout: () => void 
   const [locale, setLocale] = useState("brand");
   const body = useMemo(() => ({ kind, brand_id: brand.id, ...(locale !== "brand" ? { locale } : {}) }), [kind, brand.id, locale]);
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div className="grid grid-cols-1 gap-6 @md/settings:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <div className="flex min-w-0 flex-col gap-6">
         <p className="text-[12.5px] leading-[19px] text-fg-2">
           {t("portal.description")}{" "}
@@ -528,7 +529,7 @@ function PortalEmails({ brand, onLayout }: { brand: Brand; onLayout: () => void 
                 aria-checked={kind === k}
                 onClick={() => setKind(k)}
                 className={cn(
-                  "flex flex-col rounded-lg border px-3 py-2.5 text-left outline-none transition-colors focus-visible:shadow-[0_0_0_3px_var(--focus)]",
+                  "flex flex-col rounded-lg border px-3 py-2.5 text-start outline-none transition-colors focus-visible:shadow-[0_0_0_3px_var(--focus)]",
                   kind === k ? "border-fg-3 bg-surface shadow-xs" : "border-line hover:border-line-strong",
                 )}
               >
@@ -548,7 +549,7 @@ function PortalEmails({ brand, onLayout }: { brand: Brand; onLayout: () => void 
           />
         </Field>
       </div>
-      <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
+      <div className="min-w-0 @md/settings:sticky @md/settings:top-4 @md/settings:self-start">
         <EmailPreview body={body} height={620} />
       </div>
     </div>
@@ -576,14 +577,14 @@ function VariablesReference() {
       type="button"
       onClick={() => copy(code)}
       title={t("variables.copy")}
-      className="mono group mt-1 flex w-full items-start gap-2 rounded-md bg-sunken px-2 py-1.5 text-left text-[11.5px] leading-[17px] text-fg-2 transition-colors hover:bg-hover"
+      className="mono group mt-1 flex w-full items-start gap-2 rounded-md bg-sunken px-2 py-1.5 text-start text-[11.5px] leading-[17px] text-fg-2 transition-colors hover:bg-hover"
     >
       <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{code}</span>
       {copied === code ? <Check className="mt-0.5 size-3.5 shrink-0 text-tone-green" /> : <Copy className="mt-0.5 size-3.5 shrink-0 text-fg-4 opacity-0 group-hover:opacity-100" />}
     </button>
   );
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 @md/settings:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <Section title={t("variables.title")} description={t("variables.description")} flush>
         <VariableList copy className="max-h-[760px]" />
       </Section>

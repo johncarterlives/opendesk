@@ -38,6 +38,7 @@ type TicketCard struct {
 	Ref     string // "#1095"
 	Subject string
 	Meta    string // "Dana Lee"
+	// Snippet is plain text; its line breaks show.
 	Snippet string
 }
 
@@ -130,7 +131,9 @@ func renderText(e Email) string {
 			line(c.Meta)
 		}
 		if c.Snippet != "" {
-			line("> " + c.Snippet)
+			for _, l := range strings.Split(c.Snippet, "\n") {
+				line(strings.TrimRight("> "+l, " "))
+			}
 		}
 		line("")
 	}
@@ -214,10 +217,18 @@ const fontStack = `Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helv
 const monoStack = `'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace`
 
 var layoutTmpl = template.Must(template.New("layout").Funcs(template.FuncMap{
-	"url":   func(u string) template.URL { return template.URL(SafeURL(u)) },
-	"font":  func() template.CSS { return template.CSS("font-family:" + fontStack) },
-	"mono":  func() template.CSS { return template.CSS("font-family:" + monoStack) },
-	"last":  func(i int, list []Item) bool { return i == len(list)-1 },
+	"url":  func(u string) template.URL { return template.URL(SafeURL(u)) },
+	"font": func() template.CSS { return template.CSS("font-family:" + fontStack) },
+	"mono": func() template.CSS { return template.CSS("font-family:" + monoStack) },
+	"last": func(i int, list []Item) bool { return i == len(list)-1 },
+	// lines is plain text with each line break shown as <br>, every line escaped.
+	"lines": func(s string) template.HTML {
+		parts := strings.Split(s, "\n")
+		for i, p := range parts {
+			parts[i] = template.HTMLEscapeString(p)
+		}
+		return template.HTML(strings.Join(parts, "<br>"))
+	},
 	"last2": func(i int, list []Section) bool { return i == len(list)-1 },
 	// Outlook's conditional comments; html/template drops comments written in the template.
 	"mso": func(part string) template.HTML { return template.HTML(msoParts[part]) },
@@ -305,7 +316,7 @@ a{text-decoration:none}
 <tr><td class="od-box" bgcolor="#FAFAFA" style="background:#FAFAFA;border:1px solid #E4E4E4;border-radius:8px;padding:16px 18px">
 <p class="od-ink" style="margin:0;{{font}};font-size:15px;line-height:22px;font-weight:600;color:#0A0A0A">{{if .Ref}}<span class="od-muted" style="{{mono}};font-size:13px;font-weight:500;color:#8A8A8A">{{.Ref}}</span>&nbsp;&nbsp;{{end}}{{.Subject}}</p>
 {{if .Meta}}<p class="od-muted" style="margin:4px 0 0;{{font}};font-size:13px;line-height:20px;color:#8A8A8A">{{.Meta}}</p>{{end}}
-{{if .Snippet}}<p class="od-body od-quote" style="margin:12px 0 0;padding:0 0 0 12px;border-left:2px solid #E4E4E4;{{font}};font-size:14px;line-height:22px;color:#525252">{{.Snippet}}</p>{{end}}
+{{if .Snippet}}<p class="od-body od-quote" style="margin:12px 0 0;padding:0 0 0 12px;border-left:2px solid #E4E4E4;{{font}};font-size:14px;line-height:22px;color:#525252">{{lines .Snippet}}</p>{{end}}
 </td></tr></table>
 {{end}}
 {{if .Facts}}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px;border-collapse:separate">

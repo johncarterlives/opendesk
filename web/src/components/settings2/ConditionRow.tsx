@@ -222,7 +222,7 @@ function DecideQuestion({ c, invalid, onChange }: { c: Condition; invalid: boole
   const { cost } = useAI();
   const n = cost("decide");
   return (
-    <div className="basis-full pl-11">
+    <div className="basis-full ps-11">
       <Textarea
         rows={2}
         maxLength={300}
@@ -235,7 +235,7 @@ function DecideQuestion({ c, invalid, onChange }: { c: Condition; invalid: boole
       />
       <RuleHint>
         {t("automation.ai_decide_hint")}
-        {n !== null && <span className="mono ml-1.5 whitespace-nowrap text-[11px] text-fg-4">{t("automation.per_run", { cost: formatUsd(n, { precise: true }) })}</span>}
+        {n !== null && <span className="mono ms-1.5 whitespace-nowrap text-[11px] text-fg-4">{t("automation.per_run", { cost: formatUsd(n, { precise: true }) })}</span>}
       </RuleHint>
     </div>
   );

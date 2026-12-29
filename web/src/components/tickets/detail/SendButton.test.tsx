@@ -6,7 +6,7 @@ import { i18n, loadAgentCatalogs } from "@/i18n";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { TicketStatus, Workspace, WorkspaceSettings } from "@/lib/api/types";
 import { qk } from "@/lib/queries";
-import { nextLayout, SendButton, sendChoices } from "./SendButton";
+import { finishFits, SendButton, sendChoices } from "./SendButton";
 
 beforeAll(() => loadAgentCatalogs("fr"));
 
@@ -40,32 +40,17 @@ describe("sendChoices", () => {
   });
 });
 
-describe("nextLayout", () => {
-  // A 110 px segment; folding the formatting buttons frees 112 px.
-  const button = 110;
-  const saved = 112;
-
-  it("keeps every formatting button while the segment fits beside them", () => {
-    expect(nextLayout("wide", 5, button, saved)).toBe("wide");
-    expect(nextLayout("menu", 120, button, saved)).toBe("wide");
+describe("finishFits", () => {
+  it("takes the segment while one formatting button still has room beside it", () => {
+    expect(finishFits(138, 110, false)).toBe(true);
+    expect(finishFits(137, 110, false)).toBe(false);
   });
 
-  it("folds the formatting buttons before the segment goes back into the menu", () => {
-    expect(nextLayout("wide", 0, button, saved)).toBe("folded");
-    expect(nextLayout("menu", 40, button, saved)).toBe("folded");
-    expect(nextLayout("folded", 30, button, saved)).toBe("folded");
-  });
-
-  it("puts the segment in the menu only when even folding leaves no room", () => {
-    expect(nextLayout("folded", 0, button, saved)).toBe("menu");
-    expect(nextLayout("menu", 0, button, saved)).toBe("menu");
-    expect(nextLayout("menu", 40, button, 0)).toBe("menu");
-  });
-
-  it("unfolds once there is room for everything, and never retakes a layout found squeezed", () => {
-    expect(nextLayout("folded", 120, button, saved)).toBe("wide");
-    expect(nextLayout("folded", 120, button, saved, new Set(["wide"]))).toBe("folded");
-    expect(nextLayout("menu", 120, button, saved, new Set(["wide", "folded"]))).toBe("menu");
+  it("settles: a segment just put on the row stays, one just taken off stays off", () => {
+    for (let room = 0; room < 300; room++) {
+      if (finishFits(room, 110, false)) expect(finishFits(room - 110, 110, true)).toBe(true);
+      if (!finishFits(room, 110, true)) expect(finishFits(room + 110, 110, false)).toBe(false);
+    }
   });
 });
 
@@ -182,13 +167,6 @@ describe("SendButton", () => {
     root = createRoot(host);
     const solved = await render({ send_and_finish_button: true }, { current: "solved" });
     expect(solved.named("Send and solve")).toBeUndefined();
-  });
-
-  it("asks for room for the segment, and lets the toolbar unfold without it", async () => {
-    const onFold = vi.fn<(f: boolean) => void>();
-    await render({ send_and_finish_button: true }, { onFold });
-    // Nothing is squeezed here (no layout in jsdom), so it never asks to fold.
-    expect(onFold).toHaveBeenLastCalledWith(false);
   });
 
   it("speaks French", async () => {

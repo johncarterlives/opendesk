@@ -3,7 +3,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { useNavigate, useParams, useRouter, useSearch, type NavigateOptions } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { AlarmClock, CircleCheck, CircleDashed, Clock, Inbox, Layers, ShieldAlert, User, Users } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Team, Ticket, TicketStatus } from "@/lib/api/types";
 import { useInboxLayout } from "@/lib/inboxLayout";
@@ -106,7 +106,7 @@ function FocusGlide({ listRef, id, active, rows }: { listRef: React.RefObject<HT
       animate={{ y: box.y, height: box.h }}
       transition={reduce ? { duration: 0 } : springs.glide}
     >
-      <span className={cn("absolute inset-y-2 left-0 w-0.5 rounded-r-xs transition-colors", active ? "bg-fg" : "bg-fg-4")} />
+      <span className={cn("absolute inset-y-2 start-0 w-0.5 rounded-e-xs transition-colors", active ? "bg-fg" : "bg-fg-4")} />
     </motion.div>
   );
 }
@@ -188,15 +188,25 @@ export default function InboxPage() {
   const shownAt = useMemo(() => Date.now(), [listKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const wide = useMedia("(min-width: 1280px)");
-  const phone = useMedia("(max-width: 767px)");
   const [layout, setLayout] = useInboxLayout();
   const previewing = !openId && wide && layout === "split" && tickets.length > 0;
   const split = !!openId || previewing;
-  const compact = split || phone;
   // Beside a ticket the list keeps the width its edge was dragged to, at most half the inbox.
   const [listWidth, setListWidth] = usePaneWidth("list");
   const pageRef = useRef<HTMLDivElement>(null);
   const listPaneRef = useRef<HTMLElement>(null);
+  // The sidebar, assistant and text zoom all change how much room a row actually has.
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    const pane = listPaneRef.current;
+    if (split || !pane) return;
+    const measure = () => setNarrow(pane.clientWidth < 800);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(pane);
+    return () => observer.disconnect();
+  }, [split]);
+  const compact = split || narrow;
 
   // ── Selection and keyboard focus ────────────────────────────────────────
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -509,7 +519,7 @@ export default function InboxPage() {
         className={cn(
           "relative flex min-h-0 flex-col",
           split
-            ? "hidden w-[var(--pane-list-live,var(--pane-list,340px))] shrink-0 border-r border-line lg:flex xl:w-[var(--pane-list-live,var(--pane-list,380px))] 2xl:w-[var(--pane-list-live,var(--pane-list,420px))]"
+            ? "hidden w-[var(--pane-list-live,var(--pane-list,340px))] shrink-0 border-e border-line lg:flex xl:w-[var(--pane-list-live,var(--pane-list,380px))] 2xl:w-[var(--pane-list-live,var(--pane-list,420px))]"
             : "min-w-0 flex-1",
         )}
       >

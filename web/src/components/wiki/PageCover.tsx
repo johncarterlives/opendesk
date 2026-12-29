@@ -43,7 +43,7 @@ export function CoverPicker({ value, onChange, trigger, open, onOpenChange }: { 
           </button>
         ))}
         {value && (
-          <button type="button" onClick={() => pick("")} className="ml-auto h-8 px-2 text-[12.5px] text-fg-3 hover:text-fg">
+          <button type="button" onClick={() => pick("")} className="ms-auto h-8 px-2 text-[12.5px] text-fg-3 hover:text-fg">
             {t("cover.remove")}
           </button>
         )}
@@ -60,7 +60,7 @@ export function CoverPicker({ value, onChange, trigger, open, onOpenChange }: { 
               className="wiki-cover-swatch relative h-12 rounded-md shadow-[inset_0_0_0_1px_rgb(0_0_0/0.06)] transition-transform hover:scale-[1.04] focus-visible:shadow-[0_0_0_2px_var(--focus)]"
               style={{ background: GRADIENTS[g] }}
             >
-              {value === `gradient:${g}` && <Check className="absolute right-1 top-1 size-3.5 text-fg" />}
+              {value === `gradient:${g}` && <Check className="absolute end-1 top-1 size-3.5 text-fg" />}
             </button>
           ))}
         </div>
@@ -157,7 +157,7 @@ export function PageCover({ cover, coverY, canEdit, onChange }: { cover: string;
         />
       )}
       {canEdit && (
-        <div className="absolute bottom-3 right-3 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/cover:opacity-100 [@media(hover:none)]:opacity-100">
+        <div className="absolute bottom-3 end-3 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/cover:opacity-100 [@media(hover:none)]:opacity-100">
           <CoverPicker
             value={cover}
             onChange={(c) => onChange({ cover: c, cover_y: 50 })}

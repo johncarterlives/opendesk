@@ -6,6 +6,7 @@ import type { Ticket } from "@/lib/api/types";
 import { playAlert, setAlertSound, useAlertSound } from "@/lib/alertSound";
 import { chatAlertsEnabled } from "@/lib/chatWaiting";
 import { cn } from "@/lib/cn";
+import { timerPart } from "@/lib/format";
 import { q } from "@/lib/queries";
 import { viewers, type PresenceState } from "@/lib/realtime/presence";
 import { useRealtime } from "@/lib/realtime/store";
@@ -79,12 +80,12 @@ export function chatWait(t: Ticket, agentOn: boolean, now: number, handler?: Han
 /** 45s, 3m 12s, 1h 04m, 2d 3h. */
 export function formatWait(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
-  if (s < 60) return `${s}s`;
+  if (s < 60) return timerPart(s, "second");
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ${String(s % 60).padStart(2, "0")}s`;
+  if (m < 60) return `${timerPart(m, "minute")} ${timerPart(s % 60, "second", 2)}`;
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ${String(m % 60).padStart(2, "0")}m`;
-  return `${Math.floor(h / 24)}d ${h % 24}h`;
+  if (h < 24) return `${timerPart(h, "hour")} ${timerPart(m % 60, "minute", 2)}`;
+  return `${timerPart(Math.floor(h / 24), "day")} ${timerPart(h % 24, "hour")}`;
 }
 
 /** The pulsing dot of a waiting timer. */
@@ -220,9 +221,9 @@ export function NewCount({ count, urgent }: { count: number; urgent?: boolean })
 /** The red wash of an urgent row or banner; a static tint under reduced motion. */
 export const urgentWash = "bg-tone-red-soft animate-urgent-wash";
 
-/** The glowing red edge on the left of an urgent row. */
+/** The glowing red edge at the start of an urgent row. */
 export function UrgentEdge() {
-  return <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 z-[2] w-[3px] bg-tone-red-solid animate-urgent-edge" />;
+  return <span aria-hidden className="pointer-events-none absolute inset-y-0 start-0 z-[2] w-[3px] bg-tone-red-solid animate-urgent-edge" />;
 }
 
 /** Keep the handoff and unanswered messages visible even when the workspace turns off the timer. */
@@ -264,7 +265,7 @@ export function WaitingBanner({ tickets, onOpen }: { tickets: Ticket[]; onOpen: 
         type="button"
         onClick={() => onOpen(longest.ticket)}
         title={t("waiting.longestHint", { name })}
-        className="group relative flex h-full min-w-0 flex-1 items-center gap-2.5 pl-3.5 pr-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-tone-red-solid"
+        className="group relative flex h-full min-w-0 flex-1 items-center gap-2.5 ps-3.5 pe-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-tone-red-solid"
       >
         <span className="relative flex size-2 shrink-0">
           <span className="absolute inset-0 rounded-full bg-tone-red-solid animate-urgent-ping motion-reduce:hidden" />
@@ -272,9 +273,9 @@ export function WaitingBanner({ tickets, onOpen }: { tickets: Ticket[]; onOpen: 
         </span>
         <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-tone-red">{t("waiting.banner", { count: urgent.length })}</span>
         <span className="mono shrink-0 text-[11.5px] font-semibold tabular-nums text-tone-red">{formatWait(now - longest.wait.since)}</span>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-tone-red-solid px-2 py-1 text-[11.5px] font-semibold text-white transition-transform duration-100 group-hover:translate-x-0.5 group-active:scale-95">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-tone-red-solid px-2 py-1 text-[11.5px] font-semibold text-white transition-transform duration-100 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 group-active:scale-95">
           {t("waiting.reply")}
-          <ArrowRight className="size-3" />
+          <ArrowRight className="size-3 rtl:-scale-x-100" />
         </span>
       </button>
       <button
@@ -286,7 +287,7 @@ export function WaitingBanner({ tickets, onOpen }: { tickets: Ticket[]; onOpen: 
           setAlertSound(!sound);
           if (!sound) playAlert("reminder");
         }}
-        className="relative mr-2 flex size-7 shrink-0 items-center justify-center rounded-md text-tone-red outline-none transition-colors duration-100 hover:bg-tone-red-soft focus-visible:ring-2 focus-visible:ring-tone-red-solid active:scale-95"
+        className="relative me-2 flex size-7 shrink-0 items-center justify-center rounded-md text-tone-red outline-none transition-colors duration-100 hover:bg-tone-red-soft focus-visible:ring-2 focus-visible:ring-tone-red-solid active:scale-95"
       >
         {sound ? <Volume2 className="size-3.5" /> : <VolumeX className="size-3.5" />}
       </button>

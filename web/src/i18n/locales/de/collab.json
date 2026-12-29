@@ -465,6 +465,8 @@
   "accounts": {
     "title": "E-Mail-Konten",
     "description": "Deine eigenen E-Mail-Konten, in opendesk gelesen und beantwortet wie in einem E-Mail-Programm. Jede Änderung passiert auch bei deinem Anbieter.",
+    "otherKind": "Damit E-Mails an eine Adresse zu Tickets werden, füge sie unter <page>Ticket-Postfächer</page> hinzu.",
+    "alsoTicketMailbox": "Auch ein Ticket-Postfach",
     "connect": "Konto verbinden",
     "yours": "Deine",
     "sharedWithYou": "Mit dir geteilt",

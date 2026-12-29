@@ -98,10 +98,10 @@ function TrashRow({ page }: { page: WikiTrashed }) {
   return (
     <li className="group flex items-center gap-3 px-3.5 py-2.5">
       <PageIcon icon={page.icon} className="size-5 text-[16px]" />
-      <button type="button" onClick={() => void navigate(pageTo(page))} className="min-w-0 flex-1 text-left">
+      <button type="button" onClick={() => void navigate(pageTo(page))} className="min-w-0 flex-1 text-start">
         <span className="block truncate text-[13px] font-medium text-fg">
           {title(page.title)}
-          {page.subpages > 0 && <span className="ml-1.5 font-normal text-fg-3">{t("trash.subpages", { count: page.subpages })}</span>}
+          {page.subpages > 0 && <span className="ms-1.5 font-normal text-fg-3">{t("trash.subpages", { count: page.subpages })}</span>}
         </span>
         <span className="mt-0.5 flex items-center gap-1.5 truncate text-[11.5px] text-fg-4">
           {page.deleted_by && <Avatar name={page.deleted_by.name} src={page.deleted_by.avatar_url} size="xs" />}

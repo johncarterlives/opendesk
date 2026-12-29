@@ -91,6 +91,7 @@ function assignment(ws: WsData): Assignment {
     auto_away_minutes: ws.routing.autoAwayMinutes,
     new_ticket_notify: notify && NEW_TICKET_NOTIFY.includes(notify) ? notify : "auto",
     followup_keeps_assignee: ws.workspace.settings.followup_keeps_assignee ?? false,
+    alert_quotes_message: ws.workspace.settings.alert_quotes_message ?? false,
     chat_mode: ws.workspace.settings.chat_assign ?? "none",
     chat_skill_id: ws.workspace.settings.chat_assign_skill_id ?? null,
   };
@@ -361,6 +362,10 @@ export function registerPictures() {
     if ("followup_keeps_assignee" in b) {
       if (typeof b.followup_keeps_assignee !== "boolean") throw invalid("followup_keeps_assignee must be true or false");
       ctx.ws.workspace.settings = { ...ctx.ws.workspace.settings, followup_keeps_assignee: b.followup_keeps_assignee };
+    }
+    if ("alert_quotes_message" in b) {
+      if (typeof b.alert_quotes_message !== "boolean") throw invalid("alert_quotes_message must be true or false");
+      ctx.ws.workspace.settings = { ...ctx.ws.workspace.settings, alert_quotes_message: b.alert_quotes_message };
     }
     if ("chat_mode" in b) {
       if (!MODES.includes(b.chat_mode as AssignMode)) throw invalid("chat_mode must be none, round_robin or load_balanced");

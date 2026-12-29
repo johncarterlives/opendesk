@@ -75,7 +75,7 @@ function Updated({ at, by }: { at: string; by: UserRef | null }) {
 function Footer({ left, children }: { left?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line-soft py-3">
-      <div className="mr-auto min-w-0">{left}</div>
+      <div className="me-auto min-w-0">{left}</div>
       {children}
     </div>
   );
@@ -362,12 +362,12 @@ function TeamRow({ set, team, isNew, handle, open, onToggle, onDone }: { set: Te
 
   return (
     <div>
-      <ListRow onClick={onToggle} className="relative min-h-11 pl-5">
+      <ListRow onClick={onToggle} className="relative min-h-11 ps-5">
         {handle}
-        <span className="flex size-4 shrink-0 items-center justify-center text-fg-4 [&_svg]:size-3.5">{open ? <ChevronDown /> : <ChevronRight />}</span>
+        <span className="flex size-4 shrink-0 items-center justify-center text-fg-4 [&_svg]:size-3.5">{open ? <ChevronDown /> : <ChevronRight className="rtl:-scale-x-100" />}</span>
         {team ? <TeamChip team={team} /> : <span className="text-[12.5px] font-medium">{name}</span>}
         {isNew && <span className={cn("rounded-sm px-1.5 text-[10.5px] font-medium leading-[18px]", tone.blue.chip)}>{t("common.new")}</span>}
-        <span className="ml-auto flex min-w-0 justify-end">
+        <span className="ms-auto flex min-w-0 justify-end">
           {set.enabled ? <CategoryPills categories={set.categories} className="justify-end" /> : <span className="text-[12px] text-fg-3">{t("teams.summaryOff")}</span>}
         </span>
       </ListRow>
@@ -439,7 +439,7 @@ function MemberView({ settings }: { settings: MailCategorySettings }) {
                   <span className="block truncate text-[11.5px] text-fg-3">{sourceText(t, a.categories)}</span>
                 </span>
                 {a.categories.enabled ? <CategoryPills categories={a.categories.categories} className="hidden justify-end sm:flex" /> : <span className="text-[12px] text-fg-4">{t("member.notSplit")}</span>}
-                <ChevronRight className="size-3.5 shrink-0 text-fg-4" />
+                <ChevronRight className="size-3.5 shrink-0 text-fg-4 rtl:-scale-x-100" />
               </ListRow>
             </Link>
           ))}

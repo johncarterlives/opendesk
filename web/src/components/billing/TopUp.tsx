@@ -100,7 +100,7 @@ export function TopUpPanel({ b, initial = DEFAULT_TOP_UP_USD }: { b: Billing; in
           {quote ? (pm ? t("topUp.pay", { price: quote.price }) : t("topUp.continue", { price: quote.price })) : t("topUp.payEmpty")}
         </Button>
       </div>
-      {pm && <p className="mono mt-1.5 text-right text-[11px] text-fg-4">{t("topUp.charged", { card: paymentMethodLabel(pm) })}</p>}
+      {pm && <p className="mono mt-1.5 text-end text-[11px] text-fg-4">{t("topUp.charged", { card: paymentMethodLabel(pm) })}</p>}
     </div>
   );
 }

@@ -53,6 +53,8 @@
   "list": {
     "title": "Schránky pro tikety",
     "description": "E-mailové adresy, jejichž pošta se mění na tikety. Odpovědi se odesílají ze stejné adresy.",
+    "otherKind": "Vlastní poštu v opendesku čtete a vyřizujete přes <page>E-mailové účty</page>.",
+    "alsoMailAccount": "Je také e-mailovým účtem",
     "add": "Přidat schránku",
     "addFirst": "Přidat schránku",
     "count_one": "{{count}} schránka",

@@ -34,7 +34,9 @@ type deleteMessageInput struct {
 }
 
 type messageMutationTarget struct {
-	authorID   *uuid.UUID
+	authorID *uuid.UUID
+	// apiKeyID: the key that wrote it, for a message posted through the API.
+	apiKeyID   *uuid.UUID
 	authorType string
 	kind       string
 	direction  string
@@ -81,7 +83,11 @@ func EditNote(ctx context.Context, tx pgx.Tx, d *deps.Deps, p *auth.Principal, t
 	if target.kind != "note" || target.threadID != nil {
 		return domain.Message{}, httpx.Validation("only internal notes can be edited")
 	}
-	if target.authorType != "user" || target.authorID == nil || *target.authorID != p.UserID || p.Kind != auth.KindUser {
+	// A member edits their own notes; an API key edits the notes it wrote, so a job can fix
+	// or reformat what it posted.
+	byMember := target.authorType == "user" && target.authorID != nil && p.Kind == auth.KindUser && *target.authorID == p.UserID
+	byKey := target.authorType == "api" && target.apiKeyID != nil && p.Kind == auth.KindAPIKey && *target.apiKeyID == p.APIKeyID
+	if !byMember && !byKey {
 		return domain.Message{}, httpx.Forbidden()
 	}
 	if strings.TrimSpace(bodyText) == "" && !strings.Contains(cleanHTML, "<img") {
@@ -675,10 +681,10 @@ func registerRetract(d *deps.Deps, api huma.API, tags []string) {
 
 func lockMessageMutationTarget(ctx context.Context, tx pgx.Tx, wid, ticketID, messageID uuid.UUID) (messageMutationTarget, error) {
 	var target messageMutationTarget
-	err := tx.QueryRow(ctx, `SELECT author_type, author_user_id, kind, direction, thread_id, body_html, body_text, deleted_at IS NOT NULL, purged_at IS NOT NULL,
+	err := tx.QueryRow(ctx, `SELECT author_type, author_user_id, api_key_id, kind, direction, thread_id, body_html, body_text, deleted_at IS NOT NULL, purged_at IS NOT NULL,
 		sent_as_reply_id IS NOT NULL, delivery_status, created_at, ai FROM messages
 		WHERE workspace_id = $1 AND ticket_id = $2 AND id = $3 FOR UPDATE`, wid, ticketID, messageID).
-		Scan(&target.authorType, &target.authorID, &target.kind, &target.direction, &target.threadID, &target.bodyHTML, &target.bodyText,
+		Scan(&target.authorType, &target.authorID, &target.apiKeyID, &target.kind, &target.direction, &target.threadID, &target.bodyHTML, &target.bodyText,
 			&target.deleted, &target.purged, &target.sentAsReply, &target.delivery, &target.createdAt, &target.ai)
 	if db.IsNotFound(err) {
 		return target, httpx.NotFound("Message")

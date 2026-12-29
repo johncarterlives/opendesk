@@ -13,7 +13,7 @@ import { ChatAssignmentSection } from "./ChatAssignment";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const base: Assignment = { mode: "none", rules: [], auto_away_minutes: 0, new_ticket_notify: "auto", followup_keeps_assignee: false, chat_mode: "none", chat_skill_id: null };
+const base: Assignment = { mode: "none", rules: [], auto_away_minutes: 0, new_ticket_notify: "auto", followup_keeps_assignee: false, alert_quotes_message: false, chat_mode: "none", chat_skill_id: null };
 const skills: Skill[] = [
   { id: "s-chat", name: "Chat", archived: false, member_ids: [] },
   { id: "s-old", name: "Old", archived: true, member_ids: [] },

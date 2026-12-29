@@ -83,6 +83,7 @@ export default function ReportsPage() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
+        wrap
         title={t("title")}
         icon={<BarChart3 />}
         subtitle={<span className="hidden sm:inline">{t("compared", { count: days })}</span>}
@@ -270,7 +271,7 @@ function Kpis({ d, p }: { d: ReportsOverview; p?: ReportsOverview }) {
             {x.delta && <Delta {...x.delta} />}
             {x.note && <span className="truncate text-fg-4">{x.note}</span>}
             {x.trend && (
-              <span className="ml-auto">
+              <span className="ms-auto">
                 <Sparkline values={x.trend} color={toneVar(x.tone)} width={56} />
               </span>
             )}
@@ -535,7 +536,7 @@ function TableSkeleton() {
         <div key={w} className="flex items-center gap-3">
           <Skeleton className="size-6 rounded-full" />
           <Skeleton className="h-2.5" style={{ width: `${w / 3}%` }} />
-          <Skeleton className="ml-auto h-2.5" style={{ width: `${w}%` }} />
+          <Skeleton className="ms-auto h-2.5" style={{ width: `${w}%` }} />
         </div>
       ))}
     </div>
@@ -576,7 +577,7 @@ export function ResponseCard({ d, own = false, me }: { d: ReportsOverview; own?:
               <Avatar name={a.user.name} src={a.user.avatar_url} size="sm" />
               <span className="w-28 shrink-0 truncate text-[12.5px] text-fg-2">{a.user.name}</span>
               <Bar pct={(a.first_response_p50_minutes! / max) * 100} tone="blue" />
-              <span className="mono w-14 shrink-0 text-right text-xs tabular-nums text-fg">{minutes(a.first_response_p50_minutes)}</span>
+              <span className="mono w-14 shrink-0 text-end text-xs tabular-nums text-fg">{minutes(a.first_response_p50_minutes)}</span>
             </li>
           ))}
         </ul>

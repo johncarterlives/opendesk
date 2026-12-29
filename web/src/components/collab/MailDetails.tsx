@@ -51,7 +51,7 @@ export function DetailsTrigger({ m, details: given, loading: givenLoading }: { m
             type="button"
             aria-label={t("details.show")}
             aria-expanded={open}
-            className="group/details -mx-1 flex min-w-0 max-w-full items-center gap-0.5 rounded-sm px-1 text-left text-fg-3 outline-none hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)] data-[state=open]:bg-hover data-[state=open]:text-fg"
+            className="group/details -mx-1 flex min-w-0 max-w-full items-center gap-0.5 rounded-sm px-1 text-start text-fg-3 outline-none hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)] data-[state=open]:bg-hover data-[state=open]:text-fg"
           >
             <span className="min-w-0 truncate" data-ph-mask>
               {summary || t("details.noRecipients")}
@@ -73,7 +73,7 @@ export function DetailsTrigger({ m, details: given, loading: givenLoading }: { m
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <>
-      <dt className="whitespace-nowrap text-right text-fg-4">{label}</dt>
+      <dt className="whitespace-nowrap text-end text-fg-4">{label}</dt>
       <dd className="min-w-0 break-words text-fg-2" data-ph-mask>
         {children}
       </dd>
@@ -138,8 +138,8 @@ function HeadersDialog({ open, onOpenChange, details, subject }: { open: boolean
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={t("details.headersTitle")} description={subject} size="xl">
       <div className="relative">
-        <CopyButton value={text} label={t("details.copyHeaders")} className="absolute right-1.5 top-1.5 bg-surface" />
-        <dl className="ph-no-capture max-h-[60vh] overflow-auto rounded-md border border-line bg-sunken p-3 pr-10 font-mono text-[11.5px] leading-[18px]" data-ph-mask>
+        <CopyButton value={text} label={t("details.copyHeaders")} className="absolute end-1.5 top-1.5 bg-surface" />
+        <dl className="ph-no-capture max-h-[60vh] overflow-auto rounded-md border border-line bg-sunken p-3 pe-10 font-mono text-[11.5px] leading-[18px]" data-ph-mask>
           {details?.headers.map((h, i) => (
             <div key={i} className="break-all">
               <dt className="inline font-medium text-fg">{h.name}:</dt> <dd className="inline text-fg-2">{h.value}</dd>

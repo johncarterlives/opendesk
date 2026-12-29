@@ -71,16 +71,19 @@ async function type(value: string) {
 
 it("is in every panel's menu and opens on the panel's name", async () => {
   const { unmount } = await mount(<TicketPanelsSection admin />, [panel, { ...panel, id: "p2", kind: "shopify", name: "Margin Store", fields: [] }]);
-  for (const name of ["Odoo", "Margin Store"]) {
+  for (const [name, item, title] of [
+    ["Odoo", "Name and icon", "Name and icon of Odoo"],
+    ["Margin Store", "Rename", "Rename Margin Store"],
+  ]) {
     const trigger = document.querySelector<HTMLButtonElement>(`[aria-label="Actions for ${name}"]`)!;
     await act(async () => {
       trigger.focus();
       trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     });
     const items = [...document.querySelectorAll("[role=menuitem]")].map((i) => i.textContent);
-    expect(items[0]).toBe("Rename");
+    expect(items[0]).toBe(item);
     await act(async () => (document.querySelector("[role=menuitem]") as HTMLElement).click());
-    expect(document.querySelector("[role=dialog]")?.textContent).toContain(`Rename ${name}`);
+    expect(document.querySelector("[role=dialog]")?.textContent).toContain(title);
     expect(input().value).toBe(name);
     expect(input().maxLength).toBe(64);
     await act(async () => button("Cancel").click());
@@ -124,5 +127,39 @@ it("shows the server's refusal and stays open", async () => {
   expect(document.querySelector("[role=dialog]")?.textContent).toContain("Name cannot contain a link");
   expect(toast.success).not.toHaveBeenCalled();
   expect(onClose).not.toHaveBeenCalled();
+  await unmount();
+});
+
+it("saves an http panel's icon alone, and Default puts the globe back", async () => {
+  update.mockResolvedValue({ ...panel, icon: "lucide:bug" });
+  const { qc, onClose, unmount } = await open();
+  const trigger = document.querySelector<HTMLButtonElement>("[aria-labelledby='panel-icon-label panel-icon-current']")!;
+  expect(trigger.querySelector("[data-panel-icon=globe]")).not.toBeNull();
+  await act(async () => trigger.click());
+  await act(async () => button("Icon").click());
+  await act(async () => document.querySelector<HTMLButtonElement>("[data-icon=bug]")!.click());
+  expect(trigger.querySelector("[data-panel-icon=bug]")).not.toBeNull();
+  await act(async () => button("Save").click());
+  expect(update).toHaveBeenCalledWith("p1", { icon: "lucide:bug" });
+  expect(qc.getQueryData<TicketPanel[]>(qk.ticketPanels)?.[0].icon).toBe("lucide:bug");
+  expect(toast.success).toHaveBeenCalledWith("Odoo saved");
+  expect(onClose).toHaveBeenCalled();
+  await unmount();
+
+  update.mockReset();
+  update.mockResolvedValue(panel);
+  const again = await open({ ...panel, icon: "🧾" });
+  const t2 = document.querySelector<HTMLButtonElement>("[aria-labelledby='panel-icon-label panel-icon-current']")!;
+  expect(t2.querySelector("[data-panel-icon=emoji]")?.textContent).toBe("🧾");
+  await act(async () => t2.click());
+  await act(async () => button("Default").click());
+  await act(async () => button("Save").click());
+  expect(update).toHaveBeenCalledWith("p1", { icon: "" });
+  await again.unmount();
+});
+
+it("has no icon for a Shopify panel", async () => {
+  const { unmount } = await open({ ...panel, kind: "shopify", name: "Margin Store" });
+  expect(document.querySelector("[aria-labelledby='panel-icon-label panel-icon-current']")).toBeNull();
   await unmount();
 });

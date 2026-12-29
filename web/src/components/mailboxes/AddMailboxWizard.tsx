@@ -608,7 +608,7 @@ export function AddMailboxWizard({
   const footer = (
     <>
       {step === 1 && (
-        <Button variant="ghost" icon={<ChevronLeft className="size-3.5" />} onClick={back} disabled={busy}>
+        <Button variant="ghost" icon={<ChevronLeft className="size-3.5 rtl:-scale-x-100" />} onClick={back} disabled={busy}>
           {t("wizard.back")}
         </Button>
       )}
@@ -618,14 +618,14 @@ export function AddMailboxWizard({
         </Button>
       )}
       {extraFooter}
-      <div className="ml-auto flex min-w-0 items-center gap-3">
+      <div className="ms-auto flex min-w-0 items-center gap-3">
         {create.isPending && (
           <span className="hidden truncate text-xs text-fg-3 sm:inline" role="status">
             {hostName ? t("connect.checking", { host: hostName }) : t("connect.checkingGeneric")}
           </span>
         )}
         {step < 2 ? (
-          <Button variant="primary" onClick={next} loading={busy} iconRight={!busy && <ArrowRight className="size-3.5" />}>
+          <Button variant="primary" onClick={next} loading={busy} iconRight={!busy && <ArrowRight className="size-3.5 rtl:-scale-x-100" />}>
             {primaryLabel}
           </Button>
         ) : (
@@ -810,7 +810,7 @@ function Choice({
       onDoubleClick={onOpen}
       style={{ animationDelay: `${index * 30}ms` }}
       className={cn(
-        "group relative flex animate-rise-in items-start gap-3 rounded-lg border bg-surface p-3.5 text-left outline-none transition-[border-color,box-shadow,background-color,transform] duration-150 active:scale-[0.99] focus-visible:shadow-[0_0_0_3px_var(--focus)] motion-reduce:animate-none motion-reduce:active:scale-100",
+        "group relative flex animate-rise-in items-start gap-3 rounded-lg border bg-surface p-3.5 text-start outline-none transition-[border-color,box-shadow,background-color,transform] duration-150 active:scale-[0.99] focus-visible:shadow-[0_0_0_3px_var(--focus)] motion-reduce:animate-none motion-reduce:active:scale-100",
         on ? "border-fg-2 shadow-[0_0_0_1px_var(--fg-2)]" : "border-line hover:border-line-strong hover:bg-sunken/60",
       )}
     >
@@ -1090,7 +1090,7 @@ function Summary({ form, det }: { form: Form; det: MailDetection | undefined }) 
     <div className="flex items-center gap-2.5 text-[12.5px]">
       <span className="font-medium">{form.name.trim()}</span>
       <span className="mono truncate text-fg-3">{form.email.trim()}</span>
-      {label && <span className={cn("ml-auto shrink-0 rounded-sm px-1.5 py-px text-[11px] font-medium", tone.gray.chip)}>{label}</span>}
+      {label && <span className={cn("ms-auto shrink-0 rounded-sm px-1.5 py-px text-[11px] font-medium", tone.gray.chip)}>{label}</span>}
     </div>
   );
 }
@@ -1174,11 +1174,11 @@ function AddressingFields({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-2 rounded-lg px-3.5 py-2.5 text-left outline-none hover:bg-sunken/60 focus-visible:shadow-[0_0_0_3px_var(--focus)]"
+        className="flex w-full items-center gap-2 rounded-lg px-3.5 py-2.5 text-start outline-none hover:bg-sunken/60 focus-visible:shadow-[0_0_0_3px_var(--focus)]"
       >
         <span className="text-[12.5px] font-medium">{t("connect.addressing")}</span>
         <span className="text-xs text-fg-4">{t("connect.addressingHint")}</span>
-        <ChevronDown className={cn("ml-auto size-3.5 text-fg-3 transition-transform duration-150", open && "rotate-180")} aria-hidden />
+        <ChevronDown className={cn("ms-auto size-3.5 text-fg-3 transition-transform duration-150", open && "rotate-180")} aria-hidden />
       </button>
       <AnimatePresence initial={false}>
         {open && (

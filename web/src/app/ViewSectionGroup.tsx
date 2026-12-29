@@ -96,7 +96,7 @@ export function ViewSectionGroup({
       // Semibold: a section's header stands apart from the views under it.
       className={cn(rowBase, rowShape(rail), rowIdle, "font-semibold", current && "text-fg")}
     >
-      <ChevronRight className={cn("transition-transform duration-150 motion-reduce:transition-none", !shut && "rotate-90")} />
+      <ChevronRight className={cn("transition-transform duration-150 motion-reduce:transition-none", !shut ? "rotate-90" : "rtl:rotate-180")} />
       {icon && <ViewIcon icon={icon} />}
       {/* A name that starts with the section's own emoji does not show it twice. */}
       <Label rail={rail}>{viewName({ name, icon })}</Label>

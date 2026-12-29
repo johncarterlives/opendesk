@@ -101,23 +101,23 @@ export function OllieTip({ enabled }: { enabled: boolean }) {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
           transition={reduce ? { duration: 0.12 } : { type: "spring", stiffness: 460, damping: 32 }}
-          style={{ transformOrigin: "top right", ["--ollie-tip-x" as string]: "34px" }}
-          className="ollie-tip absolute right-0 top-[calc(100%+10px)] z-40 w-[296px] rounded-xl border border-line bg-raised p-3 shadow-pop"
+          style={{ ["--ollie-tip-x" as string]: "34px" }}
+          className="ollie-tip absolute end-0 origin-top-right rtl:origin-top-left top-[calc(100%+10px)] z-40 w-[296px] rounded-xl border border-line bg-raised p-3 shadow-pop"
           data-ollie-tip={tip.key}
         >
           <div className="flex items-start gap-2">
             <span className={cn("mt-[5px] size-1.5 shrink-0 rounded-full", tip.severity === "high" ? tone.red.solid : tip.severity === "medium" ? tone.amber.solid : tone.violet.solid)} />
-            <p className="flex-1 text-[12.5px] leading-[18px] text-fg">{tip.text}</p>
+            <p dir="auto" className="min-w-0 flex-1 wrap-anywhere text-[12.5px] leading-[18px] text-fg">{tip.text}</p>
             <button
               type="button"
               aria-label={t("tip.dismiss")}
               onClick={() => setTip(null)}
-              className="-mr-1 -mt-1 flex size-5 shrink-0 items-center justify-center rounded-md text-fg-4 hover:bg-hover hover:text-fg"
+              className="-mt-1 flex size-5 shrink-0 items-center justify-center rounded-md text-fg-4 hover:bg-hover hover:text-fg"
             >
               <X className="size-3" />
             </button>
           </div>
-          <div className="mt-2.5 flex items-center gap-1.5 pl-3.5">
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 ps-3.5">
             <button
               type="button"
               onClick={() => {
@@ -131,7 +131,7 @@ export function OllieTip({ enabled }: { enabled: boolean }) {
             <button type="button" onClick={() => setTip(null)} className="h-6 whitespace-nowrap rounded-md px-2 text-[12px] text-fg-3 hover:bg-hover hover:text-fg">
               {t("tip.later")}
             </button>
-            <button type="button" onClick={pause} className="ml-auto whitespace-nowrap text-[11px] text-fg-4 underline-offset-2 hover:text-fg-2 hover:underline">
+            <button type="button" onClick={pause} className="ms-auto whitespace-nowrap text-[11px] text-fg-4 underline-offset-2 hover:text-fg-2 hover:underline">
               {t("tip.pause")}
             </button>
           </div>

@@ -1,5 +1,6 @@
-// Emoji a wiki page can wear as its icon, grouped as pickers usually are, each with the
-// words people search them by (English; the emoji itself is the same everywhere).
+// The common emoji: hand-picked for a wiki page's icon and the editor's `:` menu, grouped
+// as pickers usually are, each with the words people search them by (English; the emoji
+// itself is the same everywhere). Unicode's full set, fetched on demand, is unicodeEmoji.ts.
 
 export type EmojiGroup = { id: "work" | "people" | "symbols" | "nature" | "objects" | "travel"; emoji: [string, string][] };
 
@@ -188,10 +189,28 @@ export const EMOJI: EmojiGroup[] = [
   },
 ];
 
-export function searchEmoji(q: string): string[] {
+export type Searchable = { emoji: (readonly [emoji: string, words: string, name?: string])[] }[];
+
+/**
+ * The emoji whose words start with every word of q: first the one q names, then those
+ * whose name has every word, then those with every word, then the rest. Several sets can
+ * share an emoji (the common ones and Unicode's): it is listed once.
+ */
+export function searchEmoji(q: string, groups: Searchable = EMOJI): string[] {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  const out: string[] = [];
-  for (const g of EMOJI) for (const [e, names] of g.emoji) if (words.every((w) => names.split(" ").some((n) => n.startsWith(w)))) out.push(e);
-  return out;
+  const tiers: string[][] = [[], [], [], []];
+  const seen = new Set<string>();
+  for (const g of groups)
+    for (const [e, names, name = ""] of g.emoji) {
+      const key = e.replace(/\uFE0F/g, "");
+      if (seen.has(key)) continue;
+      const own = names.split(" ");
+      if (!words.every((w) => own.some((n) => n.startsWith(w)))) continue;
+      seen.add(key);
+      const named = name.toLowerCase();
+      const tier = named === words.join(" ") ? 0 : words.every((w) => named.split(/[\s:]+/).includes(w)) ? 1 : words.every((w) => own.includes(w)) ? 2 : 3;
+      tiers[tier].push(e);
+    }
+  return tiers.flat();
 }

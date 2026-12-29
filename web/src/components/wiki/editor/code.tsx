@@ -83,7 +83,7 @@ function CodeView({ node, updateAttributes, editor, getPos }: NodeViewProps) {
   const found = LANGUAGES.filter((l) => !q.trim() || NAMES[l].toLowerCase().includes(q.trim().toLowerCase()) || l.includes(q.trim().toLowerCase()));
   return (
     <NodeViewWrapper className="wiki-code group/code relative">
-      <div contentEditable={false} data-print="hide" className="absolute right-2 top-1.5 z-[1] flex items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/code:opacity-100">
+      <div contentEditable={false} data-print="hide" className="absolute end-2 top-1.5 z-[1] flex items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/code:opacity-100">
         {diagram && (
           <Tooltip content={source ? t("editor.mermaid.showDiagram") : t("editor.mermaid.editSource")}>
             <button
@@ -119,7 +119,7 @@ function CodeView({ node, updateAttributes, editor, getPos }: NodeViewProps) {
                   key={l}
                   type="button"
                   onClick={() => (updateAttributes({ language: l === "plaintext" ? null : l }), setOpen(false), setQ(""))}
-                  className={cn("flex h-7 w-full items-center rounded-md px-2 text-left text-[12.5px] hover:bg-hover", l === lang && "font-medium")}
+                  className={cn("flex h-7 w-full items-center rounded-md px-2 text-start text-[12.5px] hover:bg-hover", l === lang && "font-medium")}
                 >
                   {NAMES[l]}
                 </button>

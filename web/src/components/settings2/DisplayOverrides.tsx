@@ -34,7 +34,7 @@ export function DisplayOverridesEditor({
   const { t } = useTranslation("settings");
   useTranslation("indicators");
   return (
-    <div className="grid gap-x-8 md:grid-cols-2">
+    <div className="grid gap-x-8 @md/settings:grid-cols-2">
       <OverrideList
         title={t("display.statuses")}
         keys={statusOrder}

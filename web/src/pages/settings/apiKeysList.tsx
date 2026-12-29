@@ -126,7 +126,7 @@ export function ScopeSummary({
       onClick={onEdit}
      
       aria-label={`${t("apiKeys.list.edit")}: ${name ?? ""}`}
-      className="group/rights -mx-1.5 -my-1 flex min-w-0 cursor-pointer flex-wrap items-center gap-1 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-hover focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+      className="group/rights -mx-1.5 -my-1 flex min-w-0 cursor-pointer flex-wrap items-center gap-1 rounded-md px-1.5 py-1 text-start transition-colors hover:bg-hover focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
     >
       {chips}
     </button>
@@ -173,7 +173,7 @@ export function LogCell({ apiKey, onOpen }: { apiKey: ApiKey; onOpen: (view: Log
             data-errors={errors}
             onClick={() => onOpen({ status: "errors", since: new Date(Date.now() - 86400_000).toISOString() })}
             aria-label={`${t("apiKeys.list.errorsOpen")}: ${apiKey.name}`}
-            className="-mx-1 rounded-sm px-1 text-left text-[11px] font-medium text-danger-fg underline-offset-2 transition-colors hover:bg-hover hover:underline"
+            className="-mx-1 rounded-sm px-1 text-start text-[11px] font-medium text-danger-fg underline-offset-2 transition-colors hover:bg-hover hover:underline"
           >
             {label}
           </button>

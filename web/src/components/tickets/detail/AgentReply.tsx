@@ -39,7 +39,7 @@ export function AiActionCard({ action }: { action: AIAction }) {
       <div className="flex items-center gap-2 border-t border-line-soft bg-sunken px-3 py-1.5 text-[11px] text-fg-3">
         <Wrench className="size-3 shrink-0" />
         <span className="mono truncate">{action.tool}</span>
-        <span className="ml-auto shrink-0">{t(`agent.actionNote.${action.status}`)}</span>
+        <span className="ms-auto shrink-0">{t(`agent.actionNote.${action.status}`)}</span>
       </div>
     </div>
   );
@@ -92,7 +92,7 @@ export function LiveAgentReply({ ticketId, messages, className }: { ticketId: st
             <span className="truncate text-[13px] font-medium">{live.bot}</span>
             <span className={cn("text-[11.5px]", tone[AI_TONE].text)}>{live.ended ? t("agent.posting") : t("agent.writingShort")}</span>
           </header>
-          <div className="flex flex-col gap-2 px-4 pb-3.5 pl-[50px] pt-1">
+          <div className="flex flex-col gap-2 px-4 pb-3.5 ps-[50px] pt-1">
             {live.tools.length > 0 && (
               <ul className="flex flex-col gap-1">
                 {live.tools.map((x, i) => (
@@ -108,7 +108,7 @@ export function LiveAgentReply({ ticketId, messages, className }: { ticketId: st
             {text ? (
               <p className="whitespace-pre-wrap break-words text-[13.5px] leading-[21px] text-fg" data-ph-mask>
                 {text}
-                {!live.ended && <span className={cn("ml-0.5 inline-block h-3.5 w-0.5 translate-y-0.5 rounded-xs animate-pulse-soft motion-reduce:animate-none", tone[AI_TONE].solid)} aria-hidden />}
+                {!live.ended && <span className={cn("ms-0.5 inline-block h-3.5 w-0.5 translate-y-0.5 rounded-xs animate-pulse-soft motion-reduce:animate-none", tone[AI_TONE].solid)} aria-hidden />}
               </p>
             ) : !live.ended ? (
               <span className="inline-flex items-center gap-1" aria-label={t("agent.thinking")}>

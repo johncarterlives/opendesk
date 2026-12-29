@@ -176,10 +176,10 @@ function Trend({ d }: { d: AgentReport }) {
             <table className="w-full text-[12.5px]">
               <caption className="sr-only">{t("overview.byDay")}</caption>
               <thead className="sticky top-0 bg-surface">
-                <tr className="border-b border-line text-left">
+                <tr className="border-b border-line text-start">
                   <th className="label-caps py-2 font-normal">{t("overview.day")}</th>
                   {lines.map((l) => (
-                    <th key={l.key} className="label-caps py-2 text-right font-normal">
+                    <th key={l.key} className="label-caps py-2 text-end font-normal">
                       {l.label}
                     </th>
                   ))}
@@ -190,7 +190,7 @@ function Trend({ d }: { d: AgentReport }) {
                   <tr key={r.date} className="border-b border-line-soft last:border-0">
                     <td className="py-1.5 text-fg-2">{dayText(r.date)}</td>
                     {lines.map((l) => (
-                      <td key={l.key} className="mono py-1.5 text-right tabular-nums">
+                      <td key={l.key} className="mono py-1.5 text-end tabular-nums">
                         {number(r[l.key] as number)}
                       </td>
                     ))}
@@ -244,10 +244,10 @@ function Tools({ d }: { d: AgentReport }) {
       ) : (
         <table className="w-full text-[12.5px]">
           <thead>
-            <tr className="border-b border-line-soft text-left">
+            <tr className="border-b border-line-soft text-start">
               <th className="label-caps px-4 py-2 font-normal">{t("overview.tool")}</th>
-              <th className="label-caps w-20 px-2 py-2 text-right font-normal">{t("overview.calls")}</th>
-              <th className="label-caps w-24 px-4 py-2 text-right font-normal">{t("overview.errors")}</th>
+              <th className="label-caps w-20 px-2 py-2 text-end font-normal">{t("overview.calls")}</th>
+              <th className="label-caps w-24 px-4 py-2 text-end font-normal">{t("overview.errors")}</th>
             </tr>
           </thead>
           <tbody>
@@ -264,8 +264,8 @@ function Tools({ d }: { d: AgentReport }) {
                       />
                     </div>
                   </td>
-                  <td className="mono px-2 py-2 text-right align-top tabular-nums">{number(r.calls)}</td>
-                  <td className="px-4 py-2 text-right align-top">
+                  <td className="mono px-2 py-2 text-end align-top tabular-nums">{number(r.calls)}</td>
+                  <td className="px-4 py-2 text-end align-top">
                     {r.errors ? (
                       <Tooltip content={t("overview.errorRate", { pct: percent(errRate, 1) })}>
                         <span className={cn("mono inline-flex h-[18px] items-center rounded-sm px-1.5 text-[10.5px] tabular-nums", errRate >= 0.1 ? tone.red.chip : tone.amber.chip)}>

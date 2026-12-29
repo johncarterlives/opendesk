@@ -120,7 +120,7 @@ export default function Webhooks() {
           />
         ) : (
           <>
-            <div className="hidden h-8 items-center gap-4 border-b border-line-soft bg-sunken px-4 md:grid md:grid-cols-[minmax(0,1fr)_200px_110px_96px_64px]">
+            <div className="hidden h-8 items-center gap-4 border-b border-line-soft bg-sunken px-4 @2xl/settings:grid @2xl/settings:grid-cols-[minmax(0,1fr)_200px_110px_96px_64px]">
               <span className="label-caps">{t("webhooks.col.endpoint")}</span>
               <span className="label-caps">{t("webhooks.col.events")}</span>
               <span className="label-caps">{t("webhooks.col.lastDelivery")}</span>
@@ -143,7 +143,7 @@ export default function Webhooks() {
                           open(h.id);
                         }
                       }}
-                      className="group flex cursor-pointer flex-wrap items-center gap-3 px-4 py-2.5 outline-none transition-colors hover:bg-sunken focus-visible:bg-sunken md:grid md:grid-cols-[minmax(0,1fr)_200px_110px_96px_64px] md:gap-4"
+                      className="group flex cursor-pointer flex-wrap items-center gap-3 px-4 py-2.5 outline-none transition-colors hover:bg-sunken focus-visible:bg-sunken @2xl/settings:grid @2xl/settings:grid-cols-[minmax(0,1fr)_200px_110px_96px_64px] @2xl/settings:gap-4"
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-3">
                         <IconTile tone={hp.state === "failing" ? "red" : hp.state === "paused" ? "gray" : hp.state === "unverified" ? "amber" : "teal"}>
@@ -155,7 +155,7 @@ export default function Webhooks() {
                           <GrantedTeams grants={h.private_teams} className="mt-1" />
                         </div>
                       </div>
-                      <div className="hidden min-w-0 items-center gap-1 md:flex">
+                      <div className="hidden min-w-0 items-center gap-1 @2xl/settings:flex">
                         {all ? (
                           <MonoChip>{t("webhooks.allEvents")}</MonoChip>
                         ) : (
@@ -175,7 +175,7 @@ export default function Webhooks() {
                           </>
                         )}
                       </div>
-                      <span className="mono hidden text-[11.5px] text-fg-3 md:block">
+                      <span className="mono hidden text-[11.5px] text-fg-3 @2xl/settings:block">
                         {hp.last ? (
                           <Tooltip content={fullDate(hp.last.created_at)}>
                             <span className="inline-flex items-center gap-1.5">

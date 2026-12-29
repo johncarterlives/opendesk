@@ -115,7 +115,7 @@ export default function WebhookDetail() {
       description={hook.description || undefined}
       actions={
         <>
-          <label className="mr-1 flex items-center gap-2 text-[12.5px] text-fg-2">
+          <label className="me-1 flex items-center gap-2 text-[12.5px] text-fg-2">
             <StatePill state={state === "unverified" ? "pending" : state}>{t(`webhooks.state.${state}`)}</StatePill>
             <Switch checked={hook.enabled} onCheckedChange={(v) => toggle.mutate(v)} aria-label={ui("webhookActive")} />
           </label>
@@ -213,10 +213,10 @@ export default function WebhookDetail() {
             <div role="row" className={cn(grid, "h-8 border-b border-line-soft bg-sunken")}>
               <span role="columnheader" className="label-caps">{t("webhook.col.status")}</span>
               <span role="columnheader" className="label-caps">{t("webhook.col.event")}</span>
-              <span role="columnheader" className="label-caps text-right">{t("webhook.col.response")}</span>
-              <span role="columnheader" className="label-caps hidden text-right sm:block">{t("webhook.col.duration")}</span>
-              <span role="columnheader" className="label-caps hidden text-right sm:block">{t("webhook.col.attempts")}</span>
-              <span role="columnheader" className="label-caps text-right">{t("webhook.col.when")}</span>
+              <span role="columnheader" className="label-caps text-end">{t("webhook.col.response")}</span>
+              <span role="columnheader" className="label-caps hidden text-end sm:block">{t("webhook.col.duration")}</span>
+              <span role="columnheader" className="label-caps hidden text-end sm:block">{t("webhook.col.attempts")}</span>
+              <span role="columnheader" className="label-caps text-end">{t("webhook.col.when")}</span>
             </div>
             <MotionList>
               {rows.map((d) => (
@@ -230,16 +230,16 @@ export default function WebhookDetail() {
                     <span role="cell" className="mono truncate text-[12px] text-fg-2">
                       {d.event_type}
                     </span>
-                    <span role="cell" className="text-right">
+                    <span role="cell" className="text-end">
                       <CodePill code={d.response_code} />
                     </span>
-                    <span role="cell" className="mono hidden text-right text-[12px] tabular-nums text-fg-3 sm:block">
+                    <span role="cell" className="mono hidden text-end text-[12px] tabular-nums text-fg-3 sm:block">
                       {d.duration_ms != null ? `${d.duration_ms} ms` : "–"}
                     </span>
-                    <span role="cell" className={cn("mono hidden text-right text-[12px] tabular-nums sm:block", d.attempts > 1 ? "text-tone-amber" : "text-fg-3")}>
+                    <span role="cell" className={cn("mono hidden text-end text-[12px] tabular-nums sm:block", d.attempts > 1 ? "text-tone-amber" : "text-fg-3")}>
                       {d.attempts}
                     </span>
-                    <span role="cell" className="text-right">
+                    <span role="cell" className="text-end">
                       <Tooltip content={fullDate(d.created_at)}>
                         <span className="mono text-[11.5px] text-fg-3">{relShort(d.created_at)}</span>
                       </Tooltip>

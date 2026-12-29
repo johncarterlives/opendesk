@@ -221,7 +221,7 @@ export default function Tags() {
             onClick={() => setShowArchived((v) => !v)}
             className="flex items-center gap-1.5 rounded-md text-[13px] font-semibold text-fg-2 hover:text-fg"
           >
-            <ChevronRight className={cn("size-3.5 text-fg-4 transition-transform duration-150", showArchived && "rotate-90")} />
+            <ChevronRight className={cn("size-3.5 text-fg-4 transition-transform duration-150", showArchived ? "rotate-90" : "rtl:rotate-180")} />
             {t("labels.archivedSection", { count: archived.length })}
           </button>
           {showArchived && (
@@ -273,7 +273,7 @@ function ColumnHead({ caps }: { caps: LabelCaps }) {
     <div className="flex h-8 items-center gap-3 border-b border-line-soft bg-sunken px-4 text-fg-4">
       <span className="label-caps flex-1">{t("labels.columns.label")}</span>
       {caps.scope && <span className="label-caps hidden w-[76px] md:block">{t("labels.columns.appliesTo")}</span>}
-      <span className="label-caps w-14 text-right">{t("labels.columns.uses")}</span>
+      <span className="label-caps w-14 text-end">{t("labels.columns.uses")}</span>
       <span className="w-7" />
     </div>
   );
@@ -326,7 +326,7 @@ function LabelRow({ label: l, caps, canEdit, groups, onEdit, onDelete, onArchive
       )}
       {caps.usage && (
         <Tooltip content={l.usage ? t("labels.usageHint", { tickets: l.usage.tickets, contacts: l.usage.contacts, companies: l.usage.companies }) : ""}>
-          <span className="mono w-14 text-right text-[11.5px] tabular-nums text-fg-3">{totalUsage(l).toLocaleString()}</span>
+          <span className="mono w-14 text-end text-[11.5px] tabular-nums text-fg-3">{totalUsage(l).toLocaleString()}</span>
         </Tooltip>
       )}
       <div className="w-7">

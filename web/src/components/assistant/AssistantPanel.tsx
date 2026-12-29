@@ -46,7 +46,7 @@ function Header({ onDragStart }: { onDragStart?: (e: RPointerEvent) => void }) {
   return (
     <div
       onPointerDown={onDragStart}
-      className={cn("flex h-11 shrink-0 items-center gap-2 border-b border-line-soft pl-3 pr-1.5", onDragStart && "cursor-grab touch-none select-none active:cursor-grabbing")}
+      className={cn("flex h-11 shrink-0 items-center gap-2 border-b border-line-soft ps-3 pe-1.5", onDragStart && "cursor-grab touch-none select-none active:cursor-grabbing")}
     >
       <OllieMark size={22} state={state} celebrate={lastOk} listen />
       <div className="flex min-w-0 flex-1 flex-col leading-tight">
@@ -63,7 +63,7 @@ function Header({ onDragStart }: { onDragStart?: (e: RPointerEvent) => void }) {
       </HeadButton>
       <span className="hidden md:contents">
         <HeadButton label={mode === "docked" ? t("float") : t("dock")} onClick={() => ollie.setMode(mode === "docked" ? "floating" : "docked")}>
-          {mode === "docked" ? <Maximize2 className="size-3.5" /> : <PanelRight className="size-3.5" />}
+          {mode === "docked" ? <Maximize2 className="size-3.5" /> : <PanelRight className="size-3.5 rtl:-scale-x-100" />}
         </HeadButton>
       </span>
       <HeadButton label={t("close", { name })} shortcut="mod j" onClick={() => ollie.open(false)}>
@@ -196,7 +196,7 @@ function Conversation({ composer }: { composer: React.RefObject<ComposerHandle |
             initial={reduce ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.22, ease: EASE }}
-            className="ml-8 min-w-0 max-w-full shrink-0 self-end rounded-2xl rounded-br-md bg-sunken px-3 py-2 text-[13px] leading-5 text-fg"
+            className="ms-8 min-w-0 max-w-full shrink-0 self-end rounded-2xl rounded-ee-md bg-sunken px-3 py-2 text-[13px] leading-5 text-fg"
             data-ph-mask
             data-entry="user"
           >
@@ -303,7 +303,7 @@ export function AssistantDock() {
           className="relative hidden shrink-0 overflow-hidden md:block"
           data-ollie-panel="docked"
         >
-          <div className="absolute inset-y-0 left-0 flex flex-col border-l border-t border-line bg-surface md:ml-2 md:rounded-tl-2xl desktop:overflow-hidden desktop:rounded-2xl desktop:border desktop:border-panel-line" style={{ width: PANEL_WIDTH - 8 }}>
+          <div className="absolute inset-y-0 start-0 flex flex-col border-s border-t border-line bg-surface md:ms-2 md:rounded-ss-2xl desktop:overflow-hidden desktop:rounded-2xl desktop:border desktop:border-panel-line" style={{ width: PANEL_WIDTH - 8 }}>
             <PanelBody />
           </div>
         </motion.aside>
@@ -314,7 +314,7 @@ export function AssistantDock() {
 
 /** The floating card, and the sheet on phones. */
 export function AssistantFloat() {
-  const { t } = useTranslation("assistant");
+  const { t, i18n } = useTranslation("assistant");
   const name = useAssistantName();
   const open = useOllie((s) => s.open);
   const mode = useOllie((s) => s.mode);
@@ -322,8 +322,10 @@ export function AssistantFloat() {
   const desk = useIsDesktop();
   const room = useRoomToDock();
   const reduce = useReducedMotion();
-  // Docked without room for a column: a sheet over the right edge instead.
+  // Docked without room for a column: a sheet over the inline end instead.
   const sheet = desk && mode === "docked" && !room;
+  const rtl = i18n.dir() === "rtl";
+  const sign = rtl ? -1 : 1;
   const show = open && (mode === "floating" || !room);
   const drag = useRef<{ x: number; y: number; right: number; bottom: number } | null>(null);
   const [live, setLive] = useState<{ right: number; bottom: number } | null>(null);
@@ -339,7 +341,7 @@ export function AssistantFloat() {
     const move = (ev: PointerEvent) => {
       const d = drag.current;
       if (!d) return;
-      setLive(clamp(d.right - (ev.clientX - d.x), d.bottom - (ev.clientY - d.y)));
+      setLive(clamp(d.right - (ev.clientX - d.x) * sign, d.bottom - (ev.clientY - d.y)));
     };
     const up = (ev: PointerEvent) => {
       const d = drag.current;
@@ -347,7 +349,7 @@ export function AssistantFloat() {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       setLive(null);
-      if (d) ollie.setOffset(clamp(d.right - (ev.clientX - d.x), d.bottom - (ev.clientY - d.y)));
+      if (d) ollie.setOffset(clamp(d.right - (ev.clientX - d.x) * sign, d.bottom - (ev.clientY - d.y)));
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -362,12 +364,12 @@ export function AssistantFloat() {
             key="ollie-sheet"
             role="dialog"
             aria-label={t("open", { name })}
-            initial={reduce ? { opacity: 0 } : { x: PANEL_WIDTH + 24 }}
+            initial={reduce ? { opacity: 0 } : { x: (PANEL_WIDTH + 24) * sign }}
             animate={reduce ? { opacity: 1 } : { x: 0 }}
-            exit={reduce ? { opacity: 0 } : { x: PANEL_WIDTH + 24 }}
+            exit={reduce ? { opacity: 0 } : { x: (PANEL_WIDTH + 24) * sign }}
             transition={reduce ? { duration: 0.12 } : { type: "spring", stiffness: 380, damping: 40 }}
             style={{ width: PANEL_WIDTH }}
-            className="fixed bottom-0 right-0 top-12 z-40 flex flex-col overflow-hidden rounded-tl-2xl border-l border-t border-line bg-surface shadow-float desktop:bottom-2 desktop:right-2 desktop:rounded-2xl desktop:border desktop:border-panel-line"
+            className="fixed bottom-0 end-0 top-12 z-40 flex flex-col overflow-hidden rounded-ss-2xl border-s border-t border-line bg-surface shadow-float desktop:bottom-2 desktop:end-2 desktop:rounded-2xl desktop:border desktop:border-panel-line"
             data-ollie-panel="docked"
           >
             <PanelBody />
@@ -387,7 +389,7 @@ export function AssistantFloat() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.98 }}
           transition={reduce ? { duration: 0.12 } : { type: "spring", stiffness: 420, damping: 34 }}
-          style={desk ? { right: pos.right, bottom: pos.bottom, width: PANEL_WIDTH, height: "min(640px, calc(100vh - 96px))", transformOrigin: "bottom right" } : undefined}
+          style={desk ? { insetInlineEnd: pos.right, bottom: pos.bottom, width: PANEL_WIDTH, height: "min(640px, calc(100vh - 96px))", transformOrigin: rtl ? "bottom left" : "bottom right" } : undefined}
           className={cn(
             "fixed z-50 flex flex-col overflow-hidden border border-line bg-surface shadow-float",
             desk ? "rounded-2xl" : "inset-x-0 bottom-0 top-12 rounded-t-2xl",

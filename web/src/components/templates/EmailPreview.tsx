@@ -95,16 +95,16 @@ export function EmailPreview({
             type="button"
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
-            className="-ml-1 flex h-7 items-center gap-1.5 rounded-md px-1 text-[12.5px] font-medium outline-none hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+            className="-ms-1 flex h-7 items-center gap-1.5 rounded-md px-1 text-[12.5px] font-medium outline-none hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
           >
-            <ChevronDown className={cn("size-3.5 text-fg-3 transition-transform duration-150 motion-reduce:transition-none", !open && "-rotate-90")} />
+            <ChevronDown className={cn("size-3.5 text-fg-3 transition-transform duration-150 motion-reduce:transition-none", !open && "-rotate-90 rtl:rotate-90")} />
             {title ?? ui("preview")}
           </button>
         ) : (
           <span className="text-[12.5px] font-medium">{title ?? ui("preview")}</span>
         )}
         {preview.isFetching && <Spinner className="size-3 text-fg-4" />}
-        {open && <div className="ml-auto flex items-center gap-1.5">
+        {open && <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-1.5">
           <Picker
             width={320}
             align="end"
@@ -140,7 +140,7 @@ export function EmailPreview({
           </Tooltip>
         </div>}
         {!open && preview.data && (
-          <span className="ml-auto min-w-0 truncate text-[12px] text-fg-4" data-ph-mask>
+          <span className="ms-auto min-w-0 truncate text-[12px] text-fg-4" data-ph-mask>
             {preview.data.subject}
           </span>
         )}

@@ -328,6 +328,13 @@
     }
   },
   "edit": {
+    "like": {
+      "name": "Messages de {{sender}}",
+      "domain": "Tous les expéditeurs de {{domain}}",
+      "sender": "Uniquement {{address}}",
+      "subject": "Correspondre aussi à l’objet",
+      "noSubject": "Ne pas correspondre à l’objet"
+    },
     "fallbackTitle": "Automatisation",
     "back": "Automatisations",
     "newTitle": "Nouvelle automatisation",
@@ -652,6 +659,13 @@
       "label": "Attribuer la suite au responsable du ticket fermé",
       "on": "La suite va à la personne qui avait le ticket fermé, si elle peut encore recevoir des tickets et, pour une équipe privée, en fait partie",
       "off": "Les suites arrivent sans responsable, comme tout nouveau ticket"
+    },
+    "alertQuotesTitle": "E-mails d’alerte",
+    "alertQuotesHint": "Alertes de nouveau ticket et de réponse, dans l’app et par e-mail.",
+    "alertQuotes": {
+      "label": "Citer le message dans les alertes",
+      "on": "Les alertes contiennent ce que le client a écrit, jusqu’à 1 000 caractères avec ses retours à la ligne, pour le lire sans ouvrir le ticket",
+      "off": "Les alertes montrent un extrait d’une ligne, et celles d’un nouveau ticket montrent l’expéditeur et l’objet"
     },
     "chat": {
       "title": "Chats en direct",

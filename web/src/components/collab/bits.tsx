@@ -49,7 +49,7 @@ export function FolderGlyph({ folder, className }: { folder: Pick<MailFolder, "k
 /** A label on a conversation: a soft pill, its Gmail colour as the dot. */
 export function LabelPill({ name, color, className }: { name: string; color?: string | null; className?: string }) {
   return (
-    <span className={cn("inline-flex h-[18px] max-w-[140px] shrink-0 items-center gap-1 rounded-sm bg-hover pl-1.5 pr-1.5 text-[10.5px] font-medium text-fg-2", className)}>
+    <span className={cn("inline-flex h-[18px] max-w-[140px] shrink-0 items-center gap-1 rounded-sm bg-hover ps-1.5 pe-1.5 text-[10.5px] font-medium text-fg-2", className)}>
       <span className="size-1.5 shrink-0 rounded-[2px] bg-fg-4" style={color ? { backgroundColor: color } : undefined} />
       <span className="truncate">{name}</span>
     </span>

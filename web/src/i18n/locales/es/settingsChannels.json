@@ -53,6 +53,8 @@
   "list": {
     "title": "Buzones de tickets",
     "description": "Direcciones de correo cuyos mensajes se convierten en tickets. Las respuestas salen desde la misma dirección.",
+    "otherKind": "Para leer y responder tu propio correo en opendesk, conéctalo en <page>Cuentas de correo</page>.",
+    "alsoMailAccount": "También es una cuenta de correo",
     "add": "Agregar buzón",
     "addFirst": "Agregar un buzón",
     "count_one": "{{count}} buzón",

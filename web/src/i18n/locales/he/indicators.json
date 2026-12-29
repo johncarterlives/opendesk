@@ -1,0 +1,99 @@
+{
+  "status": {
+    "open": "פתוחה",
+    "pending": "ממתינה",
+    "on_hold": "בהמתנה",
+    "solved": "נפתרה",
+    "closed": "סגורה"
+  },
+  "priority": {
+    "urgent": "דחופה",
+    "high": "גבוהה",
+    "normal": "רגילה",
+    "low": "נמוכה"
+  },
+  "severity": {
+    "sev1": "חומרה 1",
+    "sev2": "חומרה 2",
+    "sev3": "חומרה 3",
+    "sev4": "חומרה 4"
+  },
+  "severityHint": {
+    "sev1": "השבתה קריטית",
+    "sev2": "השפעה משמעותית",
+    "sev3": "השפעה קלה",
+    "sev4": "השפעה מועטה"
+  },
+  "channel": {
+    "email": "אימייל",
+    "chat": "צ׳אט",
+    "api": "API",
+    "portal": "פורטל",
+    "phone": "טלפון",
+    "whatsapp": "WhatsApp"
+  },
+  "sentiment": {
+    "positive": "חיובי",
+    "neutral": "ניטרלי",
+    "negative": "שלילי",
+    "frustrated": "מתוסכל"
+  },
+  "spam": "דואר זבל",
+  "noPriority": "ללא עדיפות",
+  "sla": {
+    "over": "חריגה של {{duration}}",
+    "firstResponse": {
+      "on_track": "מועד היעד למענה ראשון",
+      "due_soon": "מועד היעד למענה ראשון מתקרב",
+      "breached": "חריגה מזמן המענה הראשון",
+      "paused": "מדידת זמן המענה הראשון מושהית עד לתשובת הלקוח"
+    },
+    "resolution": {
+      "on_track": "מועד היעד לפתרון",
+      "due_soon": "מועד היעד לפתרון מתקרב",
+      "breached": "חריגה מזמן היעד לפתרון",
+      "paused": "מדידת הזמן לפתרון מושהית עד לתשובת הלקוח"
+    },
+    "paused": "מושהה"
+  },
+  "reports": {
+    "created": "נוצרו",
+    "solved": "נפתרו",
+    "day": "יום",
+    "tableCaption": "פניות שנוצרו ונפתרו לפי יום",
+    "chartLabel_one": "פניות שנוצרו ונפתרו לפי יום. מספר הימים: {{count}}. אפשר לעבור בין הימים בעזרת מקשי החצים.",
+    "chartLabel_two": "פניות שנוצרו ונפתרו לפי יום לאורך {{count}} ימים. אפשר לעבור בין הימים בעזרת מקשי החצים.",
+    "chartLabel_other": "פניות שנוצרו ונפתרו לפי יום לאורך {{count}} ימים. אפשר לעבור בין הימים בעזרת מקשי החצים.",
+    "range": {
+      "today": "היום",
+      "yesterday": "אתמול",
+      "last7": "7 הימים האחרונים",
+      "last30": "30 הימים האחרונים",
+      "last90": "90 הימים האחרונים",
+      "thisMonth": "החודש",
+      "lastMonth": "החודש שעבר",
+      "label": "טווח תאריכים",
+      "custom": "טווח מותאם אישית",
+      "from": "מתאריך",
+      "to": "עד תאריך",
+      "apply": "החלת הטווח"
+    }
+  },
+  "tickets": {
+    "bulkActions": "פעולות מרוכזות",
+    "addLabels": "הוספת תוויות",
+    "closeTicket": "סגירת הפנייה",
+    "previousTicket": "הפנייה הקודמת",
+    "nextTicket": "הפנייה הבאה",
+    "moreActions": "פעולות נוספות",
+    "toggleDetails": "הצגה או הסתרה של פרטים",
+    "ticketDetails": "פרטי הפנייה",
+    "conversation": "שיחה",
+    "mentionTeammate": "אזכור חבר צוות",
+    "mergeSearch": "חיפוש לפי נושא, לקוח או מספר פנייה",
+    "remove": "הסרת {{name}}",
+    "editAddress": "עריכת {{name}}",
+    "addAddress": "הוספת {{address}}",
+    "openFile": "פתיחת {{name}}"
+  }
+}

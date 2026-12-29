@@ -2,8 +2,10 @@
 // addresses, files, the saved replies button.
 
 import { i18n } from "@/i18n";
+import { useQuery } from "@tanstack/react-query";
 import { Loader2, MessageSquareText, Paperclip, Plus, X } from "lucide-react";
-import { useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { Popover as P } from "radix-ui";
+import { useId, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import type { SavedReply } from "@/lib/api/types";
 import { api } from "@/lib/api/endpoints";
@@ -11,7 +13,11 @@ import { bytes } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { isDesktop } from "@/lib/desktop";
 import { viewType } from "@/lib/fileView";
+import { qk } from "@/lib/queries";
 import { tone } from "@/lib/tones";
+import { useDebounced } from "@/components/contacts/hooks";
+import { Avatar } from "@/components/ui/avatar";
+import { floatingPanel } from "@/components/ui/popover";
 import { Picker } from "@/components/ui/picker";
 import { Tooltip } from "@/components/ui/tooltip";
 import { toast } from "@/components/ui/toast";
@@ -68,14 +74,14 @@ export function UploadChip({ u, onRemove }: { u: Upload; onRemove: () => void })
     </>
   );
   return (
-    <span className={cn("flex h-8 max-w-[220px] items-center gap-2 rounded-md border bg-surface pl-1 pr-1 animate-pop-in motion-reduce:animate-none", u.status === "error" ? tone.red.line : "border-line")}>
+    <span className={cn("flex h-8 max-w-[220px] items-center gap-2 rounded-md border bg-surface ps-1 pe-1 animate-pop-in motion-reduce:animate-none", u.status === "error" ? tone.red.line : "border-line")}>
       {u.preview ? <img src={u.preview} alt="" className="size-6 rounded-sm object-cover" /> : <span className="flex size-6 items-center justify-center rounded-sm bg-hover"><Paperclip className="size-3 text-fg-3" /></span>}
       {canOpenFile(u.file) ? (
         <button
           type="button"
           onClick={() => openFile(u.file)}
           aria-label={i18n.t("indicators:tickets.openFile", { name: u.file.name })}
-          className="group min-w-0 rounded-sm text-left outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+          className="group min-w-0 rounded-sm text-start outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
         >
           {label}
         </button>
@@ -194,13 +200,20 @@ export function AttachButton({ onFiles }: { onFiles: (files: FileList) => void }
 
 const emailRe = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
-/** Addresses as chips (Cc, Bcc, a side conversation's To): typed, pasted or split on commas; a click on one edits it in place. */
+type ContactOption = { name: string; email: string };
+
+/**
+ * Addresses as chips (Cc, Bcc, a side conversation's To): typed, pasted or split on commas; a
+ * click on one edits it in place. From two characters typed, the workspace's contacts whose
+ * name or address match are offered below, as a new ticket's To offers them.
+ */
 export function EmailChips({
   label,
   values,
   onChange,
   wide,
   suggestions,
+  contacts = true,
 }: {
   label: string;
   values: string[];
@@ -208,14 +221,51 @@ export function EmailChips({
   wide?: boolean;
   /** Addresses offered one click away, until they are in the list. */
   suggestions?: string[];
+  /** Offer matching contacts while typing (default on). */
+  contacts?: boolean;
 }) {
   const { t } = useTranslation("indicators");
   const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  const [index, setIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listId = useId();
+  const term = useDebounced(text.trim(), 200);
+  const found = useQuery({
+    queryKey: qk.of("contacts", "email-chips", term),
+    queryFn: () => api.contacts.search({ q: term, limit: 8 }),
+    enabled: contacts && open && term.length > 1,
+    staleTime: 30_000,
+  });
+  const options = useMemo(() => {
+    if (!contacts || text.trim().length < 2) return [];
+    // Until the search catches up with the typing, only the contacts what is typed still matches.
+    const q = text.trim().toLowerCase();
+    const late = term.toLowerCase() !== q;
+    const taken = new Set(values.map((v) => v.toLowerCase()));
+    const out: ContactOption[] = [];
+    for (const c of found.data?.data ?? []) {
+      const email = c.email?.toLowerCase();
+      if (!email || taken.has(email) || (late && !email.includes(q) && !c.name.toLowerCase().includes(q))) continue;
+      taken.add(email);
+      out.push({ name: c.name, email: c.email! });
+    }
+    return out.slice(0, 6);
+  }, [contacts, text, term, found.data, values]);
+  const showList = open && options.length > 0;
+  const active = Math.min(index, Math.max(options.length - 1, 0));
+
   const commit = () => {
     const parts = text.split(/[\s,;]+/).filter(Boolean);
     const ok = parts.filter((p) => emailRe.test(p) && !values.includes(p));
     if (ok.length) onChange([...values, ...ok]);
     setText(parts.filter((p) => !emailRe.test(p)).join(" "));
+  };
+  const pick = (o: ContactOption) => {
+    onChange([...values, o.email]);
+    setText("");
+    setIndex(0);
+    inputRef.current?.focus();
   };
   return (
     <div className="flex min-h-8 items-center gap-2 border-b border-line-soft px-3">
@@ -224,23 +274,97 @@ export function EmailChips({
         {values.map((v) => (
           <EmailChip key={v} value={v} values={values} onChange={onChange} isEmail={(p) => emailRe.test(p)} />
         ))}
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === "," || e.key === " " || e.key === "Tab") {
-              if (text.trim()) {
-                e.preventDefault();
+        <P.Root open={showList} onOpenChange={(o) => !o && setOpen(false)}>
+          <P.Anchor asChild>
+            <input
+              ref={inputRef}
+              value={text}
+              role={contacts ? "combobox" : undefined}
+              aria-expanded={contacts ? showList : undefined}
+              aria-controls={contacts && showList ? listId : undefined}
+              aria-autocomplete={contacts ? "list" : undefined}
+              aria-activedescendant={showList ? `${listId}-${active}` : undefined}
+              onChange={(e) => {
+                setText(e.target.value);
+                setOpen(true);
+                setIndex(0);
+              }}
+              onFocus={() => setOpen(true)}
+              onBlur={() => {
+                setOpen(false);
                 commit();
-              }
-            }
-            if (e.key === "Backspace" && !text && values.length) onChange(values.slice(0, -1));
-          }}
-          aria-label={label}
-          placeholder={values.length ? "" : "name@example.com"}
-          className="h-6 min-w-[120px] flex-1 bg-transparent text-[12.5px] outline-none placeholder:text-fg-4"
-        />
+              }}
+              onKeyDown={(e) => {
+                if (showList && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+                  e.preventDefault();
+                  const step = e.key === "ArrowDown" ? 1 : -1;
+                  setIndex((active + step + options.length) % options.length);
+                  return;
+                }
+                if (showList && e.key === "Escape") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setOpen(false);
+                  return;
+                }
+                // Enter picks the highlighted contact, unless what is typed is a whole address.
+                if (showList && e.key === "Enter" && !e.metaKey && !e.ctrlKey && !emailRe.test(text.trim())) {
+                  e.preventDefault();
+                  pick(options[active]);
+                  return;
+                }
+                // A space goes on searching a name; it commits once an address is typed.
+                if (e.key === " " && !text.split(/[\s,;]+/).some((p) => emailRe.test(p))) return;
+                if (e.key === "Enter" || e.key === "," || e.key === " " || e.key === "Tab") {
+                  if (text.trim()) {
+                    e.preventDefault();
+                    commit();
+                  }
+                }
+                if (e.key === "Backspace" && !text && values.length) onChange(values.slice(0, -1));
+              }}
+              aria-label={label}
+              placeholder={values.length ? "" : "name@example.com"}
+              className="h-6 min-w-[120px] flex-1 bg-transparent text-[12.5px] outline-none placeholder:text-fg-4"
+            />
+          </P.Anchor>
+          <P.Portal>
+            <P.Content
+              align="start"
+              sideOffset={6}
+              collisionPadding={8}
+              // Typing stays in the field: the list never takes focus.
+              onOpenAutoFocus={(e) => e.preventDefault()}
+              onCloseAutoFocus={(e) => e.preventDefault()}
+              onInteractOutside={(e) => e.target === inputRef.current && e.preventDefault()}
+              className={cn(floatingPanel, "w-[300px] p-1")}
+            >
+              <div id={listId} role="listbox" aria-label={t("tickets.contactSuggestions")}>
+                {options.map((o, i) => (
+                  <button
+                    key={o.email}
+                    id={`${listId}-${i}`}
+                    type="button"
+                    role="option"
+                    tabIndex={-1}
+                    aria-selected={i === active}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      pick(o);
+                    }}
+                    onMouseEnter={() => setIndex(i)}
+                    className={cn("flex h-8 w-full items-center gap-2 rounded-md px-2 text-start text-[12.5px]", i === active && "bg-hover")}
+                    data-ph-mask
+                  >
+                    <Avatar name={o.name || o.email} size="xs" />
+                    <span className="min-w-0 flex-1 truncate">{o.name || o.email}</span>
+                    {o.name && <span className="mono shrink-0 truncate text-[11px] text-fg-4">{o.email}</span>}
+                  </button>
+                ))}
+              </div>
+            </P.Content>
+          </P.Portal>
+        </P.Root>
         {suggestions
           ?.filter((s) => !values.some((v) => v.toLowerCase() === s.toLowerCase()))
           .map((s) => (

@@ -30,7 +30,7 @@ export function SaveBar({
           transition={reduce ? { duration: 0.12 } : { type: "spring", stiffness: 500, damping: 40 }}
           className="pointer-events-none sticky bottom-5 z-20 flex justify-center"
         >
-          <div role="region" aria-label={t("saveBar.region")} className="pointer-events-auto flex items-center gap-3 rounded-lg border border-line bg-raised py-1.5 pl-3.5 pr-1.5 shadow-float">
+          <div role="region" aria-label={t("saveBar.region")} className="pointer-events-auto flex items-center gap-3 rounded-lg border border-line bg-raised py-1.5 ps-3.5 pe-1.5 shadow-float">
             <span className="size-1.5 animate-pulse-soft rounded-full bg-tone-amber-solid motion-reduce:animate-none" aria-hidden />
             <span className="text-[12.5px] text-fg-2">{message ?? t("saveBar.message")}</span>
             <Button size="sm" variant="ghost" onClick={onDiscard} disabled={saving}>

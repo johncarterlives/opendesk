@@ -397,7 +397,7 @@ function Upgrade({ b }: { b: Billing }) {
             <span className="text-[11.5px] text-fg-4">{t("upgrade.secure")}</span>
           </div>
         </div>
-        <ul className="flex flex-col justify-center gap-2.5 border-t border-line-soft bg-sunken/50 px-5 py-4 sm:border-l sm:border-t-0 sm:pr-8">
+        <ul className="flex flex-col justify-center gap-2.5 border-t border-line-soft bg-sunken/50 px-5 py-4 sm:border-s sm:border-t-0 sm:pe-8">
           {(["mailboxes", "members", "collab", "ai"] as const).map((k) => (
             <li key={k} className="flex items-center gap-2.5 text-[12.5px] text-fg-2">
               <BenefitIcon ai={k === "ai"} />
@@ -427,7 +427,7 @@ function Limits({ b }: { b: Billing }) {
               <div className="mt-0.5 text-[12.5px] leading-[18px] text-fg-3">{l.over ? t("limits.over") : r.hint}</div>
             </div>
             <Meter value={l.used} max={l.max} label={`${r.label}: ${t("limits.of", { used: l.used, max: l.max })}`} className="hidden h-1.5 w-40 sm:block" />
-            <span className={cn("mono w-24 whitespace-nowrap text-right text-[12.5px] tabular-nums", l.over ? "text-tone-red" : l.atLimit ? "text-tone-amber" : "text-fg-2")}>
+            <span className={cn("mono w-24 whitespace-nowrap text-end text-[12.5px] tabular-nums", l.over ? "text-tone-red" : l.atLimit ? "text-tone-amber" : "text-fg-2")}>
               {!l.limited ? t("limits.unlimited") : l.over ? t("limits.overOf", { used: l.used, max: l.max }) : t("limits.of", { used: l.used, max: l.max })}
             </span>
           </div>
@@ -468,7 +468,7 @@ function AiBalance({ b }: { b: Billing }) {
             </div>
             {c.low && <p className="mt-3 text-[12.5px] text-tone-amber">{t("balance.low")}</p>}
           </div>
-          <div className="flex gap-6 sm:flex-col sm:gap-3 sm:border-l sm:border-line-soft sm:pl-6">
+          <div className="flex gap-6 sm:flex-col sm:gap-3 sm:border-s sm:border-line-soft sm:ps-6">
             <Fact label={t("balance.monthlyLeft")} value={fmt.usd(c.monthlyLeft)} hint={t("balance.monthlyLeftHint")} />
             <Fact label={t("balance.purchased")} value={fmt.usd(c.purchased)} hint={t("balance.purchasedHint")} />
           </div>
@@ -614,7 +614,7 @@ function Usage() {
             />
             <Breakdown
               title={t("usage.byMember")}
-              className="border-t border-line-soft md:border-l md:border-t-0"
+              className="border-t border-line-soft md:border-s md:border-t-0"
               rows={data.by_member.map((m) => ({
                 key: m.user?.id ?? "widget",
                 label: m.user?.name ?? t("usage.widget"),
@@ -675,20 +675,20 @@ function Breakdown({
   return (
     <div className={cn("min-w-0 px-5 py-3.5", className)}>
       <table className="w-full text-[12.5px]">
-        <caption className="mb-1 text-left">
+        <caption className="mb-1 text-start">
           <span className="label-caps">{title}</span>
         </caption>
         <thead>
-          <tr className="text-left">
+          <tr className="text-start">
             <th className="sr-only">{title}</th>
-            <th className="w-16 pb-1 text-right text-[10.5px] font-normal text-fg-4">{t("usage.calls")}</th>
-            <th className="w-16 pb-1 text-right text-[10.5px] font-normal text-fg-4">{t("usage.total")}</th>
+            <th className="w-16 pb-1 text-end text-[10.5px] font-normal text-fg-4">{t("usage.calls")}</th>
+            <th className="w-16 pb-1 text-end text-[10.5px] font-normal text-fg-4">{t("usage.total")}</th>
           </tr>
         </thead>
         <tbody>
           {rows.slice(0, 8).map((r) => (
             <tr key={r.key} title={r.ownKey ? `${r.label}: ${t("usage.ownKeyHint")}` : `${r.label}: ${total ? Math.round((r.usd / total) * 100) : 0}%`}>
-              <td className="max-w-0 py-1.5 pr-3">
+              <td className="max-w-0 py-1.5 pe-3">
                 <span className="flex min-w-0 items-center gap-2">
                   {r.icon}
                   <span className="truncate text-fg-2">{r.label}</span>
@@ -700,8 +700,8 @@ function Breakdown({
                   />
                 </div>
               </td>
-              <td className="mono py-1.5 text-right align-top tabular-nums text-fg-4">{fmt.num(r.calls)}</td>
-              <td className="mono whitespace-nowrap py-1.5 text-right align-top tabular-nums">
+              <td className="mono py-1.5 text-end align-top tabular-nums text-fg-4">{fmt.num(r.calls)}</td>
+              <td className="mono whitespace-nowrap py-1.5 text-end align-top tabular-nums">
                 {r.ownKey && r.usd === 0 ? (
                   <span className="inline-flex items-center gap-1 text-fg-3">
                     <KeyRound className="size-3" strokeWidth={1.75} aria-hidden />

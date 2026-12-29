@@ -167,9 +167,9 @@ function AliasRow({
           aria-expanded={open}
           aria-controls={id}
           aria-label={t("aliases.edit", { alias })}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-sm text-left outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-sm text-start outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
         >
-          <ChevronDown className={cn("size-3.5 shrink-0 text-fg-4 transition-transform duration-150 motion-reduce:transition-none", !open && "-rotate-90")} aria-hidden />
+          <ChevronDown className={cn("size-3.5 shrink-0 text-fg-4 transition-transform duration-150 motion-reduce:transition-none", !open && "-rotate-90 rtl:rotate-90")} aria-hidden />
           <span className="mono min-w-0 truncate text-[12.5px] text-fg" title={alias}>
             {alias}
           </span>
@@ -330,7 +330,7 @@ export function GmailSuggestions({ mailbox, aliases, onAdd }: { mailbox: Mailbox
             <li key={x.email} className="flex items-center gap-2 text-[12px]">
               <span className="mono min-w-0 truncate text-fg-2">{x.email}</span>
               {x.display_name && <span className="min-w-0 truncate text-fg-4">{x.display_name}</span>}
-              <span className="ml-auto shrink-0">
+              <span className="ms-auto shrink-0">
                 {x.verified ? (
                   <Button size="xs" variant="ghost" icon={<Plus className="size-3" />} disabled={full} aria-label={t("aliases.gmail.addLabel", { email: x.email })} onClick={() => onAdd(x.email, x.display_name)}>
                     {t("aliases.gmail.add")}

@@ -35,7 +35,7 @@ export function OllieButton() {
           aria-expanded={open}
           onClick={() => ollie.toggle()}
           className={cn(
-            "ollie-host flex h-7 items-center gap-1.5 rounded-md pl-1 pr-2 text-[12.5px] text-fg-2 transition-colors hover:bg-chrome-hover hover:text-fg",
+            "ollie-host flex h-7 items-center gap-1.5 rounded-md ps-1 pe-2 text-[12.5px] text-fg-2 transition-colors hover:bg-chrome-hover hover:text-fg",
             open && "bg-chrome-active text-fg",
           )}
           data-ollie-button

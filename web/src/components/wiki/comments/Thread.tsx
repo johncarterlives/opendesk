@@ -107,7 +107,7 @@ function CommentItem({ c, thread, pageId, access, first, fresh }: { c: WikiComme
             </Tooltip>
           )}
           {!editing && (
-            <span className="ml-auto flex shrink-0 items-center opacity-0 transition-opacity focus-within:opacity-100 group-hover/comment:opacity-100 has-[[data-state=open]]:opacity-100 [@media(hover:none)]:opacity-100">
+            <span className="ms-auto flex shrink-0 items-center opacity-0 transition-opacity focus-within:opacity-100 group-hover/comment:opacity-100 has-[[data-state=open]]:opacity-100 [@media(hover:none)]:opacity-100">
               {access.canComment && c.reactions.length < MAX_REACTION_KINDS && <AddReaction onPick={(e) => react(e, !c.reactions.find((r) => r.emoji === e)?.users.includes(access.me ?? ""))} />}
               {first && access.canComment && !resolved && (
                 <Tooltip content={t("comments.resolve")}>
@@ -245,7 +245,7 @@ export function ThreadCard({
             setLost(!onReveal());
           }}
           title={lost ? t("comments.quoteGone") : undefined}
-          className="mb-1.5 flex w-full items-stretch gap-2 rounded-md py-0.5 text-left transition-colors hover:bg-hover"
+          className="mb-1.5 flex w-full items-stretch gap-2 rounded-md py-0.5 text-start transition-colors hover:bg-hover"
         >
           <span aria-hidden className={cn("w-[2px] shrink-0 rounded-full", resolved || lost ? "bg-line-strong" : "bg-tone-amber-solid")} />
           <span className={cn("line-clamp-2 min-w-0 text-[12px] leading-[17px]", lost ? "text-fg-4 line-through decoration-fg-4/40" : "text-fg-3")}>{thread.quote}</span>

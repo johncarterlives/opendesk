@@ -67,7 +67,7 @@ export function AiResults({
         </div>
         <Command.Group heading={t("palette.try")} className={groupCls}>
           {(["palette.example_1", "palette.example_2", "palette.example_3"] as const).map((k) => (
-            <Item key={k} value={`ai example ${k}`} icon={<ArrowRight />} hint={<Kbd>enter</Kbd>} onSelect={() => onExample(t(k))}>
+            <Item key={k} value={`ai example ${k}`} icon={<ArrowRight className="rtl:-scale-x-100" />} hint={<Kbd>enter</Kbd>} onSelect={() => onExample(t(k))}>
               <span className="truncate text-fg-2">{t(k)}</span>
             </Item>
           ))}
@@ -144,7 +144,7 @@ export function AiResults({
               key={x.id}
               value={`ai ticket ${x.id}`}
               icon={<StatusIcon status={x.status} />}
-              hint={<span className="mono inline-block text-right sm:min-w-[12ch]">{relShort(x.last_message_at)}</span>}
+              hint={<span className="mono inline-block text-end sm:min-w-[12ch]">{relShort(x.last_message_at)}</span>}
               {...ticket(x.id)}
             >
               <span className="mono shrink-0 text-xs text-fg-3">#{x.number}</span>
@@ -152,7 +152,7 @@ export function AiResults({
                 {x.subject}
               </span>
               <FollowUpHint ticket={x} />
-              <Requester contact={x.contact} className="ml-auto" />
+              <Requester contact={x.contact} className="ms-auto" />
             </Item>
           ))}
         </Command.Group>

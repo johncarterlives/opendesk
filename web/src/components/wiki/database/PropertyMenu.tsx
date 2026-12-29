@@ -8,6 +8,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Copy, EyeOff, 
 import { Popover as P } from "radix-ui";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { i18n } from "@/i18n";
 import { useConfirm } from "@/components/ui/confirm";
 import { floatingPanel } from "@/components/ui/popover";
 import { Select } from "@/components/ui/select";
@@ -46,7 +47,7 @@ export const TYPE_ORDER: DbPropType[] = [
 const FORMATS: DbNumberFormat[] = ["number", "comma", "percent", "usd", "eur", "gbp", "jpy", "chf", "cad", "aud", "inr", "brl", "huf", "pln"];
 const ROLLUP_FNS: DbRollupFn[] = ["show_original", "count", "count_values", "count_unique", "count_empty", "count_not_empty", "percent_empty", "percent_not_empty", "sum", "avg", "median", "min", "max", "range", "earliest", "latest", "checked", "unchecked", "percent_checked"];
 
-const row = "flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[12.5px] text-fg outline-none transition-colors hover:bg-hover focus-visible:bg-hover [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-fg-3";
+const row = "flex h-8 w-full items-center gap-2 rounded-md px-2 text-start text-[12.5px] text-fg outline-none transition-colors hover:bg-hover focus-visible:bg-hover [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-fg-3";
 
 type Props = {
   db: Database;
@@ -236,7 +237,7 @@ function TypeSettings({ db, prop, save }: { db: Database; prop: DbProperty; save
           <Label>{t("db.prop.format")}</Label>
           <div className="grid grid-cols-2 gap-0.5 px-1">
             {FORMATS.map((f) => (
-              <button key={f} type="button" onClick={() => save({ number_format: f })} className={cn("h-7 rounded-md px-2 text-left text-[12px] hover:bg-hover", (prop.number_format ?? "number") === f ? "bg-hover font-medium text-fg" : "text-fg-2")}>
+              <button key={f} type="button" onClick={() => save({ number_format: f })} className={cn("h-7 rounded-md px-2 text-start text-[12px] hover:bg-hover", (prop.number_format ?? "number") === f ? "bg-hover font-medium text-fg" : "text-fg-2")}>
                 {t(`db.format.${f}`)}
               </button>
             ))}
@@ -362,7 +363,7 @@ function OptionColor({ option, onChange }: { option: DbOption; onChange: (c: DbT
         <button type="button" aria-label={t("db.prop.color")} className={cn("size-3.5 shrink-0 rounded-full", `db-dot-${option.color}`)} />
       </P.Trigger>
       <P.Portal>
-        <P.Content side="right" sideOffset={8} className={cn(floatingPanel, "grid grid-cols-3 gap-1 p-1.5")} onClick={(e) => e.stopPropagation()}>
+        <P.Content side={i18n.dir() === "rtl" ? "left" : "right"} sideOffset={8} className={cn(floatingPanel, "grid grid-cols-3 gap-1 p-1.5")} onClick={(e) => e.stopPropagation()}>
           {TONE_ORDER.map((c) => (
             <P.Close asChild key={c}>
               <button type="button" onClick={() => onChange(c as DbTone)} className={cn("flex h-7 items-center gap-1.5 rounded-md px-1.5 text-[12px] hover:bg-hover", c === option.color && "bg-hover")}>

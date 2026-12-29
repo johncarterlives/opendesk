@@ -64,8 +64,8 @@ export default function Teams() {
           <div className="hidden h-8 items-center gap-3 border-b border-line-soft bg-sunken/50 px-4 text-[11px] font-medium text-fg-4 md:flex">
             <span className="flex-1">{t("list.colTeam")}</span>
             <span className="w-[120px]">{t("list.colPeople")}</span>
-            <span className="w-[64px] text-right">{t("list.colOpen")}</span>
-            <span className="w-[84px] text-right">{t("list.colUnassigned")}</span>
+            <span className="w-[64px] text-end">{t("list.colOpen")}</span>
+            <span className="w-[84px] text-end">{t("list.colUnassigned")}</span>
             <span className="w-4" />
           </div>
           <MotionList>
@@ -132,9 +132,9 @@ function TeamRow({ team, byId, addresses }: { team: Team; byId: Map<string, Memb
           <span className="text-[12px] text-fg-4">{t("list.noMembers")}</span>
         )}
       </div>
-      <span className={cn("hidden w-[64px] text-right text-[13px] tabular-nums md:block", team.open_count ? "text-fg" : "text-fg-4")}>{team.open_count}</span>
-      <span className={cn("hidden w-[84px] text-right text-[13px] tabular-nums md:block", team.unassigned_count ? tone.amber.text : "text-fg-4")}>{team.unassigned_count}</span>
-      <ChevronRight className="size-4 shrink-0 text-fg-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
+      <span className={cn("hidden w-[64px] text-end text-[13px] tabular-nums md:block", team.open_count ? "text-fg" : "text-fg-4")}>{team.open_count}</span>
+      <span className={cn("hidden w-[84px] text-end text-[13px] tabular-nums md:block", team.unassigned_count ? tone.amber.text : "text-fg-4")}>{team.unassigned_count}</span>
+      <ChevronRight className="size-4 shrink-0 text-fg-4 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 motion-reduce:transition-none rtl:-scale-x-100" aria-hidden />
     </Link>
   );
 }

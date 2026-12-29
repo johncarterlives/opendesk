@@ -126,7 +126,7 @@ export function OpenBesideDialog({ open, onOpenChange, exclude }: { open: boolea
                 <PageIcon icon={n.icon} kind={n.kind} />
                 <span className="min-w-0 flex-1 truncate">
                   {title(n.title)}
-                  {path.length > 0 && <span className="ml-1.5 text-[11.5px] text-fg-4">{path.join(" / ")}</span>}
+                  {path.length > 0 && <span className="ms-1.5 text-[11.5px] text-fg-4">{path.join(" / ")}</span>}
                 </span>
               </Command.Item>
             );

@@ -248,7 +248,7 @@ function DragItem({
         <span
           aria-hidden
           data-drop-line={line}
-          className={cn("pointer-events-none absolute right-2 z-[4] h-0.5 rounded-full bg-tone-blue-solid", nested ? "left-10" : "left-2", line === "top" ? "-top-px" : "-bottom-px")}
+          className={cn("pointer-events-none absolute end-2 z-[4] h-0.5 rounded-full bg-tone-blue-solid", nested ? "start-10" : "start-2", line === "top" ? "-top-px" : "-bottom-px")}
         />
       )}
     </motion.div>

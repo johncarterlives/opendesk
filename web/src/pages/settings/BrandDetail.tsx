@@ -343,7 +343,7 @@ function Addresses({ brand }: { brand: Brand }) {
                     </div>
                   </div>
                   {team ? <TeamChip team={team} /> : <span className="text-[12px] text-fg-4">{t("brands.noTeam")}</span>}
-                  <ChevronRight className="size-4 text-fg-4" aria-hidden />
+                  <ChevronRight className="size-4 text-fg-4 rtl:-scale-x-100" aria-hidden />
                 </Link>
               </MotionRow>
             );
@@ -406,7 +406,7 @@ function Widgets({ brand }: { brand: Brand }) {
                   ) : (
                     <StatePill state="pending">{t("widget.notInstalled")}</StatePill>
                   )}
-                  <ChevronRight className="size-4 text-fg-4" aria-hidden />
+                  <ChevronRight className="size-4 text-fg-4 rtl:-scale-x-100" aria-hidden />
                 </Link>
               </MotionRow>
             );
@@ -542,16 +542,16 @@ function HelpCenter({ brand, draft, setDraft, base }: { brand: Brand; draft: Dra
         <Row label={t("help.slug")} description={t("help.slugHint")} stack>
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-0">
-              {form.kind === "path" && <span className="mono flex h-8 items-center rounded-l-md border border-r-0 border-line bg-sunken px-2.5 text-[12px] text-fg-3">{form.prefix}</span>}
+              {form.kind === "path" && <span className="mono flex h-8 items-center rounded-s-md border border-e-0 border-line bg-sunken px-2.5 text-[12px] text-fg-3">{form.prefix}</span>}
               <TextInput
-                className={cn("mono w-[220px]", form.kind === "path" ? "rounded-l-none" : "rounded-r-none")}
+                className={cn("mono w-[220px]", form.kind === "path" ? "rounded-s-none" : "rounded-e-none")}
                 aria-label={t("help.slug")}
                 value={draft.slug}
                 maxLength={40}
                 invalid={slugBad}
                 onChange={(e) => setDraft((d) => ({ ...d, slug: e.target.value.toLowerCase() }))}
               />
-              {form.kind === "subdomain" && <span className="mono flex h-8 items-center rounded-r-md border border-l-0 border-line bg-sunken px-2.5 text-[12px] text-fg-3">.{form.suffix}</span>}
+              {form.kind === "subdomain" && <span className="mono flex h-8 items-center rounded-e-md border border-s-0 border-line bg-sunken px-2.5 text-[12px] text-fg-3">.{form.suffix}</span>}
             </div>
             {slugBad && (
               <p role="alert" className="text-[12px] text-danger-fg">
@@ -581,7 +581,7 @@ function HelpCenter({ brand, draft, setDraft, base }: { brand: Brand; draft: Dra
         />
         <BrandImageRow brand={brand} slot="help_center_favicon" label={t("help.favicon")} hint={t("help.faviconHint")} />
         <Row label={t("help.articles")} description={t("help.articlesHint")}>
-          <Button size="sm" variant="ghost" asChild iconRight={<ArrowRight className="size-3.5" />}>
+          <Button size="sm" variant="ghost" asChild iconRight={<ArrowRight className="size-3.5 rtl:-scale-x-100" />}>
             <Link to="/kb" search={{ brand: brand.id }}>
               {t("help.openKb")}
             </Link>

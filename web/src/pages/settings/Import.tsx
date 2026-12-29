@@ -28,7 +28,7 @@ function SourceCard({ source, disabled, onPick }: { source: ImportSource; disabl
       type="button"
       disabled={disabled}
       onClick={onPick}
-      className="group flex flex-col gap-3 rounded-lg border border-line bg-surface p-3.5 text-left shadow-xs outline-none transition-[border-color,box-shadow,transform] duration-150 hover:border-line-strong focus-visible:shadow-[0_0_0_3px_var(--focus)] active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50 motion-reduce:active:scale-100"
+      className="group flex flex-col gap-3 rounded-lg border border-line bg-surface p-3.5 text-start shadow-xs outline-none transition-[border-color,box-shadow,transform] duration-150 hover:border-line-strong focus-visible:shadow-[0_0_0_3px_var(--focus)] active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50 motion-reduce:active:scale-100"
     >
       <div className="flex items-center gap-2.5">
         <SourceMark source={source} />
@@ -50,11 +50,11 @@ function PastRow({ x, open, onToggle, admin }: { x: Import; open: boolean; onTog
   return (
     <MotionRow>
       <div id={`import-${x.id}`}>
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-2.5 text-left outline-none transition-colors hover:bg-hover/60">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-2.5 text-start outline-none transition-colors hover:bg-hover/60">
         <SourceMark source={x.source} size="sm" />
         <div className="min-w-0 flex-1">
           <span className="truncate text-[12.5px] font-medium text-fg">{x.account.name || sourceName[x.source]}</span>
-          <span className="ml-2 text-[11.5px] text-fg-4">{shortDate(x.created_at)}</span>
+          <span className="ms-2 text-[11.5px] text-fg-4">{shortDate(x.created_at)}</span>
         </div>
         <span className="hidden shrink-0 text-[11.5px] tabular-nums text-fg-3 sm:inline">
           {x.status === "undone" ? t("history.undone") : t("history.brought", { tickets: number(x.counts.tickets), articles: number(x.counts.articles), count: brought })}

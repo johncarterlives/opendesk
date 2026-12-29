@@ -204,7 +204,7 @@ function TeamEditor({ team }: { team: Team }) {
               {t("leave.button")}
             </Button>
           )}
-          <Button asChild variant="secondary" iconRight={<ArrowRight className="size-3.5" />}>
+          <Button asChild variant="secondary" iconRight={<ArrowRight className="size-3.5 rtl:-scale-x-100" />}>
             <Link to="/teams/$teamId/{-$ticketId}" params={{ teamId: team.id, ticketId: undefined }}>
               {t("detail.openInbox")}
             </Link>
@@ -310,7 +310,7 @@ function TeamEditor({ team }: { team: Team }) {
                     <Inbox className="size-3.5 text-fg-4" aria-hidden />
                     <span className="mono min-w-0 flex-1 truncate text-[12.5px]">{m.email}</span>
                     {m.aliases.length > 0 && <span className="text-[11.5px] text-fg-4">{t("addresses.aliases", { count: m.aliases.length })}</span>}
-                    <ArrowRight className="size-3.5 text-fg-4 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
+                    <ArrowRight className="size-3.5 text-fg-4 opacity-0 transition-opacity group-hover:opacity-100 rtl:-scale-x-100" aria-hidden />
                   </Link>
                 </MotionRow>
               ))}
@@ -324,7 +324,7 @@ function TeamEditor({ team }: { team: Team }) {
                     <AtSign className="size-3.5 text-fg-4" aria-hidden />
                     <span className="mono min-w-0 flex-1 truncate text-[12.5px]">{alias}</span>
                     <span className="min-w-0 truncate text-[11.5px] text-fg-4">{t("addresses.aliasOf", { email: m.email })}</span>
-                    <ArrowRight className="size-3.5 text-fg-4 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
+                    <ArrowRight className="size-3.5 text-fg-4 opacity-0 transition-opacity group-hover:opacity-100 rtl:-scale-x-100" aria-hidden />
                   </Link>
                 </MotionRow>
               ))}
@@ -456,7 +456,7 @@ function MembersSection({
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[13px] font-medium">
                       {m?.user.name ?? t("members.unknown")}
-                      {r.user_id === meId && <span className="ml-1.5 text-[11.5px] font-normal text-fg-4">{t("members.you")}</span>}
+                      {r.user_id === meId && <span className="ms-1.5 text-[11.5px] font-normal text-fg-4">{t("members.you")}</span>}
                     </div>
                     <div className="truncate text-[12px] text-fg-3">{m?.user.email}</div>
                   </div>
@@ -565,7 +565,7 @@ function HoursSection({ value, errors, disabled, onChange }: { value: BH | null;
                 align="end"
                 trigger={
                   <Button disabled={disabled} className="w-[260px] justify-between font-normal" icon={<Globe className="size-3.5 text-fg-3" />} iconRight={<ChevronDown className="size-3.5 text-fg-3" />}>
-                    <span className="flex-1 truncate text-left">{value.timezone.replace(/_/g, " ")}</span>
+                    <span className="flex-1 truncate text-start">{value.timezone.replace(/_/g, " ")}</span>
                   </Button>
                 }
               />
