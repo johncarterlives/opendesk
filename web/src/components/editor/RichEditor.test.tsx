@@ -7,6 +7,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ReplyQuote } from "@/components/collab/ReplyQuote";
 import { RichEditor, type RichEditorHandle } from "./RichEditor";
 
+// A focused editor scrolls to its selection on the next frame; jsdom lays nothing out.
+Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+Range.prototype.getBoundingClientRect = () => new DOMRect();
+
 describe("RichEditor links", () => {
   let host: HTMLDivElement;
   let root: Root;

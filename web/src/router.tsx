@@ -24,6 +24,7 @@ import { q } from "./lib/queries";
 import { companyFilter, parseCompanySearch, parsePeopleSearch, peopleFilter } from "./lib/directorySort";
 import { productHome, productsOf, requireTickets, settingsProductAvailable } from "./lib/products";
 import { folderById, listQuery, parseInboxSearch, teamQuery } from "./lib/folders";
+import { openingTab } from "./lib/openingTab";
 import { viewOrTicket } from "./lib/viewLink";
 import { withRememberedSort } from "./lib/listSort";
 import { isMailRouteBox, mailListQuery, parseMailSearch } from "./lib/collab/boxes";
@@ -354,9 +355,12 @@ const teamRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/teams/$teamId/{-$ticketId}",
   validateSearch: parseInboxSearch,
-  beforeLoad: ({ params, search }) => {
+  beforeLoad: async ({ context, params, search }) => {
     const s = withRememberedSort({ teamId: params.teamId }, search);
     if (s) throw redirect({ to: "/teams/$teamId/{-$ticketId}", params, search: s, replace: true });
+    // With no tab picked it opens on Unassigned, or on Open when only Open has tickets.
+    if (!search.tab && (await openingTab(context.queryClient, params.teamId)) === "open")
+      throw redirect({ to: "/teams/$teamId/{-$ticketId}", params, search: { ...search, tab: "open" }, replace: true });
   },
   loaderDeps: ({ search }) => search,
   loader: async ({ context, params, deps }) => {
