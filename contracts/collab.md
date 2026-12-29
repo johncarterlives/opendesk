@@ -567,13 +567,17 @@ A failed upload leaves the previous draft available.
   written; Undo while it saves opens it once the save settles. An AI draft sent from the list waits
   the same window, and its Undo opens the conversation with the draft. The outbox lives outside the
   composer: closing the conversation keeps it going; leaving the page, switching account or
-  workspace, or signing out sends held mail at once, and leaving while a send is still being saved
-  asks first. The background save and the send carry both checks above (`draft_version` and
+  workspace, or signing out sends held mail at once (mail still being saved goes as soon as it is),
+  and leaving while a send is still being saved, or failed and is saved nowhere, asks first. The
+  save and the send go as the account and in the workspace the mail was written in. The background save and the send carry both checks above (`draft_version` and
   `reply_after`). A stale or missing draft never falls back to a new draft or an immediate send:
   it stays on screen with Open draft, which opens what was written with the change shown. Send is
   off while the composer already shows a changed draft or a newer reply. Any other failed save
   sends plain Send straight away, as without a window; Send and snooze never skips the window. A
-  send that fails stays on screen with Retry and Open draft until it is dealt with.
+  send that fails stays on screen with Retry and Open draft until it is dealt with. Every try of a
+  send carries one `Idempotency-Key`, renewed only after a refusal (`4xx`), so a send whose answer
+  was lost is answered again on Retry and never goes twice. What was never saved opens again as it
+  was written, files included: a reply in its conversation, anything else in the floating composer.
 - The composer puts the account's signature in as one block, `<div class="od-signature">` around
   `signature_html` exactly as stored: drawn as designed (tables, inline styles, sized images), never
   edited inline, removed whole, and swapped for the new account's when From changes. The stored email

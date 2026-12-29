@@ -3,7 +3,8 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ChevronUp, Minus, X } from "lucide-react";
-import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMailAccounts } from "@/lib/collab/hooks";
 import { compose, useCompose } from "@/lib/collab/compose";
@@ -11,6 +12,7 @@ import { defaultIdentity, identitySignature } from "@/lib/collab/identities";
 import { springs } from "@/lib/motion";
 import { Tooltip } from "@/components/ui/tooltip";
 import { draftFromMessage, MailComposer, startDraft } from "./MailComposer";
+import { onShowConversation } from "./outbox";
 
 function ComposeDock() {
   const { t } = useTranslation("collab");
@@ -83,5 +85,14 @@ function ComposeDock() {
 }
 
 export default function CollabRoot() {
+  const navigate = useNavigate();
+  // Mail taken back opens in its conversation, from wherever the member is by then.
+  useEffect(
+    () =>
+      onShowConversation((threadId) => {
+        if (!window.location.pathname.split("/").includes(threadId)) void navigate({ to: "/mail/$box/{-$threadId}", params: { box: "all", threadId }, search: {} });
+      }),
+    [navigate],
+  );
   return <ComposeDock />;
 }

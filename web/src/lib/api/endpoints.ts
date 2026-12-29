@@ -1167,7 +1167,7 @@ export const api = {
       removeRule: (id: string, ruleId: string) => http.del(`/v1/collab/accounts/${id}/category-rules/${ruleId}`),
     },
     /** Sent through the provider within the request (502 send_failed, nothing stored). */
-    send: (b: CollabSendBody, query?: CollabSendQuery) => http.create<T.MailMessage>("/v1/collab/messages", b, { query }),
+    send: (b: CollabSendBody, query?: CollabSendQuery, opts?: OutboxOptions) => http.create<T.MailMessage>("/v1/collab/messages", b, { ...opts, query }),
     /** Your follow-up texts and follow-ups (contracts/collab.md "Follow-ups"). */
     followUps: {
       settings: () => http.get<T.MailFollowUpSettings>("/v1/collab/follow-up-settings"),
@@ -1182,13 +1182,13 @@ export const api = {
     messageSourceFile: (id: string) => download(`/v1/collab/messages/${id}/source.eml`),
     /** Drafts, kept at the provider (contracts/collab.md "Drafts"). */
     drafts: {
-      create: (b: CollabSendBody) => http.create<T.MailMessage>("/v1/collab/drafts", b),
+      create: (b: CollabSendBody, opts?: OutboxOptions) => http.create<T.MailMessage>("/v1/collab/drafts", b, opts),
       /** Saves again under the same id; 404 when it is no longer a draft. */
-      update: (id: string, b: CollabDraftBody, version?: string) => http.put<T.MailMessage>(`/v1/collab/drafts/${id}`, b, { query: { draft_version: version } }),
+      update: (id: string, b: CollabDraftBody, version?: string, opts?: OutboxOptions) => http.put<T.MailMessage>(`/v1/collab/drafts/${id}`, b, { ...opts, query: { draft_version: version } }),
       remove: (id: string, version?: string) => http.del(`/v1/collab/drafts/${id}`, undefined, { query: { draft_version: version } }),
       /** With a body the draft is saved with it first. `opts` pins the account and workspace a
        * held send started in (components/collab/outbox.ts), and lets it outlive the page. */
-      send: (id: string, b?: CollabDraftBody, opts?: { keepalive?: boolean; as?: string; workspace?: string; query?: CollabSendQuery }) =>
+      send: (id: string, b?: CollabDraftBody, opts?: OutboxOptions & { query?: CollabSendQuery }) =>
         http.post<T.MailMessage>(`/v1/collab/drafts/${id}/send`, b, opts),
     },
     /** A person's feedback on an AI draft, for the key that wrote it (contracts/collab.md "AI draft outcomes"). */
@@ -1319,6 +1319,8 @@ export type CollabDraftBody = {
 };
 
 /** What a send asks of its conversation besides sending (contracts/collab.md "Snooze", "Follow-ups"). */
+/** What the mail outbox pins on its requests: the account and workspace the mail was written in, and one key for every try. */
+export type OutboxOptions = { keepalive?: boolean; as?: string; workspace?: string; idempotencyKey?: string };
 export type CollabSendQuery = {
   draft_version?: string;
   reply_after?: string;

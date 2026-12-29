@@ -309,6 +309,8 @@ export type RequestOptions = {
   auth?: boolean;
   /** Attach an Idempotency-Key (POST creates). Reused on the retry after refresh. */
   idempotent?: boolean;
+  /** The Idempotency-Key to attach, for a request its caller may try again (sendOnce). */
+  idempotencyKey?: string;
   /** Send as this signed-in account (user id) rather than the active one. */
   as?: string;
   signal?: AbortSignal;
@@ -351,7 +353,7 @@ export function buildQuery(query: RequestOptions["query"]): string {
   return s ? `?${s}` : "";
 }
 
-function newIdempotencyKey() {
+export function newIdempotencyKey() {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
@@ -378,7 +380,7 @@ export async function request<T>(method: string, path: string, opts: RequestOpti
 /** Sends a request with auth, refresh and retry; throws ApiError unless 2xx. */
 async function raw(method: string, path: string, opts: RequestOptions = {}): Promise<Response> {
   const useAuth = opts.auth !== false;
-  const idemKey = opts.idempotent ? newIdempotencyKey() : undefined;
+  const idemKey = opts.idempotencyKey ?? (opts.idempotent ? newIdempotencyKey() : undefined);
   // A request belongs to the account (and workspace) it started under, even if
   // the person switches while it is in flight.
   let account = opts.as ?? state.userId;

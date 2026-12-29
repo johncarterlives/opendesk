@@ -5,11 +5,13 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { toast } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { i18n } from "@/i18n";
-import { setWorkspaceId } from "@/lib/api/client";
+import { ApiError, setWorkspaceId } from "@/lib/api/client";
 import { api, rows } from "@/lib/api/endpoints";
 import type { MailAccount, MailThreadDetail } from "@/lib/api/types";
+import { useCompose } from "@/lib/collab/compose";
 import { qk } from "@/lib/queries";
 import { installMock } from "@/mock";
 import { db } from "@/mock/db";
@@ -374,6 +376,56 @@ it("keeps an unsent answer for each message, also when saving it as a draft fail
   expect(editable().textContent).toContain("To the newest.");
   expect(editable().textContent).not.toContain("To the earlier one.");
   for (const spy of [remove, updateDraft, saveDraft, loadThread]) spy.mockRestore();
+});
+
+it("opens a reply that was not sent or saved again in its conversation, ready to send", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("requestAnimationFrame", vi.fn());
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
+  const threadId = "failed-reply-thread";
+  const received = { ...detail.messages[0], thread_id: threadId, cc: [], attachments: [] };
+  const ours = { ...received, id: "our-first", outgoing: true, from: { name: "Us", email: account.email }, to: [{ name: "Customer", email: "customer@example.com" }] };
+  const newest = { ...received, id: "newest", from: { name: "Newest", email: "newest@example.com" }, body_text: "Again.", body_html: "<p>Again.</p>" };
+  // They have written before: the reply is checked against that message.
+  detail = { ...detail, thread: { ...detail.thread, id: threadId, last_sent_id: "our-first" }, messages: [ours, newest] };
+  const offline = () => new ApiError({ status: 0, title: "Network error" });
+  const spies = [
+    vi.spyOn(api.collab.threads, "get").mockImplementation(async () => detail),
+    vi.spyOn(api.collab.drafts, "create").mockRejectedValue(offline()),
+  ];
+  const send = vi.spyOn(api.collab, "send").mockRejectedValue(offline());
+  const failed = vi.spyOn(toast, "failed").mockReturnValue("failed");
+  qc.setQueryData(qk.mailThread(threadId), detail);
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => {
+    root?.render(<QueryClientProvider client={qc}><TooltipProvider><ConfirmProvider>
+      <ThreadView threadId={threadId} onClose={() => undefined} onAction={() => undefined} markReadOnOpen={false} />
+    </ConfirmProvider></TooltipProvider></QueryClientProvider>);
+  });
+  const editable = () => host!.querySelector<HTMLElement & { editor: Editor }>('.tiptap[contenteditable="true"]')!;
+  const button = (name: string) => [...host!.querySelectorAll<HTMLButtonElement>("footer button")].find((b) => b.textContent === name || b.getAttribute("aria-label") === name);
+  await act(async () => button("Reply")?.click());
+  await act(async () => editable().focus());
+  await act(async () => void editable().editor.commands.insertContentAt(0, "<p>My answer.</p>"));
+  await act(async () => button("Send")?.click());
+  await vi.waitFor(() => expect(failed).toHaveBeenCalledTimes(1));
+  expect(editable()).toBeNull();
+  // Another reply is started meanwhile; both are kept.
+  await act(async () => button("Reply")?.click());
+  expect(editable().textContent).not.toContain("My answer.");
+  await act(async () => failed.mock.calls[0][3].onClick());
+  expect(editable().textContent).toContain("My answer.");
+  expect(useCompose.getState().open).toBe(false);
+  expect(button("Send")?.disabled).toBe(false);
+  await act(async () => button("Send")?.click());
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+  expect(send.mock.calls[1][0]).toMatchObject({ mode: "reply", message_id: "newest" });
+  expect(send.mock.calls[1][1]).toMatchObject({ reply_after: "our-first" });
+  for (const spy of [...spies, send, failed]) spy.mockRestore();
 });
 
 it("keeps AI feedback beside the pinned composer mode switch", async () => {

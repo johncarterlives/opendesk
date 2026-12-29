@@ -9,22 +9,22 @@ type Action = { label: string; onClick: () => void };
 /** The notices shown, so a test can press their buttons. */
 const notices = vi.hoisted(() => ({
   pending: [] as { msg: string; action?: Action }[],
-  failed: [] as { msg: string; action: Action; cancel: Action }[],
+  failed: [] as { msg: string; action: Action; cancel: Action; onDismiss?: () => void }[],
 }));
 vi.mock("@/components/ui/toast", () => ({
   toast: {
     held: () => "toast", dismiss: () => {}, info: () => {}, success: () => {}, error: () => {},
     pending: (msg: string, action?: Action) => (notices.pending.push({ msg, action }), "pending"),
-    failed: (msg: string, _detail: string, action: Action, cancel: Action) => (notices.failed.push({ msg, action, cancel }), "failed"),
+    failed: (msg: string, _detail: string, action: Action, cancel: Action, _id?: string, onDismiss?: () => void) => (notices.failed.push({ msg, action, cancel, onDismiss }), "failed"),
   },
 }));
 
 const { flushSends, holdSend, queueSend, releaseSend, undoSend, undoSendSeconds, useHeldSends } = await import("./outbox");
-const { setActiveAccount, setWorkspaceId } = await import("@/lib/api/client");
-const { useSession } = await import("@/lib/session");
+const { ApiError, setActiveAccount, setWorkspaceId } = await import("@/lib/api/client");
+const { runBeforeSignOut, useSession } = await import("@/lib/session");
 
 /** What a request sent with no account or workspace pinned carries. */
-const plain = { keepalive: false, as: undefined, workspace: undefined };
+const plain = { keepalive: false, as: undefined, workspace: undefined, idempotencyKey: expect.any(String) };
 
 const sent = { id: "m1", thread_id: "th1", from: { email: "me@x.test" }, sent_at: new Date().toISOString() } as unknown as MailMessage;
 const held = (draftId: string, reopen = vi.fn()) => ({ draftId, from: "me@x.test", reopen });
@@ -97,7 +97,7 @@ describe("collab outbox", () => {
     expect(send).not.toHaveBeenCalled();
     setActiveAccount("u2");
     useSession.setState({ workspaceId: "w1" });
-    expect(send).toHaveBeenCalledWith("d7", undefined, { keepalive: false, as: "u1", workspace: "w1" });
+    expect(send).toHaveBeenCalledWith("d7", undefined, { ...plain, as: "u1", workspace: "w1" });
     expect(useHeldSends.getState().d7).toBeUndefined();
   });
 
@@ -107,16 +107,34 @@ describe("collab outbox", () => {
     expect(undoSendSeconds({ undo_send_seconds: 20 })).toBe(20);
   });
 
-  it("keeps a failed send on screen with Retry, which sends it again, and Open draft", async () => {
+  it("keeps a failed send on screen with Retry, which sends it again once however often it is pressed", async () => {
     notices.failed.length = 0;
-    send.mockImplementationOnce(() => Promise.reject(new Error("provider down")));
+    send.mockImplementationOnce(() => Promise.reject(new ApiError({ status: 0, title: "Network error" })));
     const reopen = vi.fn();
     holdSend(held("d8", reopen), 0);
     await vi.waitFor(() => expect(notices.failed).toHaveLength(1));
     notices.failed[0].action.onClick();
-    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+    notices.failed[0].action.onClick();
     notices.failed[0].cancel.onClick();
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+    expect(reopen).not.toHaveBeenCalled();
+    // The answer was lost, so the same key asks for it again and nothing is sent twice.
+    expect(send.mock.calls[1][2].idempotencyKey).toBe(send.mock.calls[0][2].idempotencyKey);
+  });
+
+  it("tries a refused send again as a new one, and Open draft opens it without sending", async () => {
+    notices.failed.length = 0;
+    send.mockImplementation(() => Promise.reject(new ApiError({ status: 409, code: "reply_busy", title: "Busy" })));
+    const reopen = vi.fn();
+    holdSend(held("d9", reopen), 0);
+    await vi.waitFor(() => expect(notices.failed).toHaveLength(1));
+    notices.failed[0].action.onClick();
+    await vi.waitFor(() => expect(notices.failed).toHaveLength(2));
+    expect(send.mock.calls[1][2].idempotencyKey).not.toBe(send.mock.calls[0][2].idempotencyKey);
+    notices.failed[1].cancel.onClick();
+    notices.failed[1].action.onClick();
     expect(reopen).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -183,17 +201,73 @@ describe("collab outbox: a send handed off by its composer", () => {
     expect(notices.failed).toHaveLength(0);
   });
 
-  it("never skips the window for Send and snooze: a failed save stays on screen to retry or open", async () => {
+  it("never skips the window for Send and snooze: a failed save stays on screen, and Retry saves it again and holds it", async () => {
     const save = vi.fn().mockRejectedValueOnce(new Error("not saved")).mockResolvedValue(saved);
     const q = queued({ save, snoozeUntil: "2030-01-02T15:00:00Z" });
     queueSend(q, 10);
     await vi.waitFor(() => expect(notices.failed).toHaveLength(1));
     expect(q.sendNow).not.toHaveBeenCalled();
-    notices.failed[0].cancel.onClick();
-    expect(q.reopen).toHaveBeenCalledWith(null);
-    // Retry saves again and holds it.
     notices.failed[0].action.onClick();
     await vi.waitFor(() => expect(useHeldSends.getState().d20).toBe(true));
     expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks before the page goes while what failed is saved nowhere, and putting its notice away opens it", async () => {
+    const q = queued({ sendNow: vi.fn(() => Promise.reject(new Error("offline"))) });
+    const leaving = () => {
+      const e = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(leaving()).toBe(false);
+    queueSend(q, 0);
+    await vi.waitFor(() => expect(notices.failed).toHaveLength(1));
+    expect(leaving()).toBe(true);
+    notices.failed[0].onDismiss!();
+    notices.failed[0].onDismiss!();
+    expect(q.reopen).toHaveBeenCalledTimes(1);
+    expect(q.reopen).toHaveBeenCalledWith(null);
+    expect(leaving()).toBe(false);
+  });
+
+  it("Undo pressed twice while it saves opens it once", async () => {
+    const { save, finish } = slowSave();
+    const q = queued({ save });
+    queueSend(q, 10);
+    notices.pending[0].action!.onClick();
+    notices.pending[0].action!.onClick();
+    expect(notices.pending).toHaveLength(2);
+    finish(false);
+    await vi.waitFor(() => expect(q.reopen).toHaveBeenCalledWith(null));
+    expect(q.reopen).toHaveBeenCalledTimes(1);
+    expect(q.sendNow).not.toHaveBeenCalled();
+  });
+
+  it("goes at once, as its own account and workspace, when the member moved on while it saved", async () => {
+    setActiveAccount("u1");
+    setWorkspaceId("w1");
+    const { save, finish } = slowSave();
+    queueSend(queued({ save }), 30);
+    setWorkspaceId("w2");
+    finish();
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    expect(send).toHaveBeenCalledWith("d20", undefined, { ...plain, as: "u1", workspace: "w1" });
+    setActiveAccount(null);
+    setWorkspaceId(null);
+  });
+
+  it("signing out waits for a save under way, for the send that follows when it fails, and sends what is held", async () => {
+    const { save, finish } = slowSave();
+    let sentNow: () => void = () => undefined;
+    const q = queued({ save, sendNow: vi.fn(() => new Promise<MailMessage>((ok) => (sentNow = () => ok(sent)))) });
+    queueSend(q, 10);
+    let out = false;
+    void runBeforeSignOut().then(() => (out = true));
+    finish(false);
+    await vi.waitFor(() => expect(q.sendNow).toHaveBeenCalledTimes(1));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(out).toBe(false);
+    sentNow();
+    await vi.waitFor(() => expect(out).toBe(true));
   });
 });

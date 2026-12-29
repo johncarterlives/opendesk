@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfirmProvider } from "@/components/ui/confirm";
+import { toast } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { i18n } from "@/i18n";
 import { ApiError, setWorkspaceId } from "@/lib/api/client";
@@ -12,7 +13,7 @@ import { compose, useCompose } from "@/lib/collab/compose";
 import { qk } from "@/lib/queries";
 import { installMock } from "@/mock";
 import { db } from "@/mock/db";
-import { MailComposer, stopComposers, type ComposerAccount } from "./MailComposer";
+import { MailComposer, stopComposers, type ComposerAccount, type ComposerDraft } from "./MailComposer";
 import { releaseSend, useHeldSends } from "./outbox";
 
 vi.mock("@tanstack/react-router", async (original) => ({ ...await original<typeof import("@tanstack/react-router")>(), useNavigate: () => vi.fn() }));
@@ -253,6 +254,89 @@ describe("Send after the draft is saved", () => {
     expect(onSent).toHaveBeenCalledTimes(1);
     await settle();
     expect(update).toHaveBeenCalledTimes(1);
-    expect(sendDraft).toHaveBeenCalledWith("d1", undefined, { query: { draft_version: "v2" } });
+    expect(sendDraft).toHaveBeenCalledWith("d1", undefined, expect.objectContaining({ query: { draft_version: "v2" } }));
+  });
+});
+
+describe("Send without a saved draft", () => {
+  const offline = () => new ApiError({ status: 0, title: "Network error" });
+  const file = (id: string, filename: string) => ({ id, filename, content_type: "application/pdf", size: 3, inline: false, content_id: "", url: "" });
+  const mail = (over: object) => ({ id: "d1", thread_id: "th2", draft_version: "v1", attachments: [], from: { email: "me@x.test" }, to: [], cc: [], bcc: [], ...over }) as unknown as MailMessage;
+  const button = (name: string) => [...host.querySelectorAll("button")].find((b) => b.textContent === name)!;
+  const settle = () => act(async () => void (await vi.advanceTimersByTimeAsync(5)));
+
+  async function open(initial: Partial<ComposerDraft>, seconds: number) {
+    vi.useFakeTimers();
+    qc.setQueryData(qk.workspace, { ...db.workspaces[0].workspace, settings: { undo_send_seconds: seconds } } as never);
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={qc}><TooltipProvider><ConfirmProvider>
+          <MailComposer key={Math.random()} variant="floating" accounts={[account]} accountId={account.id} initial={{ mode: "new", to: ["a@x.test"], cc: [], bcc: [], subject: "Quote", html: "<p>Hi</p>", showCc: false, showBcc: false, ...initial }} />
+        </ConfirmProvider></TooltipProvider></QueryClientProvider>,
+      );
+    });
+    const subject = host.querySelector<HTMLInputElement>("input[id^=subject]")!;
+    return {
+      type: (text: string) => act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(subject, text);
+        subject.dispatchEvent(new Event("input", { bubbles: true }));
+      }),
+      attach: async (name: string) => {
+        const input = host.querySelector<HTMLInputElement>("input[type=file]")!;
+        Object.defineProperty(input, "files", { configurable: true, value: [new File(["abc"], name, { type: "application/pdf" })] });
+        await act(async () => void input.dispatchEvent(new Event("change", { bubbles: true })));
+        await settle();
+      },
+    };
+  }
+
+  it("keeps the forwarded files when Send comes while the draft is first being saved", async () => {
+    let finish: () => void = () => undefined;
+    vi.spyOn(api.collab.drafts, "create").mockImplementation(() => new Promise<MailMessage>((r) => (finish = () => r(mail({ attachments: [file("0", "contract.pdf")] })))));
+    const update = vi.spyOn(api.collab.drafts, "update").mockResolvedValue(mail({ draft_version: "v2" }));
+    vi.spyOn(api.collab.drafts, "send").mockResolvedValue(mail({ id: "m1" }));
+    const { type } = await open({ mode: "forward", messageId: "m0" }, 5);
+    await type("Fwd: Contract");
+    await act(async () => vi.advanceTimersByTime(2_000));
+    await type("Fwd: The contract");
+    await act(async () => button("Send").click());
+    await act(async () => finish());
+    await settle();
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0][1]).toMatchObject({ subject: "Fwd: The contract", keep_attachments: ["0"], attachment_ids: [] });
+    await act(async () => void (await releaseSend("d1")));
+  });
+
+  it("opens what was not sent or saved as it was, its files included, and never sends it twice", async () => {
+    vi.spyOn(api.attachments, "upload").mockResolvedValue({ id: "up1" } as never);
+    vi.spyOn(api.collab.drafts, "create").mockRejectedValue(offline());
+    const send = vi.spyOn(api.collab, "send").mockRejectedValue(offline());
+    const failed = vi.spyOn(toast, "failed").mockReturnValue("failed");
+    const { type, attach } = await open({}, 5);
+    await type("Offer");
+    await attach("offer.pdf");
+    await act(async () => button("Send").click());
+    await settle();
+    // Not saved, so tried straight away; that failed too, and Retry asks for the same send again.
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(failed).toHaveBeenCalledTimes(1);
+    await act(async () => failed.mock.calls[0][2].onClick());
+    await settle();
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1][2]!.idempotencyKey).toBe(send.mock.calls[0][2]!.idempotencyKey);
+
+    compose.close();
+    await act(async () => failed.mock.calls[1][3].onClick());
+    const { restore } = useCompose.getState().draft;
+    expect(restore).toMatchObject({ subject: "Offer", html: "<p>Hi</p>" });
+    await open(restore!, 0);
+    expect(host.textContent).toContain("offer.pdf");
+    // Saved again on its own, and sent with its file.
+    await act(async () => vi.advanceTimersByTime(2_000));
+    expect(api.collab.drafts.create).toHaveBeenLastCalledWith(expect.objectContaining({ subject: "Offer", attachment_ids: ["up1"] }));
+    await act(async () => button("Send").click());
+    await settle();
+    expect(send.mock.calls[2][0]).toMatchObject({ subject: "Offer", attachment_ids: ["up1"] });
+    compose.close();
   });
 });

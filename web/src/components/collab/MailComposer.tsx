@@ -40,7 +40,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { AccountDot } from "./bits";
 import { FollowUpMenu } from "./FollowUps";
 import { MailSavedReplyButton, useMailSavedReplies } from "./MailSavedReplies";
-import { markSending, queueSend, reopenDraft, undoSendSeconds } from "./outbox";
+import { markSending, pinned, queueSend, reopenDraft, reopenUnsaved, sendOnce, undoSendSeconds } from "./outbox";
 import { RecipientField } from "./RecipientField";
 import { ReplyQuote, splitReplyQuote } from "./ReplyQuote";
 import { gmailLines, gmailLinesOut, MailParagraph } from "./gmailLines";
@@ -72,6 +72,8 @@ export type ComposerDraft = {
   from?: string;
   /** Follow up this many hours after it goes out when nobody has written since; 0 or unset: no follow-up. */
   followUpHours?: number;
+  /** Opened again after a send that could not be saved: the files its draft does not hold yet, and saved as soon as it opens. */
+  unsaved?: { uploads: Upload[]; forwardFiles: boolean };
 };
 
 // Inline drafts survive moving between conversations (memory only). A conversation keeps one for each
@@ -79,6 +81,11 @@ export type ComposerDraft = {
 const useDrafts = create<Record<string, ComposerDraft[]>>(() => ({}));
 
 const sameDraft = (a: ComposerDraft, b: ComposerDraft) => a.key === b.key || (!!a.draftId && a.draftId === b.draftId);
+
+/** Puts what was never saved back with the conversation's unsent answers, last: the next one opened. */
+export function keepUnsent(threadId: string, d: ComposerDraft) {
+  keepDraft(threadId, d);
+}
 
 /** Keeps what is written: writing in it puts it last, saving it (saved) only notes the stored draft it is now. */
 function keepDraft(threadId: string, d: ComposerDraft, saved?: Partial<ComposerDraft>) {
@@ -200,7 +207,7 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
   const { t } = useTranslation("collab");
   const qc = useQueryClient();
   const confirm = useConfirm();
-  const [draft, setDraftState] = useState<ComposerDraft>(() => {
+  const [start] = useState<ComposerDraft>(() => {
     // What was left unsent comes back for the message it answers, never for another one.
     const kept = threadId && !initial.draftId ? useDrafts.getState()[threadId] : undefined;
     const unsent = kept?.findLast((d) => d.mode === initial.mode && d.messageId === initial.messageId);
@@ -209,6 +216,7 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
     if (threadId && (initial.mode === "reply" || initial.mode === "reply_all")) return { ...fresh, replyAfter: lastSentId ?? "none" };
     return fresh;
   });
+  const [draft, setDraftState] = useState<ComposerDraft>(() => ({ ...start, unsaved: undefined }));
   const replyChanged = !!draft.replyAfter && draft.replyAfter !== (lastSentId ?? "none");
   const [conflict, setConflict] = useState(false);
   const conflicted = useRef(false);
@@ -219,8 +227,8 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
     if (replyThread && lastTyped.current) void api.collab.threads.typing(replyThread, false).catch(() => undefined);
     lastTyped.current = 0;
   }, [replyThread]);
-  const [uploads, setUploads] = useState<Upload[]>([]);
-  const [forwardFiles, setForwardFiles] = useState(true);
+  const [uploads, setUploads] = useState<Upload[]>(() => (start.unsaved?.uploads ?? []).map((u) => ({ ...u, preview: u.file.type.startsWith("image/") ? URL.createObjectURL(u.file) : undefined })));
+  const [forwardFiles, setForwardFiles] = useState(start.unsaved?.forwardFiles ?? true);
   const [keptFiles, setKeptFiles] = useState<MailAttachment[]>(() => draft.kept ?? []);
   const [saveState, setSaveState] = useState<SaveState>(draft.draftId ? "saved" : "idle");
   const editor = useRef<RichEditorHandle>(null);
@@ -258,6 +266,8 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
   // What the save under way was asked to hold (its files as kept ids and upload keys), to tell
   // whether it already saves what Send hands off.
   const savingAs = useRef<string | null>(null);
+  // The files that save works with, to tell afterwards which of them the draft holds.
+  const savingFiles = useRef<{ kept: MailAttachment[]; uploads: Upload[] }>({ kept: [], uploads: [] });
   // Sent off to the outbox: no more saves, but one under way still records the draft it made.
   const handedOff = useRef(false);
   const latest = useRef({ draft, uploads, keptFiles, forwardFiles, accountId, message, fromEmail });
@@ -343,6 +353,7 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
     const content = contentOf(s);
     const savedUploads = s.uploads.filter((u) => u.attachment).map((u) => u.key);
     savingAs.current = savedForm(s.accountId, content, [...s.keptFiles.map((a) => a.id), ...savedUploads]);
+    savingFiles.current = { kept: s.keptFiles, uploads: s.uploads.filter((u) => u.attachment) };
     const create = () =>
       api.collab.drafts.create({
         account_id: s.accountId,
@@ -372,7 +383,7 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
         thread.current = threadId ?? m.thread_id;
         setKeptFiles(kept);
         setUploads((u) => u.filter((x) => !savedUploads.includes(x.key)));
-        const asSaved = { draftId: m.id, draftVersion: m.draft_version, threadId: m.thread_id, kept };
+        const asSaved = { draftId: m.id, draftVersion: m.draft_version, threadId: m.thread_id, kept, unsaved: undefined };
         // Kept here and not in the state's update, which never runs once the composer has closed.
         if (threadId) keepDraft(threadId, latest.current.draft, asSaved);
         setDraftState((d) => ({ ...d, ...asSaved }));
@@ -436,6 +447,13 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
     live.add(c);
     return () => void live.delete(c);
   }, [variant]);
+
+  // Nothing of it was saved: it is saved now, without waiting for a change.
+  useEffect(() => {
+    if (start.unsaved) changed();
+    // Once, when it opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Closing (or moving to another conversation) saves what is not saved yet.
   useEffect(
@@ -559,6 +577,7 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     const s = latest.current;
+    const html = editor.current?.editor?.getHTML() ?? s.draft.html;
     // The reply this one was written after (contracts/collab.md "reply_after"): checked on send.
     const replyAfter = s.draft.replyAfter;
     const content = contentOf(s);
@@ -575,10 +594,37 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
       ...content,
       forward_attachments: s.draft.mode === "forward" ? s.forwardFiles : undefined,
     };
-    const draftBody: CollabDraftBody = { ...content, keep_attachments: keep };
     handedOff.current = true;
     gone.current = true;
+    const origin = pinned();
 
+    /**
+     * The files as Send showed them, on the draft as it is now. A save that was under way changed
+     * them: a file's id is its place in the message (MailAttachment), what was uploaded is on the
+     * draft, and a file taken off meanwhile still is.
+     */
+    const files = (): { kept: MailAttachment[]; uploads: Upload[] } => {
+      const m = lastSaved.current;
+      if (!m || m === before) return { kept: s.keptFiles, uploads: s.uploads };
+      const { kept, uploads: saved } = savingFiles.current;
+      const off = [
+        ...kept.filter((a) => !s.keptFiles.includes(a)),
+        ...saved.filter((u) => !s.uploads.some((x) => x.key === u.key)).map((u) => ({ filename: u.file.name, size: u.file.size })),
+      ];
+      return {
+        kept: m.attachments.filter((a) => {
+          if (a.inline) return false;
+          const i = off.findIndex((x) => x.filename === a.filename && x.size === a.size);
+          if (i >= 0) off.splice(i, 1);
+          return i < 0;
+        }),
+        uploads: s.uploads.filter((u) => !saved.some((x) => x.key === u.key)),
+      };
+    };
+    const draftBody = (): CollabDraftBody => {
+      const f = files();
+      return { ...content, attachment_ids: f.uploads.flatMap((u) => (u.attachment ? [u.attachment.id] : [])), keep_attachments: f.kept.map((a) => a.id) };
+    };
     /** The draft as saved once a save under way settles; null when what is written still has to be saved. */
     const settled = async (): Promise<MailMessage | null> => {
       if (current) return before;
@@ -587,13 +633,14 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
       const saved = lastSaved.current;
       return pendingHolds && saved && saved !== before && draftIdRef.current === saved.id ? saved : null;
     };
+    const createDraft = sendOnce((idempotencyKey) => api.collab.drafts.create(sendBody, { ...origin, idempotencyKey }));
     const save = async (): Promise<MailMessage> => {
       const saved = await settled();
       if (saved) return saved;
       const id = draftIdRef.current;
-      if (!id) return api.collab.drafts.create(sendBody);
+      if (!id) return createDraft();
       try {
-        const m = await api.collab.drafts.update(id, draftBody, version.current);
+        const m = await api.collab.drafts.update(id, draftBody(), version.current, origin);
         version.current = m.draft_version;
         return m;
       } catch (e) {
@@ -608,15 +655,15 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
     };
     // No window, or a failed save on plain Send: the draft (saved with what is written unless it
     // already holds it) or, with none, the message itself goes straight away.
-    const sendStraight = async (): Promise<MailMessage> => {
+    const sendStraight = sendOnce(async (idempotencyKey) => {
       const saved = await settled();
       const query = sendQuery(snoozeUntil, followUpHours, version.current, replyAfter);
       const id = draftIdRef.current;
-      if (!id) return api.collab.send(sendBody, query);
+      if (!id) return api.collab.send(sendBody, query, { ...origin, idempotencyKey });
       const unmark = markSending(id);
-      return api.collab.drafts.send(id, saved ? undefined : draftBody, query ? { query } : undefined).finally(unmark);
-    };
-    const inline = variant === "inline";
+      return api.collab.drafts.send(id, saved ? undefined : draftBody(), { ...origin, idempotencyKey, ...(query && { query }) }).finally(unmark);
+    });
+    const inline = variant === "inline" ? threadId : undefined;
     queueSend(
       {
         from: fromEmail || account?.email || "",
@@ -626,15 +673,16 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
         draftId: draftIdRef.current,
         save,
         sendNow: sendStraight,
-        // Nothing saved to open: what was written opens in the floating composer, on the draft saved
+        // Nothing saved to open: what was written opens as it was, files included, on the draft saved
         // before if any, at the version last seen, so a draft changed meanwhile shows the change.
-        reopen: (saved) =>
-          saved
-            ? reopenDraft(saved, inline)
-            : compose.open({
-                accountId: s.accountId,
-                restore: { ...s.draft, html: content.body_html, from: s.fromEmail, draftId: draftIdRef.current, draftVersion: version.current, kept: lastSaved.current?.attachments.filter((a) => !a.inline) ?? s.keptFiles },
-              }),
+        reopen: (saved) => {
+          if (saved) return reopenDraft(saved, inline);
+          const f = files();
+          const unsent: ComposerDraft = { ...s.draft, html, from: s.fromEmail, draftId: draftIdRef.current, draftVersion: version.current, kept: f.kept, unsaved: { uploads: f.uploads.filter((u) => u.attachment), forwardFiles: s.forwardFiles } };
+          // Kept with the conversation's unsent answers too, wherever it opens.
+          if (inline) keepUnsent(inline, unsent);
+          reopenUnsaved(unsent, s.accountId, inline);
+        },
       },
       undoSendSeconds(workspace?.settings),
     );

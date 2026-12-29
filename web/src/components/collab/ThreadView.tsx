@@ -83,7 +83,7 @@ import { FollowUpNotice } from "./FollowUps";
 import { mailTypingKey, useRealtime } from "@/lib/realtime/store";
 import { draftFromMessage, MailComposer, startDraft, unsentAnswers, useMessageQuote, type MailComposerHandle } from "./MailComposer";
 import { MailMessageItem } from "./MailMessageItem";
-import { useHeldSends, useUndoneSends } from "./outbox";
+import { openUnsaved, useHeldSends, useUndoneSends, useUnsavedSends } from "./outbox";
 import { PersonPanel } from "./PersonPanel";
 import { useMemberPictures } from "@/lib/collab/pictures";
 import { AssignPicker, LabelsPicker, MovePicker, type MoveTarget } from "./pickers";
@@ -325,11 +325,11 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
   const moveFolders = gmail ? (folders ?? []) : (folders ?? []).filter((f) => f.kind !== "label");
 
   /** Answers one message, or without one what was left unsent here, else the newest message. */
-  const openComposer = (mode: ComposeMode, messageId?: string) => {
+  const openComposer = (mode: ComposeMode, messageId?: string, again = false) => {
     if (!detail?.can_act) return;
     setCommentThread(null);
-    // Already writing that answer: go on with it.
-    if (!editing && composer === mode && (!messageId || messageId === answered?.id)) {
+    // Already writing that answer: go on with it, unless what was sent comes back in its place.
+    if (!again && !editing && composer === mode && (!messageId || messageId === answered?.id)) {
       requestAnimationFrame(() => composerRef.current?.focus());
       return;
     }
@@ -372,6 +372,17 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
     // editDraft is a fresh closure each render; the taken-back draft is what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [undone, detail?.can_act, threadId]);
+
+  // Mail that could not be sent, nor saved, opens again here as it was written.
+  const unsaved = useUnsavedSends((s) => s[threadId]);
+  useEffect(() => {
+    if (!unsaved || !detail?.can_act) return;
+    useUnsavedSends.setState((s) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== threadId)), true);
+    // The message it answers is gone from the conversation: it opens on its own.
+    if (detail.messages.some((m) => m.id === unsaved.messageId)) openComposer(unsaved.mode, unsaved.messageId, true);
+    else openUnsaved(unsaved, detail.account.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unsaved, detail?.can_act, threadId]);
 
   // A discard that finishes after the conversation changed offers no feedback on it.
   const shownThread = useRef<string | null>(threadId);

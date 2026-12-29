@@ -97,10 +97,11 @@ export const toast = {
       icon: <ToastIcon hue="blue"><Loader2 className="animate-spin motion-reduce:animate-none" /></ToastIcon>,
     }),
   /** Failed and still to deal with (a send): stays until an action is taken or it is swiped away.
-   * The message and its detail take the first row, both buttons the row below, on the right. */
-  failed: (msg: string, detail: string | undefined, action: Action, cancel: Action, id?: string | number) =>
+   * The message and its detail take the first row, both buttons the row below, on the right.
+   * onDismiss: it was put away without either. */
+  failed: (msg: string, detail: string | undefined, action: Action, cancel: Action, id?: string | number, onDismiss?: () => void) =>
     sonner.error(msg, {
-      id, duration: Infinity, description: detail || undefined, action, cancel,
+      id, duration: Infinity, description: detail || undefined, action, cancel, onDismiss,
       classNames: { content: "min-w-[calc(100%-28px)]!" },
       icon: <ToastIcon hue="red"><X /></ToastIcon>,
     }),
