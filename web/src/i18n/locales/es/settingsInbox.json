@@ -328,6 +328,13 @@
     }
   },
   "edit": {
+    "like": {
+      "name": "Mensajes de {{sender}}",
+      "domain": "Todos los remitentes de {{domain}}",
+      "sender": "Solo {{address}}",
+      "subject": "Coincidir también con el asunto",
+      "noSubject": "No coincidir con el asunto"
+    },
     "fallbackTitle": "Automatización",
     "back": "Automatizaciones",
     "newTitle": "Nueva automatización",
@@ -652,6 +659,13 @@
       "label": "Dar los seguimientos al responsable del ticket cerrado",
       "on": "El seguimiento va a quien tenía el ticket cerrado, si todavía puede tomar tickets y, cuando va a un equipo privado, está en ese equipo",
       "off": "Los seguimientos llegan sin asignar, como cualquier ticket nuevo"
+    },
+    "alertQuotesTitle": "Correos de aviso",
+    "alertQuotesHint": "Avisos de tickets nuevos y respuestas, en la app y por correo.",
+    "alertQuotes": {
+      "label": "Citar el mensaje en los avisos",
+      "on": "Los avisos incluyen lo que escribió el cliente, hasta 1.000 caracteres con sus saltos de línea, para leerlo sin abrir el ticket",
+      "off": "Los avisos muestran un extracto de una línea, y los de un ticket nuevo muestran el remitente y el asunto"
     },
     "chat": {
       "title": "Chats en vivo",

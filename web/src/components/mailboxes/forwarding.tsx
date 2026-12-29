@@ -142,10 +142,10 @@ export function ForwardingInstructions({ mailbox }: { mailbox: Mailbox }) {
         <CopyField value={mailbox.forwarding_address} />
       </div>
       <div className="flex flex-col gap-3">
-        {/* Five providers: in a narrow column the tabs wrap whole, never mid-label. */}
+        {/* Five providers: in a narrow column the tabs scroll sideways. */}
         <Segmented
           size="xs"
-          className="flex-wrap self-start [&_button]:whitespace-nowrap"
+          className="self-start"
           value={g}
           onChange={setG}
           options={GUIDES.map((x) => ({
@@ -179,7 +179,7 @@ export function ForwardingInstructions({ mailbox }: { mailbox: Mailbox }) {
             );
           })}
         </ol>
-        <div key={`help-${g}`} className="flex flex-wrap gap-x-4 gap-y-1 pl-[30px] text-xs">
+        <div key={`help-${g}`} className="flex flex-wrap gap-x-4 gap-y-1 ps-[30px] text-xs">
           {help && (
             <a href={help} target="_blank" rel="noreferrer" className={link}>
               {t("forwarding.help", { provider: helpBy(g, otherHost) })}

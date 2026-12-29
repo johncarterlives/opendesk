@@ -260,14 +260,14 @@ export function WikiMenuPopup() {
                 pick?.(it);
               }}
               onMouseMove={() => i !== index && useWikiMenu.setState({ index: i })}
-              className={cn("flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1 text-left", it.sub ? "min-h-11" : "min-h-8", i === index && "bg-hover")}
+              className={cn("flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1 text-start", it.sub ? "min-h-11" : "min-h-8", i === index && "bg-hover")}
             >
               <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-fg-2 [&_svg]:size-4">{it.icon}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] text-fg">{it.label}</span>
                 {it.sub && <span className="block truncate text-[11.5px] text-fg-4">{it.sub}</span>}
               </span>
-              {it.hint && <span className="mono shrink-0 pr-1 text-[11px] text-fg-4">{it.hint}</span>}
+              {it.hint && <span className="mono shrink-0 pe-1 text-[11px] text-fg-4">{it.hint}</span>}
             </button>
           </div>
         ))

@@ -21,7 +21,7 @@ A development API (`make api`) accepts the panel's dev server origin by default
 two-factor authentication, then `go run ./cmd/opendesk admin grant you@example.com`.
 
 Its text is translated like the app's (`src/i18n`: i18next, one JSON catalog per namespace and
-language, English, French and German, picked from the browser). A new string goes into
+language, English, French, German and Hebrew, picked from the browser). A new string goes into
 `locales/en/<ns>.json` and into every other language; `src/i18n/i18n.test.ts` checks they match.
 
 The access token is kept in memory only; the refresh token is the `od_admin` cookie

@@ -70,7 +70,7 @@ export function MovePicker({
     .map(({ node, depth }) => ({
       value: `f:${node.folder!.id}`,
       label: node.folder!.path || node.name,
-      icon: <span style={{ marginLeft: depth * 10 }} className="flex"><FolderGlyph folder={node.folder} /></span>,
+      icon: <span style={{ marginInlineStart: depth * 10 }} className="flex"><FolderGlyph folder={node.folder} /></span>,
       group: t("action.move"),
       target: { action: "move" as const, folderId: node.folder!.id, label: node.name },
     }));
@@ -250,7 +250,7 @@ export function useAudienceSummary() {
 
 function Chip({ children, onRemove, label }: { children: ReactNode; onRemove?: () => void; label: string }) {
   return (
-    <span className="inline-flex h-6 items-center gap-1.5 rounded-md border border-line bg-surface pl-1.5 pr-0.5 text-[12px] animate-pop-in motion-reduce:animate-none">
+    <span className="inline-flex h-6 items-center gap-1.5 rounded-md border border-line bg-surface ps-1.5 pe-0.5 text-[12px] animate-pop-in motion-reduce:animate-none">
       {children}
       {onRemove && (
         <button type="button" aria-label={label} onClick={onRemove} className="flex size-5 items-center justify-center rounded-sm text-fg-4 hover:bg-hover hover:text-fg">
@@ -444,7 +444,7 @@ export function ChoiceCard({
         aria-checked={checked}
         disabled={disabled}
         onClick={onSelect}
-        className="flex w-full items-start gap-3 rounded-lg px-3.5 py-3 text-left outline-none focus-visible:shadow-[0_0_0_3px_var(--focus)]"
+        className="flex w-full items-start gap-3 rounded-lg px-3.5 py-3 text-start outline-none focus-visible:shadow-[0_0_0_3px_var(--focus)]"
       >
         <span className={cn("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md [&_svg]:size-3.5", checked ? "bg-inverse text-inverse-fg" : "bg-hover text-fg-3")}>{icon}</span>
         <span className="min-w-0 flex-1">

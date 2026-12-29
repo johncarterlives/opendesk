@@ -102,7 +102,7 @@ export function MenuSub({ label, icon, children }: { label: ReactNode; icon?: Re
       <M.SubTrigger className={cn(itemCls, "data-[state=open]:bg-hover")}>
         {icon}
         <span className="flex-1">{label}</span>
-        <ChevronRight />
+        <ChevronRight className="rtl:-scale-x-100" />
       </M.SubTrigger>
       <M.Portal>
         <M.SubContent sideOffset={6} collisionPadding={8} className={cn(floatingPanel, "min-w-[180px] origin-[var(--radix-dropdown-menu-content-transform-origin)] p-1")}>

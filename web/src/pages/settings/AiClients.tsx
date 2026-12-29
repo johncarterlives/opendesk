@@ -176,7 +176,7 @@ export function CreateKeyDialog({ client, onClose, onCreated }: { client: string
       description={t("clients.keyDialog.description")}
       footer={
         <>
-          <span className="mr-auto text-xs text-danger-fg" role="alert">
+          <span className="me-auto text-xs text-danger-fg" role="alert">
             {error}
           </span>
           <Button variant="ghost" onClick={onClose}>
@@ -306,13 +306,13 @@ function Connections({ admin }: { admin: boolean }) {
                   </div>
                 </div>
                 {admin && (
-                  <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-fg-3 max-md:pl-11 md:w-[180px]">
+                  <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-fg-3 max-md:ps-11 md:w-[180px]">
                     <Avatar name={c.user.name} src={c.user.avatar_url} size="xs" />
                     <span className="truncate text-fg-2">{c.mine ? t("clients.you") : c.user.name}</span>
                   </span>
                 )}
                 <Tooltip content={c.last_used_at ? fullDate(c.last_used_at) : null}>
-                  <span className="text-[12px] text-fg-3 max-md:pl-11 md:w-[150px]">
+                  <span className="text-[12px] text-fg-3 max-md:ps-11 md:w-[150px]">
                     {c.last_used_at ? t("clients.lastUsed", { when: relLong(c.last_used_at) }) : null}
                   </span>
                 </Tooltip>
@@ -320,7 +320,7 @@ function Connections({ admin }: { admin: boolean }) {
                   size="xs"
                   variant="ghost"
                   icon={<Unplug className="size-3" />}
-                  className="shrink-0 self-start max-md:ml-11 md:self-center"
+                  className="shrink-0 self-start max-md:ms-11 md:self-center"
                   onClick={() =>
                     confirm.show(t("clients.revokeBody"), () => revoke.mutateAsync(c.id), {
                       title: t("clients.revokeTitle", { name: c.client.name }),
@@ -351,7 +351,7 @@ function ToolList({ tools }: { tools: AIClientTool[] }) {
               <span className="mono text-[12px] text-fg">{tl.name}</span>
               <span
                 className={cn(
-                  "ml-2 inline-flex h-[18px] items-center rounded-sm px-1.5 align-middle text-[10.5px]",
+                  "ms-2 inline-flex h-[18px] items-center rounded-sm px-1.5 align-middle text-[10.5px]",
                   tl.read_only ? tone.gray.chip : tone.amber.chip,
                 )}
               >

@@ -6,6 +6,15 @@
   "on": "An",
   "off": "Aus",
   "checks": {
+    "names": {
+      "Database": "Datenbank",
+      "Event relay": "Ereignisweiterleitung",
+      "Background jobs": "Hintergrundaufgaben",
+      "Platform mail": "Plattform-E-Mail",
+      "Mailboxes": "Postfächer",
+      "Webhooks": "Webhooks",
+      "Updates": "Aktualisierungen"
+    },
     "title": "Prüfungen",
     "failing_one": "{{count}} fehlgeschlagen",
     "failing_other": "{{count}} fehlgeschlagen",

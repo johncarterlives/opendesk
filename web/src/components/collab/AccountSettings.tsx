@@ -234,7 +234,7 @@ export function OutOfOfficeSection({ account, manage, onReconnect }: { account: 
       {editable && (
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line-soft py-3">
           {(failure || (dirty && problem)) && (
-            <p role="alert" className="mr-auto min-w-0 break-words text-[12px] text-danger-fg">
+            <p role="alert" className="me-auto min-w-0 break-words text-[12px] text-danger-fg">
               {failure ?? (problem ? t(problem) : "")}
             </p>
           )}

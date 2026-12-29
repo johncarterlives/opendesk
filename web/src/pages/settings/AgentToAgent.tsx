@@ -106,7 +106,7 @@ function Off({ name }: { name: string }) {
         description={admin ? t("peer.offAdmin", { name }) : t("peer.offHint")}
         action={
           admin ? (
-            <Button asChild size="sm" iconRight={<ArrowRight className="size-3.5" />}>
+            <Button asChild size="sm" iconRight={<ArrowRight className="size-3.5 rtl:-scale-x-100" />}>
               <Link to="/settings/ai">{t("peer.openAi")}</Link>
             </Button>
           ) : undefined
@@ -198,7 +198,7 @@ function AccountsSection({ settings, name, onChange }: { settings: PeerSettings;
           title={t("peer.noAccounts")}
           description={t("peer.noAccountsHint")}
           action={
-            <Button asChild size="sm" iconRight={<ArrowRight className="size-3.5" />}>
+            <Button asChild size="sm" iconRight={<ArrowRight className="size-3.5 rtl:-scale-x-100" />}>
               <Link to="/settings/mail-accounts" search={{}}>
                 {t("peer.connect")}
               </Link>
@@ -343,7 +343,7 @@ function AskRow({ ask }: { ask: PeerAsk }) {
             {t(`peer.result.${outcome.key}`, { count: outcome.count })}
           </span>
           <Tooltip content={fullDate(ask.created_at)}>
-            <span className="ml-auto shrink-0 text-[11.5px] tabular-nums text-fg-4">{relShort(ask.created_at)}</span>
+            <span className="ms-auto shrink-0 text-[11.5px] tabular-nums text-fg-4">{relShort(ask.created_at)}</span>
           </Tooltip>
         </div>
         <p className="mt-1 text-[12.5px] leading-[18px] text-fg-2 wrap-anywhere">{ask.question}</p>

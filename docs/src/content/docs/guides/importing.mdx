@@ -283,11 +283,11 @@ If the source asks to slow down, the import waits as long as it says and goes on
 
 ## Bring over what changed
 
-Teams rarely switch in a day. While you move over, **Bring over changes** brings over what changed in the source since the last run: new messages on tickets that moved, their new status and labels, and new tickets and articles. When the source merges a ticket into another, the two are merged here too, unless your team has written on the merged one here. A label taken off a ticket in the source is taken off here too, unless your team put it on here; the import's own label stays. When the source gives a ticket another customer, the ticket here follows, unless your team has written on it here or changed its customer here. Tickets that did not change are skipped, and a ticket you deleted here stays deleted. Run it as often as you like, then once more on the day you switch.
+Teams rarely switch in a day. While you move over, **Bring over changes** brings over what changed in the source since the last run: new messages on tickets that moved, their new status and labels, and new tickets and articles. When the source merges a ticket into another, the two are merged here too, unless your team has written on the merged one here. A label taken off a ticket in the source is taken off here too, unless your team put it on here; the import's own label stays. When the source gives a ticket another customer, the ticket here follows, unless your team has written on it here or changed its customer here. An email that also reached opendesk on its own, because both tools get the same address, is not brought in twice: the ticket you already have gets the rest of the conversation and keeps its status and assignee. Tickets that did not change are skipped, and a ticket you deleted here stays deleted. Run it as often as you like, then once more on the day you switch.
 
 <Callout type="note">
 
-Bringing over changes sets each changed ticket's status to the source's. Answer in one place at a time: keep working in the old tool until you switch, bring over the changes, then answer here.
+Bringing over changes sets the status of each changed ticket that was imported to the source's. Answer in one place at a time: keep working in the old tool until you switch, bring over the changes, then answer here.
 
 </Callout>
 

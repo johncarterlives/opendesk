@@ -118,18 +118,18 @@ function GroupTable({ rows, caption, head }: { rows: GroupRow[]; caption: string
     <table className="w-full text-[13px]">
       <caption className="sr-only">{caption}</caption>
       <thead>
-        <tr className="whitespace-nowrap border-b border-line text-left">
-          <th className="label-caps w-[30%] py-2 pl-4 font-normal">{head}</th>
+        <tr className="whitespace-nowrap border-b border-line text-start">
+          <th className="label-caps w-[30%] py-2 ps-4 font-normal">{head}</th>
           <th className="label-caps w-[22%] py-2 font-normal">{t("kpi.created")}</th>
-          <th className="label-caps py-2 pl-3 text-right font-normal">{t("kpi.solved")}</th>
-          <th className="label-caps py-2 pl-3 text-right font-normal">{t("kpi.openNow")}</th>
-          <th className="label-caps py-2 pl-3 pr-4 text-right font-normal">{t("kpi.firstResponse")}</th>
+          <th className="label-caps py-2 ps-3 text-end font-normal">{t("kpi.solved")}</th>
+          <th className="label-caps py-2 ps-3 text-end font-normal">{t("kpi.openNow")}</th>
+          <th className="label-caps py-2 ps-3 pe-4 text-end font-normal">{t("kpi.firstResponse")}</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((r) => (
           <tr key={r.id} className="border-b border-line-soft transition-colors last:border-0 hover:bg-sunken">
-            <td className="max-w-0 py-2.5 pl-4 pr-3">
+            <td className="max-w-0 py-2.5 ps-4 pe-3">
               <Link
                 to="/reports"
                 search={(s) => ({ ...s, ...r.search })}
@@ -139,15 +139,15 @@ function GroupTable({ rows, caption, head }: { rows: GroupRow[]; caption: string
                 {r.name}
               </Link>
             </td>
-            <td className="py-2.5 pr-6">
+            <td className="py-2.5 pe-6">
               <span className="flex items-center gap-3">
-                <span className="mono w-8 shrink-0 text-right text-xs tabular-nums">{r.created.toLocaleString()}</span>
+                <span className="mono w-8 shrink-0 text-end text-xs tabular-nums">{r.created.toLocaleString()}</span>
                 <Bar pct={(r.created / max) * 100} tone={SERIES[0]} />
               </span>
             </td>
-            <td className="mono py-2.5 text-right text-xs tabular-nums text-fg-2">{r.solved.toLocaleString()}</td>
-            <td className="mono py-2.5 text-right text-xs tabular-nums text-fg-2">{r.open_now.toLocaleString()}</td>
-            <td className="mono py-2.5 pr-4 text-right text-xs tabular-nums text-fg-2">{minutes(r.first_response_p50_minutes)}</td>
+            <td className="mono py-2.5 text-end text-xs tabular-nums text-fg-2">{r.solved.toLocaleString()}</td>
+            <td className="mono py-2.5 text-end text-xs tabular-nums text-fg-2">{r.open_now.toLocaleString()}</td>
+            <td className="mono py-2.5 pe-4 text-end text-xs tabular-nums text-fg-2">{minutes(r.first_response_p50_minutes)}</td>
           </tr>
         ))}
       </tbody>

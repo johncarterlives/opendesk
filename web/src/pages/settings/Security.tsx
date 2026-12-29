@@ -212,7 +212,7 @@ function SetupDialog({ onClose }: { onClose: () => void }) {
       }
       footer={
         <>
-          <span className="mr-auto mono text-[11px] text-fg-4">{a("stepOfThree", { step: step + 1 })}</span>
+          <span className="me-auto mono text-[11px] text-fg-4">{a("stepOfThree", { step: step + 1 })}</span>
           {step === 0 && (
             <Button variant="primary" disabled={!setup.data} onClick={() => setStep(1)}>
               {a("continue")}

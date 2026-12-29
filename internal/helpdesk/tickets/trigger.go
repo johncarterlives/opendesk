@@ -18,6 +18,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/deps"
 	"github.com/useopendesk/opendesk/internal/domain"
+	"github.com/useopendesk/opendesk/internal/emails"
 	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
 	"github.com/useopendesk/opendesk/internal/ids"
 	"github.com/useopendesk/opendesk/internal/jobs"
@@ -127,7 +128,7 @@ func triggerTx(ctx context.Context, d *deps.Deps, a jobs.TicketTriggerArgs, key 
 		}
 		// After auto-assignment: only a ticket still nobody's is announced.
 		if a.Trigger == jobs.TriggerTicketCreated {
-			if err := notifyNewTicket(ctx, tx, d, a.WorkspaceID, a.TicketID, a.ActorUserID); err != nil {
+			if err := notifyNewTicket(ctx, tx, d, a.WorkspaceID, a.TicketID, a.MessageID, a.ActorUserID); err != nil {
 				return err
 			}
 		}
@@ -1095,8 +1096,12 @@ func notifyCustomerReplied(ctx context.Context, tx pgx.Tx, d *deps.Deps, wid, ti
 		var preview string
 		// A message deleted before this ran is announced without what it said.
 		if err := tx.QueryRow(ctx, `SELECT CASE WHEN deleted_at IS NULL THEN body_text ELSE '' END FROM messages WHERE workspace_id = $1 AND id = $2`, wid, *messageID).Scan(&preview); err == nil {
+			p, err := alertPreview(ctx, tx, wid, preview)
+			if err != nil {
+				return err
+			}
 			data["message_id"] = messageID.String()
-			data["preview"] = hd.Excerpt(preview, 140)
+			data["preview"] = p
 		}
 	}
 	var cid uuid.UUID
@@ -1120,8 +1125,9 @@ const (
 	newTicketMax       = 50
 )
 
-// notifyNewTicket tells people about a new ticket nobody is assigned to.
-func notifyNewTicket(ctx context.Context, tx pgx.Tx, d *deps.Deps, wid, tid uuid.UUID, actor *uuid.UUID) error {
+// notifyNewTicket tells people about a new ticket nobody is assigned to, with what its
+// first message says.
+func notifyNewTicket(ctx context.Context, tx pgx.Tx, d *deps.Deps, wid, tid uuid.UUID, messageID, actor *uuid.UUID) error {
 	recipients, channel, contact, err := unassignedAudience(ctx, tx, d, wid, tid, actor)
 	if err != nil || len(recipients) == 0 {
 		return err
@@ -1131,6 +1137,21 @@ func notifyNewTicket(ctx context.Context, tx pgx.Tx, d *deps.Deps, wid, tid uuid
 		var name string
 		if err := tx.QueryRow(ctx, `SELECT name FROM contacts WHERE workspace_id = $1 AND id = $2`, wid, *contact).Scan(&name); err == nil {
 			data["contact"] = map[string]any{"id": contact.String(), "name": name}
+		}
+	}
+	// With settings.alert_quotes_message on, the alert carries what the first message says.
+	quotes, err := alertQuotesOn(ctx, tx, wid)
+	if err != nil {
+		return err
+	}
+	if quotes && messageID != nil {
+		var preview string
+		// A message deleted before this ran is announced without what it said.
+		if err := tx.QueryRow(ctx, `SELECT CASE WHEN deleted_at IS NULL THEN body_text ELSE '' END FROM messages WHERE workspace_id = $1 AND id = $2`, wid, *messageID).Scan(&preview); err == nil {
+			data["message_id"] = messageID.String()
+			if p := emails.ClipLines(preview, emails.BodyRunes); p != "" {
+				data["preview"] = p
+			}
 		}
 	}
 	for _, uid := range recipients {
@@ -1308,8 +1329,12 @@ func notifyThreadReplied(ctx context.Context, tx pgx.Tx, wid, tid uuid.UUID, mes
 	if err != nil {
 		return err
 	}
+	p, err := alertPreview(ctx, tx, wid, preview)
+	if err != nil {
+		return err
+	}
 	data := map[string]any{"message_id": messageID.String(), "thread_id": threadID.String(), "subject": subject,
-		"preview": hd.Excerpt(preview, 140), "from": map[string]any{"name": fromName, "email": fromEmail}}
+		"preview": p, "from": map[string]any{"name": fromName, "email": fromEmail}}
 	return hd.Notify(ctx, tx, wid, *assignee, hd.NotifyThreadReplied, &tid, data)
 }
 
@@ -1414,4 +1439,28 @@ func (a *aiResults) fetch(ctx context.Context, wid uuid.UUID, need *aiNeeded) er
 		a.triaged[need.triage] = write
 	}
 	return nil
+}
+
+// alertQuotesOn reports settings.alert_quotes_message: alerts quote the message they are about.
+func alertQuotesOn(ctx context.Context, q db.Querier, wid uuid.UUID) (bool, error) {
+	var on bool
+	err := q.QueryRow(ctx, `SELECT COALESCE(settings->>'alert_quotes_message' = 'true', false) FROM workspaces WHERE id = $1`, wid).Scan(&on)
+	if db.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("alert quotes setting: %w", err)
+	}
+	return on, nil
+}
+
+// alertPreview is what a notification keeps of a message's text: with
+// settings.alert_quotes_message on, up to emails.BodyRunes with its line breaks, so an
+// email about it quotes the message; off, a 140-character excerpt on one line.
+func alertPreview(ctx context.Context, q db.Querier, wid uuid.UUID, text string) (string, error) {
+	on, err := alertQuotesOn(ctx, q, wid)
+	if err != nil || !on {
+		return hd.Excerpt(text, 140), err
+	}
+	return emails.ClipLines(text, emails.BodyRunes), nil
 }

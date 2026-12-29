@@ -154,7 +154,7 @@ export function CallEntry({ a }: { a: Activity }) {
   const tags = Array.isArray(d.tags) ? d.tags : [];
 
   return (
-    <div className="py-1 pl-[18px]" data-testid="call-entry">
+    <div className="py-1 ps-[18px]" data-testid="call-entry">
       <div className="rounded-lg border border-line bg-surface px-3 py-2.5">
         <div className="flex items-start gap-2.5">
           <span className={cn("mt-px flex size-6 shrink-0 items-center justify-center rounded-md [&_svg]:size-3.5", tone[hue].chip)} aria-hidden>
@@ -207,7 +207,7 @@ export function CallEntry({ a }: { a: Activity }) {
             )}
             {d.summary && (
               <p className="mt-2 rounded-md bg-sunken px-2.5 py-2 text-[12px] leading-[18px] text-fg-2" data-ph-mask>
-                <span className="label-caps mr-1.5">{t("call.summary")}</span>
+                <span className="label-caps me-1.5">{t("call.summary")}</span>
                 {d.summary}
               </p>
             )}
@@ -236,7 +236,7 @@ export function CallEntry({ a }: { a: Activity }) {
                   onClick={() => setTranscript((v) => !v)}
                   className="inline-flex items-center gap-1 rounded text-[11.5px] font-medium text-fg-3 outline-none hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
                 >
-                  <ChevronRight className={cn("size-3 transition-transform motion-reduce:transition-none", transcript && "rotate-90")} aria-hidden />
+                  <ChevronRight className={cn("size-3 transition-transform motion-reduce:transition-none", transcript ? "rotate-90" : "rtl:rotate-180")} aria-hidden />
                   {transcript ? t("call.hideTranscript") : t("call.showTranscript")}
                 </button>
                 {transcript && (

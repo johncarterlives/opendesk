@@ -259,7 +259,7 @@ export const RowMenu = forwardRef<HTMLElement, RowMenuProps>(function RowMenu({ 
             type="button"
             data-row-more=""
             aria-label={t("rowMenu.more", { name: label ?? "" })}
-            className="absolute right-3.5 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded text-fg-3 outline-none transition-[opacity,color,background-color] duration-100 hover:bg-chrome-active hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)] data-[state=open]:bg-chrome-active data-[state=open]:text-fg motion-reduce:transition-none"
+            className="absolute end-3.5 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded text-fg-3 outline-none transition-[opacity,color,background-color] duration-100 hover:bg-chrome-active hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)] data-[state=open]:bg-chrome-active data-[state=open]:text-fg motion-reduce:transition-none"
           >
             <Ellipsis className="size-3.5" />
           </button>

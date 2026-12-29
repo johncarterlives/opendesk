@@ -116,7 +116,7 @@ export function EmailChip({ value, values, onChange, isEmail }: { value: string;
     );
   }
   return (
-    <span className="mono inline-flex h-5 items-center gap-1 rounded-sm bg-hover pl-1.5 pr-0.5 text-[11.5px] animate-pop-in motion-reduce:animate-none" data-ph-mask>
+    <span className="mono inline-flex h-5 items-center gap-1 rounded-sm bg-hover ps-1.5 pe-0.5 text-[11.5px] animate-pop-in motion-reduce:animate-none" data-ph-mask>
       <Tooltip content={t("tickets.editAddress", { name: value })}>
         <button type="button" aria-label={t("tickets.editAddress", { name: value })} onClick={() => setEditing(true)} className="cursor-text hover:text-fg">
           {value}
@@ -156,7 +156,7 @@ export function TypedAddress({ email, onChange, isEmail }: { email: string; onCh
         type="button"
         aria-label={t("tickets.editAddress", { name: email })}
         onClick={() => setEditing(true)}
-        className="min-w-0 flex-1 cursor-text truncate text-left text-fg-3 hover:text-fg"
+        className="min-w-0 flex-1 cursor-text truncate text-start text-fg-3 hover:text-fg"
         data-ph-mask
       >
         {email}

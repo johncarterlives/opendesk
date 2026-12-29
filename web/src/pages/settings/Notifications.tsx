@@ -353,7 +353,7 @@ function CadenceChoice({ value, instantHint, onChange }: { value: EmailCadence; 
               }
             }}
             className={cn(
-              "group relative flex items-start gap-3 rounded-md p-3 text-left outline-none transition-colors duration-150",
+              "group relative flex items-start gap-3 rounded-md p-3 text-start outline-none transition-colors duration-150",
               "focus-visible:ring-2 focus-visible:ring-focus/30",
               !on && "hover:bg-sunken",
             )}
@@ -504,7 +504,7 @@ function TypesSection({ prefs, onChange }: { prefs: NotificationPreferences; onC
               const label = t(`notifications.kinds.${row.type}.label`, { defaultValue: row.type });
               return (
                 <div key={row.type} role="row" className={cn(GRID, "min-h-[52px] border-b border-line-soft px-4 py-2 last:border-0")}>
-                  <div role="cell" className="min-w-0 pr-2">
+                  <div role="cell" className="min-w-0 pe-2">
                     <div className="flex min-w-0 items-center gap-1.5">
                       <span className="truncate text-[12.5px] font-medium text-fg">{label}</span>
                       {row.urgent && (

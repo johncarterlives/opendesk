@@ -53,7 +53,7 @@ export function CopyButton({ value, label, className }: { value: string; label?:
 /** A read-only value in a field with a copy button: forwarding addresses, secrets, snippets. */
 export function CopyField({ value, mono = true, className, multiline }: { value: string; mono?: boolean; className?: string; multiline?: boolean }) {
   return (
-    <div className={cn("flex min-w-0 items-start gap-1 rounded-md border border-line bg-sunken py-1 pl-2.5 pr-1", className)}>
+    <div className={cn("flex min-w-0 items-start gap-1 rounded-md border border-line bg-sunken py-1 ps-2.5 pe-1", className)}>
       {multiline ? (
         <pre className={cn("min-w-0 flex-1 overflow-x-auto whitespace-pre py-1 text-xs leading-5 text-fg", mono && "mono")}>{value}</pre>
       ) : (

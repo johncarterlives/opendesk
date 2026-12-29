@@ -73,7 +73,7 @@ function Row({ s, active }: { s: AssistantSession; active: boolean }) {
           className="h-6 min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-1.5 text-[12.5px] text-fg outline-none"
         />
       ) : (
-        <button type="button" onClick={() => void ollie.load(s.id)} className="min-w-0 flex-1 truncate text-left text-[12.5px] text-fg-2 after:absolute after:inset-0 group-hover:text-fg" data-ph-mask>
+        <button type="button" onClick={() => void ollie.load(s.id)} className="min-w-0 flex-1 truncate text-start text-[12.5px] text-fg-2 after:absolute after:inset-0 group-hover:text-fg" data-ph-mask>
           {s.title || t("untitled")}
         </button>
       )}

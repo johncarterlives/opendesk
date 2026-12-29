@@ -74,6 +74,7 @@ export default function ChangelogPage() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
+        wrap
         title={t("title")}
         icon={<BookOpen />}
         actions={
@@ -94,57 +95,58 @@ export default function ChangelogPage() {
       </PageHeader>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="sticky top-0 z-20 flex h-12 items-center gap-3 border-b border-line bg-surface px-4 md:px-5">
-          <h2 className="min-w-0 truncate text-[13px] font-semibold tracking-[-0.01em]">{search.category ?? t("changelog.all")}</h2>
-          {list.data && (
-            <span className="mono text-[11px] tabular-nums text-fg-4">
-              {entries.length}
-              {list.hasNextPage ? "+" : ""}
-            </span>
-          )}
-          <div className="ml-auto flex items-center gap-2">
-            {(multiBrand || search.brand) && (
-              <KbBrandPick
-                value={search.brand ?? null}
-                onChange={(brand) => void navigate({ search: (s) => ({ ...s, brand: brand ?? undefined }) })}
-                className="hidden max-w-[180px] md:flex"
-                filter
-              />
+        <div className="sticky top-0 z-20">
+          <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 py-2 border-b border-line bg-surface px-4 md:px-5">
+            <h2 className="min-w-0 truncate text-[13px] font-semibold tracking-[-0.01em]">{search.category ?? t("changelog.all")}</h2>
+            {list.data && (
+              <span className="mono text-[11px] tabular-nums text-fg-4">
+                {entries.length}
+                {list.hasNextPage ? "+" : ""}
+              </span>
             )}
-            {(!!categories.data?.length || search.category) && (
-              <SinglePick
-                items={categoryItems}
-                value={search.category ?? ALL}
-                onChange={(v) => void navigate({ search: (s) => ({ ...s, category: v === ALL ? undefined : v }) })}
-                placeholder={t("changelog.filter.allCategories")}
-                searchPlaceholder={t("changelog.categories.search")}
-                className="hidden max-w-[180px] md:flex"
+            <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+              {(multiBrand || search.brand) && (
+                <KbBrandPick
+                  value={search.brand ?? null}
+                  onChange={(brand) => void navigate({ search: (s) => ({ ...s, brand: brand ?? undefined }) })}
+                  className="hidden max-w-[180px] md:flex"
+                  filter
+                />
+              )}
+              {(!!categories.data?.length || search.category) && (
+                <SinglePick
+                  items={categoryItems}
+                  value={search.category ?? ALL}
+                  onChange={(v) => void navigate({ search: (s) => ({ ...s, category: v === ALL ? undefined : v }) })}
+                  placeholder={t("changelog.filter.allCategories")}
+                  searchPlaceholder={t("changelog.categories.search")}
+                  className="hidden max-w-[180px] md:flex"
+                />
+              )}
+              <Segmented<StatusFilter>
+                size="xs"
+                value={search.status ?? "all"}
+                onChange={(v) => void navigate({ search: (s) => ({ ...s, status: v === "all" ? undefined : v }) })}
+                options={[
+                  { value: "all", label: t("filter.all") },
+                  { value: "published", label: t("filter.published") },
+                  { value: "scheduled", label: t("changelog.filter.scheduled") },
+                  { value: "draft", label: t("filter.drafts") },
+                ]}
               />
-            )}
-            <Segmented<StatusFilter>
-              size="xs"
-              value={search.status ?? "all"}
-              onChange={(v) => void navigate({ search: (s) => ({ ...s, status: v === "all" ? undefined : v }) })}
-              options={[
-                { value: "all", label: t("filter.all") },
-                { value: "published", label: t("filter.published") },
-                { value: "scheduled", label: t("changelog.filter.scheduled") },
-                { value: "draft", label: t("filter.drafts") },
-              ]}
-            />
-            <div className="hidden w-[220px] sm:block">
-              <SearchInput value={term} onChange={setTerm} placeholder={t("changelog.search")} />
+              <div className="hidden w-[220px] sm:block">
+                <SearchInput value={term} onChange={setTerm} placeholder={t("changelog.search")} />
+              </div>
             </div>
           </div>
+          <div className={`${cols} h-9 border-b border-line bg-surface px-4 md:px-5`}>
+            <span className="label-caps">{t("changelog.col.update")}</span>
+            <span className={`label-caps ${md}`}>{t("changelog.col.categories")}</span>
+            <span className="label-caps">{t("col.status")}</span>
+            <span className={`label-caps justify-end ${md}`}>{t("changelog.col.date")}</span>
+            <span className={`label-caps ${xl}`}>{t("col.author")}</span>
+          </div>
         </div>
-        <div className={`${cols} sticky top-12 z-10 h-9 border-b border-line bg-surface px-4 md:px-5`}>
-          <span className="label-caps">{t("changelog.col.update")}</span>
-          <span className={`label-caps ${md}`}>{t("changelog.col.categories")}</span>
-          <span className="label-caps">{t("col.status")}</span>
-          <span className={`label-caps justify-end ${md}`}>{t("changelog.col.date")}</span>
-          <span className={`label-caps ${xl}`}>{t("col.author")}</span>
-        </div>
-
         {list.isLoading ? (
           <EntrySkeleton />
         ) : list.error ? (
@@ -254,7 +256,7 @@ function EntrySkeleton() {
             {i % 2 === 0 && <Skeleton className="h-4 w-14 rounded-sm" />}
           </span>
           <Skeleton className="h-4 w-16 rounded-sm" />
-          <Skeleton className={`ml-auto h-2.5 w-12 ${md}`} />
+          <Skeleton className={`ms-auto h-2.5 w-12 ${md}`} />
           <Skeleton className={`h-2.5 w-24 ${xl}`} />
         </div>
       ))}

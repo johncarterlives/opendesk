@@ -27,7 +27,7 @@ import { useWikiEditorEnv } from "./context";
 import { PagePreview } from "../PagePreview";
 import { type Tone } from "./tones";
 
-const blockCard = "group/card relative my-1 flex w-full items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2.5 text-left transition-colors";
+const blockCard = "group/card relative my-1 flex w-full items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2.5 text-start transition-colors";
 
 /** The empty state of a block that waits for its file or link. */
 function Placeholder({ icon, children, onClick, selected }: { icon: ReactNode; children: ReactNode; onClick?: () => void; selected: boolean }) {
@@ -37,7 +37,7 @@ function Placeholder({ icon, children, onClick, selected }: { icon: ReactNode; c
       onClick={onClick}
       contentEditable={false}
       className={cn(
-        "my-1 flex h-11 w-full items-center gap-2.5 rounded-lg bg-hover px-3 text-left text-[13px] text-fg-3 transition-colors hover:bg-active hover:text-fg-2 [&_svg]:size-4",
+        "my-1 flex h-11 w-full items-center gap-2.5 rounded-lg bg-hover px-3 text-start text-[13px] text-fg-3 transition-colors hover:bg-active hover:text-fg-2 [&_svg]:size-4",
         selected && "shadow-[0_0_0_2px_var(--focus)]",
       )}
     >
@@ -127,12 +127,12 @@ export function ImageView({ node, updateAttributes, selected, editor }: NodeView
                 onPointerDown={startResize(side)}
                 className={cn(
                   "absolute top-1/2 h-12 w-1.5 -translate-y-1/2 cursor-ew-resize rounded-full border border-white/70 bg-black/45 opacity-0 transition-opacity group-hover/fig:opacity-100 [figure:hover_&]:opacity-100",
-                  side === "left" ? "left-2" : "right-2",
+                  side === "left" ? "start-2" : "end-2",
                   drag !== null && "opacity-100",
                 )}
               />
             ))}
-            <div contentEditable={false} className="absolute right-2 top-2 flex gap-0.5 rounded-md border border-line bg-raised/95 p-0.5 opacity-0 shadow-xs backdrop-blur transition-opacity [figure:hover_&]:opacity-100">
+            <div contentEditable={false} className="absolute end-2 top-2 flex gap-0.5 rounded-md border border-line bg-raised/95 p-0.5 opacity-0 shadow-xs backdrop-blur transition-opacity [figure:hover_&]:opacity-100">
               {([
                 ["left", AlignLeft, t("editor.alignLeft")],
                 ["center", AlignCenter, t("editor.alignCenter")],
@@ -339,7 +339,7 @@ export function BookmarkView({ node, updateAttributes, selected, editor }: NodeV
             {url.replace(/^https?:\/\//, "")}
           </span>
         </span>
-        {image && <img src={image} alt="" className="hidden h-auto w-[30%] max-w-[220px] shrink-0 border-l border-line object-cover sm:block" loading="lazy" referrerPolicy="no-referrer" />}
+        {image && <img src={image} alt="" className="hidden h-auto w-[30%] max-w-[220px] shrink-0 border-s border-line object-cover sm:block" loading="lazy" referrerPolicy="no-referrer" />}
       </a>
     </NodeViewWrapper>
   );
@@ -382,7 +382,7 @@ export function EmbedView({ node, updateAttributes, selected, editor }: NodeView
         />
         <div className="flex items-center gap-1.5 border-t border-line px-3 py-1.5 text-[11.5px] text-fg-4">
           <span className="font-medium text-fg-3">{provider.name}</span>
-          <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="ml-auto flex items-center gap-1 hover:text-fg">
+          <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="ms-auto flex items-center gap-1 hover:text-fg">
             {t("editor.openOriginal")}
             <ArrowUpRight className="size-3" />
           </a>
@@ -442,8 +442,8 @@ export function TocView({ editor, selected }: NodeViewProps) {
               key={`${h.id}-${i}`}
               type="button"
               onClick={() => scrollToBlock(h.id)}
-              className="block w-full truncate rounded-md py-[3px] pr-2 text-left text-[13.5px] text-fg-2 underline decoration-line-strong underline-offset-[3px] transition-colors hover:bg-hover hover:text-fg"
-              style={{ paddingLeft: 8 + (h.level - min) * 18 }}
+              className="block w-full truncate rounded-md py-[3px] pe-2 text-start text-[13.5px] text-fg-2 underline decoration-line-strong underline-offset-[3px] transition-colors hover:bg-hover hover:text-fg"
+              style={{ paddingInlineStart: 8 + (h.level - min) * 18 }}
             >
               {h.text || t("editor.untitledHeading")}
             </button>

@@ -489,7 +489,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
       <div className="flex h-full flex-col">
         <div className="flex h-12 items-center border-b border-line px-3">
           <HeaderButton label={t("thread.back")} onClick={onClose}>
-            <ArrowLeft />
+            <ArrowLeft className="rtl:-scale-x-100" />
           </HeaderButton>
         </div>
         <EmptyState
@@ -592,13 +592,13 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
     <div className="flex h-full min-h-0 flex-col">
       <header className="@container flex h-12 shrink-0 items-center gap-0.5 border-b border-line px-3">
         <HeaderButton label={t("thread.back")} shortcut="escape" onClick={onClose}>
-          <ArrowLeft />
+          <ArrowLeft className="rtl:-scale-x-100" />
         </HeaderButton>
         {onToggleList && (
           // Only where the list sits beside the conversation; narrower screens already give it the full width.
           <span className="hidden lg:flex">
             <HeaderButton label={listOpen ? t("thread.hideList") : t("thread.showList")} shortcut="[" active={listOpen} onClick={onToggleList}>
-              <PanelLeft />
+              <PanelLeft className="rtl:-scale-x-100" />
             </HeaderButton>
           </span>
         )}
@@ -668,7 +668,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                 />
                 {th.snoozed_until && (
                   // The date when it is a week or more away, so a snooze in February never reads as this week (GH#729).
-                  <span className="mono ml-1 hidden whitespace-nowrap text-[11px] text-fg-4 sm:inline" title={t("thread.snoozedUntil", { when: fullDate(th.snoozed_until) })}>
+                  <span className="mono ms-1 hidden whitespace-nowrap text-[11px] text-fg-4 sm:inline" title={t("thread.snoozedUntil", { when: fullDate(th.snoozed_until) })}>
                     {upcomingTime(th.snoozed_until)}
                   </span>
                 )}
@@ -676,8 +676,8 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
             )}
           </>
         )}
-        <div className="ml-auto flex items-center gap-0.5">
-          {position && <span className="mono mr-1 hidden whitespace-nowrap text-[11px] text-fg-4 sm:inline">{position.index} / {position.total}</span>}
+        <div className="ms-auto flex items-center gap-0.5">
+          {position && <span className="mono me-1 hidden whitespace-nowrap text-[11px] text-fg-4 sm:inline">{position.index} / {position.total}</span>}
           <HeaderButton label={t("action.prev")} shortcut="k" onClick={onPrev} disabled={!onPrev}>
             <ChevronUp />
           </HeaderButton>
@@ -774,7 +774,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
           <span aria-hidden className="mx-1 h-4 w-px bg-line" />
           <span data-people-toggle className="flex">
             <HeaderButton label={panelOpen ? t("people.hide") : t("people.show")} shortcut="]" active={panelOpen} onClick={togglePanel}>
-              <PanelRight />
+              <PanelRight className="rtl:-scale-x-100" />
             </HeaderButton>
           </span>
         </div>
@@ -785,7 +785,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-[760px] flex-col px-6 pb-14 pt-9 md:px-10">
           <div className="mb-4 flex flex-col gap-3">
-            <h1 className="text-left text-[23px] font-semibold leading-[30px] tracking-[-0.025em]" dir="auto" data-ph-mask>
+            <h1 className="text-start text-[23px] font-semibold leading-[30px] tracking-[-0.025em]" dir="auto" data-ph-mask>
               {subject}
             </h1>
             <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-fg-3">
@@ -821,13 +821,13 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                 <LabelPill key={p.id} name={p.name} color={p.color} />
               ))}
               {sharedWith && (
-                <span className="inline-flex items-center gap-1 pl-1">
+                <span className="inline-flex items-center gap-1 ps-1">
                   <Users className="size-3 text-fg-4" />
                   {t("thread.sharedWith", { who: sharedWith })}
                 </span>
               )}
               {th.assignees.length > 0 && (
-                <span className="inline-flex items-center gap-1 pl-1">
+                <span className="inline-flex items-center gap-1 ps-1">
                   <UserPlus className="size-3 text-fg-4" />
                   {t("thread.assignedTo", { who: th.assignees.map((a) => a.name).join(", ") })}
                 </span>
@@ -838,7 +838,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                     type="button"
                     onClick={() => setFollowing(false)}
                     aria-label={t("action.unfollow")}
-                    className="group inline-flex h-[18px] items-center gap-1 rounded-sm pl-1 pr-1 text-fg-3 outline-none hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+                    className="group inline-flex h-[18px] items-center gap-1 rounded-sm ps-1 pe-1 text-fg-3 outline-none hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
                   >
                     <AtSign className="size-3 text-fg-4" />
                     {t("thread.following")}
@@ -1005,7 +1005,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                 type="button"
                 aria-label={replyKind[replyModes[0]].label}
                 onClick={() => openComposer(replyModes[0])}
-                className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-line bg-surface px-3.5 text-left text-[13.5px] text-fg-4 shadow-[var(--shadow-xs)] outline-none transition-[border-color,color] duration-100 hover:border-line-strong hover:text-fg-3 focus-visible:shadow-[0_0_0_2px_var(--focus)] [&_svg]:size-4 [&_svg]:shrink-0"
+                className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-line bg-surface px-3.5 text-start text-[13.5px] text-fg-4 shadow-[var(--shadow-xs)] outline-none transition-[border-color,color] duration-100 hover:border-line-strong hover:text-fg-3 focus-visible:shadow-[0_0_0_2px_var(--focus)] [&_svg]:size-4 [&_svg]:shrink-0"
               >
                 {replyKind[replyModes[0]].icon}
                 <span className="min-w-0 flex-1 truncate" data-ph-mask>
@@ -1047,7 +1047,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
               animate={reduce ? { opacity: 1 } : { width: 300, opacity: 1 }}
               exit={reduce ? { opacity: 0 } : { width: 0, opacity: 0 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="shrink-0 overflow-hidden border-l border-line"
+              className="shrink-0 overflow-hidden border-s border-line"
             >
               <div className="h-full w-[300px] overflow-y-auto">
                 <PersonPanel detail={detail} onOpenThread={(id) => onOpenThread?.(id)} onShowAll={(email) => onShowPerson?.(email)} />
@@ -1062,7 +1062,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
               animate={{ x: 0, opacity: 1 }}
               exit={reduce ? { opacity: 0 } : { x: 24, opacity: 0 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="absolute inset-y-0 right-0 z-20 w-[300px] max-w-full overflow-y-auto border-l border-line bg-surface shadow-[-12px_0_32px_-16px_rgb(10_10_10/0.25)] dark:shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.7)]"
+              className="absolute inset-y-0 end-0 z-20 w-[300px] max-w-full overflow-y-auto border-s border-line bg-surface shadow-[-12px_0_32px_-16px_rgb(10_10_10/0.25)] dark:shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.7)]"
             >
               <PersonPanel
                 detail={detail}

@@ -38,7 +38,7 @@ export function ScheduledReplyControls({ ticketId, draft, onSent }: { ticketId: 
   });
   if (!draft?.schedule) return draft?.send_error ? <p role="alert" className="mb-2 text-xs text-tone-amber">{t(`composer.scheduleError.${draft.send_error}`, { defaultValue: t("composer.scheduleFailed") })}</p> : null;
   return <div role="status" className="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-line bg-sunken px-3 py-2 text-xs">
-    <span className="mr-auto">{t("composer.scheduledFor", { time: fullDate(draft.schedule.send_at) })}</span>
+    <span className="me-auto">{t("composer.scheduledFor", { time: fullDate(draft.schedule.send_at) })}</span>
     <Button size="xs" variant="secondary" disabled={change.isPending} onClick={() => change.mutate({ action: "send" })}>{t("composer.sendNow")}</Button>
     <Button size="xs" variant="ghost" disabled={change.isPending} onClick={() => setOpen(true)}>{t("composer.changeTime")}</Button>
     <Button size="xs" variant="ghost" disabled={change.isPending} onClick={() => change.mutate({ action: "cancel" })}>{t("composer.cancelSchedule")}</Button>

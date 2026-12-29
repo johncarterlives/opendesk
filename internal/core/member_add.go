@@ -90,13 +90,18 @@ func (s *svc) registerAddMember(api huma.API) {
 				rows, err := tx.Query(ctx, `WITH pending AS (SELECT id, member_setup FROM invitations WHERE workspace_id = $1 AND email = $2
 						AND accepted_at IS NULL AND expires_at > now() FOR UPDATE)
 					UPDATE invitations i SET accepted_at = now(), member_setup = NULL FROM pending
-					WHERE i.id = pending.id AND i.workspace_id = $1 RETURNING i.id, pending.member_setup`, p.WorkspaceID, email)
+					WHERE i.id = pending.id AND i.workspace_id = $1 RETURNING i.id, i.role, pending.member_setup`, p.WorkspaceID, email)
 				if err != nil {
 					return err
 				}
 				invitations, err := pgx.CollectRows(rows, pgx.RowToStructByPos[settledInvitation])
 				if err != nil {
 					return err
+				}
+				for _, inv := range invitations {
+					if err := checkInvitationReach(p, inv.Role); err != nil {
+						return err
+					}
 				}
 				if err := s.d.Plan.CheckMember(ctx, tx, p.WorkspaceID); err != nil {
 					return err
@@ -138,6 +143,7 @@ func (s *svc) registerAddMember(api huma.API) {
 // settledInvitation is a pending invitation that adding the person directly took the place of.
 type settledInvitation struct {
 	ID    uuid.UUID
+	Role  auth.Role
 	Setup *savedSetup
 }
 

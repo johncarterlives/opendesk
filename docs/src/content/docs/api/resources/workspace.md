@@ -101,7 +101,7 @@ curl https://api.opendesk.sh/v1/invitations \
   -d '{ "email": "sam@example.com", "role": "agent" }'
 ```
 
-Invitations can grant `admin`, `agent` or `viewer`. Only the owner can invite an admin.
+Invitations can grant `admin`, `agent` or `viewer`. Only the owner can invite an admin, and only the owner can revoke, resend, copy the link of or replace an admin's invitation. For anyone else those requests return `403`.
 
 A signed-in admin can include `setup` to copy selected settings from an active teammate. Use the teammate's user ID and the non-private teams you reviewed. This example gives Sam one team membership and a copy of the sidebar layout and shared favorites.
 
@@ -125,11 +125,11 @@ An HR system or an identity tool can manage your team with an [API key](/api/aut
 
 - list members and invitations,
 - [add agents and viewers directly](#add-a-member-without-an-invitation), where the instance allows it,
-- invite agents and viewers, resend an invitation and revoke one,
+- invite agents and viewers, and resend or revoke their invitations,
 - change a member's role between `agent` and `viewer`,
 - remove an agent or a viewer.
 
-It can never add, invite, change or remove an owner or an admin: those requests return `403`. The **Read only** and **Full** presets leave this scope out, so check **Members: Manage** when you create the key. Team membership is part of a team, so changing it needs `settings:write`.
+It can never add, invite, change or remove an owner or an admin, or touch an admin's pending invitation: those requests return `403`. The **Read only** and **Full** presets leave this scope out, so check **Members: Manage** when you create the key. Team membership is part of a team, so changing it needs `settings:write`.
 
 Find the member by email in the list, then change or remove them by `user.id`:
 
@@ -161,7 +161,7 @@ The answer is `201` with the member, who can be assigned tickets right away. No 
 
 - If the address has no opendesk account, one is created without a password. The person signs in with your [OIDC provider](/self-hosting/oauth-apps/#github-and-oidc-sign-in), or sets a password from **Forgot password** on the sign-in page. The provider must report the same email address as verified.
 - If the address already has an account on the instance, that account joins and keeps its own name. If the account never confirmed its address, the answer is `409` with code `email_unverified`: send an invitation instead.
-- If the person had a pending invitation, it is settled: they get the mail accounts shared with it and the teammate setup it carried.
+- If the person had a pending invitation, it is settled: they get the mail accounts shared with it and the teammate setup it carried. If it invited them as an admin, only the owner can add them; otherwise the answer is `403`.
 - If they are already a member, the answer is `409` with code `already_member`.
 
 This is for self-hosted instances, where it is on by default (`MEMBER_DIRECT_ADD`). On opendesk Cloud the answer is `403` with code `direct_add_disabled`: send an invitation instead.

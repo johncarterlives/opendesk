@@ -231,7 +231,7 @@ function PrintedMessage({ m, body, thread }: { m: Message; body: SanitizedBody; 
           <p className="flex items-center gap-1.5 font-medium text-fg-2">
             <Paperclip className="size-3" /> {t("print.attachments")}
           </p>
-          <ul className="mt-1 flex flex-col gap-0.5 pl-[18px] text-fg-2">
+          <ul className="mt-1 flex flex-col gap-0.5 ps-[18px] text-fg-2">
             {files.map((a) => (
               <li key={a.id} className="break-words">
                 {a.filename} <span className="text-fg-4">({bytes(a.size_bytes)})</span>

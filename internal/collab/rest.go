@@ -33,6 +33,8 @@ type restRequest struct {
 	headers       map[string]string
 	// limit bounds the response body read; 1 MB when zero.
 	limit int64
+	// discardResponse is for successful writes whose representation is not needed.
+	discardResponse bool
 }
 
 // errTooLarge is a response over the request's limit (a message over maxRawBytes).
@@ -98,6 +100,12 @@ func (s *service) call(ctx context.Context, a *accountRow, label string, r restR
 				return nil, ctx.Err()
 			}
 			return nil, errProviderUnavailable
+		}
+		if r.discardResponse && resp.StatusCode/100 == 2 {
+			_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, limit))
+			resp.Body.Close()
+			release()
+			return nil, nil
 		}
 		body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 		resp.Body.Close()

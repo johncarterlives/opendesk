@@ -5,7 +5,7 @@ import { Calendar, DateField } from "./date-picker";
 import { SearchInput } from "./input";
 
 // The agent app loads its catalogs before rendering (the root route's loader).
-beforeAll(() => Promise.all([loadAgentCatalogs("es"), loadAgentCatalogs("fr"), loadAgentCatalogs("cs"), loadAgentCatalogs("zh-CN")]));
+beforeAll(() => Promise.all([loadAgentCatalogs("es"), loadAgentCatalogs("fr"), loadAgentCatalogs("cs"), loadAgentCatalogs("zh-CN"), loadAgentCatalogs("he")]));
 
 afterEach(async () => { await i18n.changeLanguage("en"); });
 
@@ -44,6 +44,17 @@ it("heads the Chinese calendar with the year first", async () => {
   await i18n.changeLanguage("zh-CN");
   expect(renderToStaticMarkup(<Calendar value={new Date(2026, 2, 4)} onChange={() => {}} />)).toContain("2026年3月");
   expect(renderToStaticMarkup(<DateField value="2026-03-04" onChange={() => {}} />)).toContain("2026年3月4日");
+});
+
+it("starts the Hebrew calendar on Sunday and translates the calendar and search controls", async () => {
+  await i18n.changeLanguage("he");
+  const calendar = renderToStaticMarkup(<Calendar value={new Date(2026, 2, 4)} onChange={() => {}} />);
+  expect(calendar).toContain("מרץ 2026");
+  expect(calendar).toContain('aria-label="החודש הבא"');
+  expect(calendar.indexOf(">א׳<")).toBeGreaterThan(-1);
+  expect(calendar.indexOf(">א׳<")).toBeLessThan(calendar.indexOf(">ב׳<"));
+  expect(renderToStaticMarkup(<DateField value="2026-03-04" onChange={() => {}} />)).toContain("4 במרץ 2026");
+  expect(renderToStaticMarkup(<SearchInput value="query" onChange={() => {}} />)).toContain('aria-label="ניקוי החיפוש"');
 });
 
 it("keeps the English calendar and search labels", async () => {

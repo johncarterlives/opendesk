@@ -76,11 +76,20 @@ func TestNotificationSubjects(t *testing.T) {
 	if got := one(Note{Type: "wiki_mention", Data: map[string]any{"page_title": "Onboarding", "comment_id": "c1", "actor": map[string]any{"name": "Maya"}}}); got != "Maya mentioned you in a comment on Onboarding" {
 		t.Errorf("wiki mention: %q", got)
 	}
-	// A long preview is cut to a short excerpt.
+	// One notification quotes its message up to BodyRunes, line breaks kept and escaped.
+	longer := strings.Repeat("word ", BodyRunes/4)
 	m := Notifications(s, Batch{WorkspaceID: uuid.New(), Workspace: "Margin", Notes: []Note{{Type: "mentioned", TicketID: &tid, TicketNumber: 1, TicketSubject: "x",
-		Data: map[string]any{"preview": long}}}})
-	if strings.Contains(m.Text, long[:SnippetRunes+10]) {
-		t.Error("preview not clipped")
+		Data: map[string]any{"preview": longer}}}})
+	if strings.Contains(m.Text, strings.TrimSpace(longer)) || !strings.Contains(m.Text, longer[:SnippetRunes+10]) {
+		t.Error("preview not quoted up to BodyRunes")
+	}
+	m = Notifications(s, Batch{WorkspaceID: uuid.New(), Workspace: "Margin", Notes: []Note{{Type: "new_ticket", TicketID: &tid, TicketNumber: 7, TicketSubject: "Hi",
+		Data: map[string]any{"preview": "Hello there,\n\n\n<b>Can</b> we book the room?\nThanks"}}}})
+	if !strings.Contains(m.Text, "> Hello there,\n>\n> <b>Can</b> we book the room?\n> Thanks") {
+		t.Errorf("new ticket text body: %q", m.Text)
+	}
+	if !strings.Contains(m.HTML, "Hello there,<br><br>&lt;b&gt;Can&lt;/b&gt; we book the room?<br>Thanks") {
+		t.Error("new ticket HTML body not escaped with its line breaks")
 	}
 	// More than MaxListed: counted, with no per-ticket threading.
 	var notes []Note

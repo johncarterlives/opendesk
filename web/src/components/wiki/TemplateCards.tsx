@@ -15,9 +15,9 @@ export function StarterTemplates({ ids, onPick, busy, compact, more }: { ids: re
           {t("templates.heading")}
         </h2>
         {more && (
-          <Link to="/wiki/templates" className="ml-auto flex items-center gap-1 text-[12px] text-fg-3 transition-colors hover:text-fg">
+          <Link to="/wiki/templates" className="ms-auto flex items-center gap-1 text-[12px] text-fg-3 transition-colors hover:text-fg">
             {t("templatesPage.all")}
-            <ArrowRight className="size-3" />
+            <ArrowRight className="size-3 rtl:-scale-x-100" />
           </Link>
         )}
       </div>
@@ -30,7 +30,7 @@ export function StarterTemplates({ ids, onPick, busy, compact, more }: { ids: re
               type="button"
               disabled={busy}
               onClick={() => onPick(id)}
-              className="group flex flex-col items-start gap-1.5 rounded-lg border border-line bg-surface p-3 text-left shadow-xs outline-none transition-[border-color,box-shadow,transform] hover:border-line-strong active:scale-[0.99] disabled:opacity-60 focus-visible:shadow-[0_0_0_2px_var(--focus)] motion-reduce:transition-none"
+              className="group flex flex-col items-start gap-1.5 rounded-lg border border-line bg-surface p-3 text-start shadow-xs outline-none transition-[border-color,box-shadow,transform] hover:border-line-strong active:scale-[0.99] disabled:opacity-60 focus-visible:shadow-[0_0_0_2px_var(--focus)] motion-reduce:transition-none"
             >
               <span className="text-[18px] leading-none" aria-hidden>
                 {tpl.icon}

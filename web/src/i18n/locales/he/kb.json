@@ -1,0 +1,244 @@
+{
+  "title": "מאגר הידע",
+  "newArticle": "מאמר חדש",
+  "writeArticle": "כתיבת מאמר",
+  "viewHelpCenter": "הצגת מרכז העזרה",
+  "helpCenterSettings": "הגדרות מרכז העזרה",
+  "collections": "אוספים",
+  "newCollection": "אוסף חדש",
+  "allArticles": "כל המאמרים",
+  "allArticlesHint": "כל המאמרים במאגר הידע, כולל מאמרים שלא פורסמו.",
+  "noDescription": "עדיין אין תיאור.",
+  "noCollection": "ללא אוסף",
+  "untitled": "ללא כותרת",
+  "noExcerpt": "ללא תקציר",
+  "searchArticles": "חיפוש מאמרים",
+  "clearSearch": "ניקוי החיפוש",
+  "cancel": "ביטול",
+  "retry": "ניסיון חוזר",
+  "articleCount_one": "{{count}} מאמר",
+  "articleCount_two": "{{count}} מאמרים",
+  "articleCount_other": "{{count}} מאמרים",
+  "draftCount_one": "טיוטות: {{count}}",
+  "draftCount_two": "{{count}} טיוטות",
+  "draftCount_other": "{{count}} טיוטות",
+  "viewCount_one": "צפיות: {{n}}",
+  "viewCount_two": "{{n}} צפיות",
+  "viewCount_other": "{{n}} צפיות",
+  "stat": {
+    "articles": "מאמרים",
+    "inCollections_one": "באוסף אחד ({{count}})",
+    "inCollections_two": "ב־{{count}} אוספים",
+    "inCollections_other": "ב־{{count}} אוספים",
+    "published": "פורסם",
+    "live": "מוצגים במרכז העזרה",
+    "drafts": "טיוטות",
+    "notLive": "לא גלויים ללקוחות",
+    "views": "תצוגות",
+    "top": "הנקרא ביותר: {{title}}",
+    "noViews": "עדיין אין צפיות"
+  },
+  "filter": {
+    "all": "הכול",
+    "published": "פורסם",
+    "drafts": "טיוטות"
+  },
+  "status": {
+    "published": "פורסם",
+    "draft": "טיוטה"
+  },
+  "col": {
+    "title": "מאמר",
+    "collection": "אוסף",
+    "status": "סטטוס",
+    "views": "תצוגות",
+    "author": "מחבר",
+    "updated": "עודכן"
+  },
+  "empty": {
+    "title": "עדיין אין מאמרים",
+    "description": "אפשר לכתוב תשובות פעם אחת ולשתף אותן במענה לפניות, בווידג׳ט הצ׳אט ובמרכז העזרה.",
+    "noDrafts": "אין טיוטות",
+    "noMatch": "לא נמצאו מאמרים מתאימים",
+    "noMatchHint": "כדאי לנסות מילים אחרות או לנקות את המסננים.",
+    "noMatchFor": "אין התאמות ל״{{q}}״.",
+    "noDraftsHint": "כל המאמרים כאן פורסמו. טיוטות יופיעו כאן עם תחילת הכתיבה.",
+    "collectionTitle": "האוסף הזה ריק"
+  },
+  "error": {
+    "title": "טעינת המאמרים נכשלה"
+  },
+  "collection": {
+    "options": "אפשרויות עבור {{name}}",
+    "rename": "שינוי שם",
+    "edit": "עריכת אוסף",
+    "delete": "מחיקה",
+    "deleteTitle": "למחוק את {{name}}?",
+    "deleteBody_one": "המאמר שבאוסף יישאר במאגר הידע ללא אוסף. מספר המאמרים: {{count}}.",
+    "deleteBody_two": "{{count}} המאמרים שבאוסף יישארו במאגר הידע ללא אוסף.",
+    "deleteBody_other": "{{count}} המאמרים שבאוסף יישארו במאגר הידע ללא אוסף.",
+    "deleteEmpty": "האוסף הזה ריק.",
+    "deleteConfirm": "מחיקת אוסף",
+    "created": "האוסף נוצר",
+    "renamed": "שם האוסף שונה",
+    "create": "יצירה",
+    "save": "שמירה",
+    "name": "שם",
+    "namePlaceholder": "צעדים ראשונים",
+    "nameRequired": "יש להוסיף שם.",
+    "description": "תיאור",
+    "descriptionHint": "מוצג מתחת לכותרת האוסף במרכז העזרה.",
+    "saved": "האוסף נשמר"
+  },
+  "toast": {
+    "published": "המאמר פורסם",
+    "unpublished": "פרסום המאמר בוטל",
+    "saved": "נשמר",
+    "deleted": "המאמר נמחק"
+  },
+  "details": {
+    "title": "פרטים",
+    "status": "סטטוס",
+    "collection": "אוסף",
+    "author": "מחבר",
+    "views": "תצוגות",
+    "published": "פורסם",
+    "updated": "עודכן",
+    "url": "כתובת URL",
+    "urlHint": "כתובת המאמר במרכז העזרה שלך. גם אחרי שינוי הכתובת קישורים ישנים יובילו לכאן."
+  },
+  "editor": {
+    "notFound": "המאמר לא נמצא",
+    "uploadFailed": "העלאת התמונה נכשלה",
+    "moveTo": "העברה לאוסף",
+    "unsaved": "שינויים שלא נשמרו",
+    "savedAgo": "נשמר {{when}}",
+    "openInHelp": "פתיחה במרכז העזרה",
+    "view": "תצוגה",
+    "saveLiveHint": "שמירת השינויים במאמר שפורסם",
+    "saveDraftHint": "שמירה ללא פרסום",
+    "save": "שמירה",
+    "saveDraft": "שמירת טיוטה",
+    "publish": "פרסום",
+    "more": "פעולות נוספות",
+    "unpublish": "ביטול הפרסום",
+    "deletePublished": "המאמר יוסר מייד ממרכז העזרה שלך.",
+    "deleteDraft": "הטיוטה הזו תימחק לצמיתות.",
+    "deleteTitle": "למחוק את ״{{title}}״?",
+    "deleteArticle": "מחיקת מאמר",
+    "saveFirst": "יש לשמור לפני המחיקה",
+    "titlePlaceholder": "כותרת המאמר",
+    "excerptPlaceholder": "תקציר בשורה אחת לתוצאות החיפוש ולמרכז העזרה",
+    "uploading": "התמונה בהעלאה",
+    "bodyPlaceholder": "אפשר להתחיל לכתוב או להקליד / להוספת טבלאות, תיבות הדגשה ועוד. כותרות יעזרו לקוראים להתמצא.",
+    "advanced": "מתקדם",
+    "leaveTitle": "לצאת בלי לשמור?",
+    "leaveBody": "השינויים שלך במאמר הזה לא נשמרו.",
+    "keepEditing": "המשך עריכה",
+    "discard": "ביטול השינויים",
+    "saving": "בשמירה"
+  },
+  "clearFilters": "ניקוי המסננים",
+  "tips": {
+    "spelling": "כדאי לבדוק את האיות",
+    "fewerWords": "כדאי לנסות פחות מילים או מילים כלליות יותר",
+    "collections": "קיבוץ מאמרים באוספים",
+    "publish": "יש לפרסם את המאמר כדי שיופיע במרכז העזרה"
+  },
+  "brand": {
+    "label": "מותג",
+    "all": "כל המותגים",
+    "allHint": "משותף",
+    "search": "חיפוש מותגים",
+    "filter": "מותג: {{value}}",
+    "filterHint": "מאמרים של המותג ומאמרים משותפים",
+    "collectionHint": "מרכזי העזרה שיציגו את האוסף. בחירה ב״כל המותגים״ תשתף אותו עם כולם.",
+    "articleHint": "מרכזי העזרה שיציגו את המאמר.",
+    "fromCollection": "לפי הגדרות האוסף ״{{name}}״.",
+    "only": "רק במרכז העזרה של {{name}}"
+  },
+  "switch": {
+    "articles": "מאמרים",
+    "changelog": "יומן שינויים"
+  },
+  "changelog": {
+    "new": "עדכון חדש",
+    "view": "הצגת יומן השינויים",
+    "all": "כל העדכונים",
+    "search": "חיפוש עדכונים",
+    "loadMore": "טעינת פריטים נוספים",
+    "undated": "ללא תאריך",
+    "error": "טעינת העדכונים נכשלה",
+    "status": {
+      "scheduled": "מתוזמן"
+    },
+    "filter": {
+      "allCategories": "כל הקטגוריות",
+      "scheduled": "מתוזמן"
+    },
+    "col": {
+      "update": "עדכון",
+      "categories": "קטגוריות",
+      "date": "תאריך"
+    },
+    "empty": {
+      "title": "עדיין אין עדכונים",
+      "description": "כאן אפשר לספר ללקוחות מה התחדש, השתפר ותוקן. העדכונים יופיעו ביומן השינויים של מרכז העזרה ובפיד שלו.",
+      "noMatch": "לא נמצאו עדכונים מתאימים",
+      "noneHere": "אין כאן כלום",
+      "noneHereHint": "אין עדכונים שתואמים למסננים האלה."
+    },
+    "tips": {
+      "categories": "תיוג עדכונים כ״חדש״, ״שיפור״ או ״תיקון״",
+      "schedule": "לתזמון עדכון יש לבחור תאריך עתידי",
+      "api": "פרסום דרך ה־API מכלי הפצת הגרסאות שלך"
+    },
+    "toast": {
+      "published": "העדכון פורסם",
+      "scheduled": "העדכון תוזמן ל־{{date}}",
+      "unpublished": "פרסום העדכון בוטל",
+      "deleted": "העדכון נמחק"
+    },
+    "editor": {
+      "notFound": "העדכון לא נמצא",
+      "openInHelp": "פתיחה במרכז העזרה",
+      "saveLiveHint": "שמירת השינויים בעדכון שפורסם",
+      "schedule": "תזמון",
+      "deletePublished": "העדכון יוסר מייד מיומן השינויים ומהפיד שלו.",
+      "delete": "מחיקת עדכון",
+      "titlePlaceholder": "מה השתנה?",
+      "excerptPlaceholder": "תקציר בשורה אחת ליומן השינויים ולפיד שלו",
+      "bodyPlaceholder": "כאן אפשר לתאר את העדכון. צילומי מסך ורשימות קצרות יעזרו לקוראים להבין מה חדש.",
+      "body": "תוכן העדכון",
+      "leaveBody": "השינויים שלך בעדכון הזה לא נשמרו."
+    },
+    "details": {
+      "date": "תאריך",
+      "time": "שעה",
+      "whenPublished": "מועד הפרסום",
+      "dateEmptyHint": "ייקבע לרגע הפרסום.",
+      "dateHint": "התאריך הזה יוצג לקוראים בעדכון.",
+      "scheduledFor": "מתוזמן ל־{{date}}. עד אז העדכון יישאר מוסתר.",
+      "willSchedule": "לחיצה על ״פרסום״ תתזמן את העדכון ל־{{date}}.",
+      "categories": "קטגוריות",
+      "brandHint": "מרכזי העזרה שיציגו את העדכון.",
+      "urlHint": "כתובת העדכון במרכז העזרה. שינוי הכתובת יגרום לקישורים ישנים להפסיק לעבוד."
+    },
+    "categories": {
+      "remove": "הסרת {{name}}",
+      "create": "הוספה",
+      "search": "חיפוש קטגוריות",
+      "none": "עדיין אין קטגוריות",
+      "add": "הוספה",
+      "addFirst": "הוספת קטגוריה",
+      "empty": "אין קטגוריות",
+      "hint": "עד {{max}} קטגוריות, למשל ״חדש״, ״שיפור״ או ״תיקון״.",
+      "problem": {
+        "empty": "יש להקליד שם.",
+        "tooLong": "אפשר להזין עד {{length}} תווים.",
+        "duplicate": "הקטגוריה הזו כבר קיימת.",
+        "full": "עד {{max}} קטגוריות."
+      }
+    }
+  }
+}

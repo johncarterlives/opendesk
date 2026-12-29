@@ -166,7 +166,7 @@ function ToolStepRow({ step }: { step: AssistantStep }) {
       </div>
       {step.auto && step.preview && !working && <RanDetails preview={step.preview} />}
       {refs.length > 0 && step.status === "done" && (
-        <div className="flex flex-wrap gap-1 pl-6">
+        <div className="flex flex-wrap gap-1 ps-6">
           {refs.map((r) => (
             <RefChip key={`${r.kind}-${r.id}`} r={r} />
           ))}
@@ -182,7 +182,7 @@ function RanDetails({ preview: p }: { preview: Preview }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
-    <div className="pl-6">
+    <div className="ps-6">
       <button
         type="button"
         aria-expanded={open}
@@ -190,7 +190,7 @@ function RanDetails({ preview: p }: { preview: Preview }) {
         onClick={() => setOpen((v) => !v)}
         className={cn("inline-flex h-5 items-center gap-1 rounded-[5px] px-1 text-[11px] text-fg-3 transition-colors hover:text-fg", focusRing)}
       >
-        <ChevronRight className={cn("size-3 transition-transform duration-150 motion-reduce:transition-none", open && "rotate-90")} aria-hidden />
+        <ChevronRight className={cn("size-3 transition-transform duration-150 motion-reduce:transition-none", open ? "rotate-90" : "rtl:rotate-180")} aria-hidden />
         {open ? t("step.hideRan") : t("step.showRan")}
       </button>
       {open && (
@@ -245,7 +245,7 @@ function ChangeRow({ field, from, to }: { field: string; from: string; to: strin
         {from && (
           <>
             <span className={cn("min-w-0 rounded-[4px] px-1 line-through decoration-1", tone.red.soft, tone.red.text)}>{from}</span>
-            <ArrowRight className="size-3 shrink-0 text-fg-4" aria-hidden />
+            <ArrowRight className="size-3 shrink-0 text-fg-4 rtl:-scale-x-100" aria-hidden />
           </>
         )}
         <span className={cn("min-w-0 rounded-[4px] px-1 font-medium", tone.green.soft, tone.green.text)}>{to}</span>
@@ -277,9 +277,9 @@ function Arguments({ preview: p }: { preview: Preview }) {
             aria-expanded={open}
             aria-controls={id}
             onClick={() => setOpen((v) => !v)}
-            className={cn("ml-auto inline-flex h-5 items-center gap-1 rounded-[5px] px-1 text-fg-3 transition-colors hover:text-fg", focusRing)}
+            className={cn("ms-auto inline-flex h-5 items-center gap-1 rounded-[5px] px-1 text-fg-3 transition-colors hover:text-fg", focusRing)}
           >
-            <ChevronRight className={cn("size-3 transition-transform duration-150 motion-reduce:transition-none", open && "rotate-90")} aria-hidden />
+            <ChevronRight className={cn("size-3 transition-transform duration-150 motion-reduce:transition-none", open ? "rotate-90" : "rtl:rotate-180")} aria-hidden />
             {open ? t("approval.hideArguments") : t("approval.showArguments")}
           </button>
         )}
@@ -359,13 +359,13 @@ export function ApprovalCard({ approval, busy, onDecide }: { approval: Approval;
         </div>
       )}
       <div className="flex items-center gap-1.5 border-t border-line-soft bg-canvas px-3 py-2">
-        <span className="mr-auto text-[11px] text-fg-4">{t("approval.expires")}</span>
+        <span className="me-auto text-[11px] text-fg-4">{t("approval.expires")}</span>
         <Button size="sm" variant="ghost" disabled={busy} onClick={() => onDecide("deny")} icon={<X />}>
           {t("approval.deny")}
         </Button>
         <Button size="sm" variant="primary" disabled={busy} onClick={() => onDecide("approve")} icon={<Check />} aria-label={`${t("approval.approve")} (${name})`}>
           {t("approval.approve")}
-          <Kbd className="ml-1 hidden sm:inline-flex [&_kbd]:border-transparent [&_kbd]:bg-white/15 [&_kbd]:text-inverse-fg dark:[&_kbd]:bg-black/10">mod enter</Kbd>
+          <Kbd className="ms-1 hidden sm:inline-flex [&_kbd]:border-transparent [&_kbd]:bg-white/15 [&_kbd]:text-inverse-fg dark:[&_kbd]:bg-black/10">mod enter</Kbd>
         </Button>
       </div>
     </motion.div>

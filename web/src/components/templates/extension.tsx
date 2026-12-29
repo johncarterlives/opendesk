@@ -270,7 +270,7 @@ export function VarSuggestPopup() {
                 pick?.(it);
               }}
               onMouseEnter={() => useVarSuggest.setState({ index: i })}
-              className={cn("flex min-h-8 w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px]", i === index && "bg-hover")}
+              className={cn("flex min-h-8 w-full items-start gap-2 rounded-md px-2 py-1.5 text-start text-[12.5px]", i === index && "bg-hover")}
             >
               {it.kind === "snippet" ? (
                 <GitBranch className="mt-0.5 size-3.5 shrink-0 text-tone-violet" />

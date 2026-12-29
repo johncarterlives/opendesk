@@ -64,14 +64,14 @@ export function SelectAllBar({ loaded, selected, hasMore, loading, scope, matchi
     <div className="flex shrink-0 flex-col border-b border-line-soft text-[12px] text-fg-3">
       {/* The checkbox's centre and the count's start meet the rows' checkbox and sender's name (ThreadRow).
           Narrow, the space is the actions': the checkbox alone sets them apart, without a rule. */}
-      <div className={cn("flex min-h-9 items-center pl-10", compact ? "gap-1.5 pr-1.5" : "gap-2.5 pr-3.5")}>
+      <div className={cn("flex min-h-9 items-center ps-10", compact ? "gap-1.5 pe-1.5" : "gap-2.5 pe-3.5")}>
         <Checkbox
           checked={all ? true : selected > 0 ? "indeterminate" : false}
           disabled={!loaded}
           aria-label={selected || loading ? t("list.clear") : t("list.selectAll")}
           onCheckedChange={onToggle}
         />
-        <span className={cn("mono shrink-0 tabular-nums", compact ? "ml-[13px]" : "ml-[17px]", actions && compact && "sr-only")}>{selected ? t("list.selected", { count: selected }) : t("list.selectAll")}</span>
+        <span className={cn("mono shrink-0 tabular-nums", compact ? "ms-[13px]" : "ms-[17px]", actions && compact && "sr-only")}>{selected ? t("list.selected", { count: selected }) : t("list.selectAll")}</span>
         {actions ? (
           <div role="toolbar" aria-label={t("list.selected", { count: selected })} className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 py-1">
             {!compact && <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />}

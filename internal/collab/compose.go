@@ -50,6 +50,7 @@ type composeIn struct {
 // composed is a message ready for the provider.
 type composed struct {
 	Raw        []byte // Bcc included: Gmail and Graph read recipients from it
+	Message    *email.OutMessage
 	Recipients []string
 	To, Cc     []string
 	Bcc        []string
@@ -365,7 +366,7 @@ func (s *service) compose(ctx context.Context, p *auth.Principal, t target, in c
 	if err != nil {
 		return nil, httpx.Wrap(err)
 	}
-	return &composed{Raw: raw, Recipients: slices.Concat(to, cc, bcc), To: to, Cc: cc, Bcc: bcc, Subject: subject, HTML: body,
+	return &composed{Raw: raw, Message: msg, Recipients: slices.Concat(to, cc, bcc), To: to, Cc: cc, Bcc: bcc, Subject: subject, HTML: body,
 		MessageID: msgID, HasFiles: len(files) > 0, From: from.Email}, nil
 }
 

@@ -146,7 +146,7 @@ export default function Login() {
   const back = adding && (
     <p className="mt-7 text-center text-[12.5px] text-fg-3">
       <Link to="/" className="inline-flex items-center gap-1.5 font-medium text-fg-2 transition-colors hover:text-fg">
-        <ArrowLeft className="size-3.5" />
+        <ArrowLeft className="size-3.5 rtl:-scale-x-100" />
         {workspace ? t("accounts.back", { name: workspace.name }) : t("accounts.backPlain")}
       </Link>
     </p>

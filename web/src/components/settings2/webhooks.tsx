@@ -138,7 +138,7 @@ export function WebhookDialog({ hook, onClose, onCreated }: { hook: Webhook | nu
       description={t("webhookForm.description")}
       footer={
         <>
-          <span className="mr-auto text-xs text-danger-fg">{error}</span>
+          <span className="me-auto text-xs text-danger-fg">{error}</span>
           <Button variant="ghost" onClick={onClose}>
             {t("cancel")}
           </Button>
@@ -202,7 +202,7 @@ export function WebhookDialog({ hook, onClose, onCreated }: { hook: Webhook | nu
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <span className="text-[12.5px] font-medium">
-              {t("webhookForm.events")} <span className="mono ml-1 text-[11px] font-normal tabular-nums text-fg-4">{all ? allEvents.length : events.length}/{allEvents.length}</span>
+              {t("webhookForm.events")} <span className="mono ms-1 text-[11px] font-normal tabular-nums text-fg-4">{all ? allEvents.length : events.length}/{allEvents.length}</span>
             </span>
             <label className="flex items-center gap-2 text-[12px] text-fg-2">
               <Checkbox checked={all ? true : events.length ? "indeterminate" : false} onCheckedChange={(on) => setEvents(on ? allEvents : [])} aria-label={ui("allEvents")} />
@@ -213,7 +213,7 @@ export function WebhookDialog({ hook, onClose, onCreated }: { hook: Webhook | nu
             {eventGroups.map((g) => {
               const on = g.events.filter((e) => events.includes(e)).length;
               return (
-                <div key={g.label} className="border-b border-line-soft p-3 sm:odd:border-r">
+                <div key={g.label} className="border-b border-line-soft p-3 sm:odd:border-e">
                   <label className="mb-1.5 flex items-center gap-2 text-[12.5px] font-medium">
                     <Checkbox
                       checked={on === g.events.length ? true : on ? "indeterminate" : false}
@@ -222,7 +222,7 @@ export function WebhookDialog({ hook, onClose, onCreated }: { hook: Webhook | nu
                     />
                     {ui(g.label)}
                   </label>
-                  <div className="flex flex-col gap-1 pl-6">
+                  <div className="flex flex-col gap-1 ps-6">
                     {g.events.map((e) => (
                       <label key={e} className="mono flex items-center gap-2 text-[11.5px] text-fg-2">
                         <Checkbox checked={events.includes(e)} onCheckedChange={(v) => toggleGroup([e], v)} aria-label={e} />

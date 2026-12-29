@@ -363,7 +363,7 @@ function PolicyDialog({ policy, nextPosition, onClose }: { policy: SlaPolicy | n
       description={t("sla.dialogHint")}
       footer={
         <>
-          <span className="mr-auto text-xs text-danger-fg">{error}</span>
+          <span className="me-auto text-xs text-danger-fg">{error}</span>
           <Button variant="ghost" onClick={onClose}>
             {t("common.cancel")}
           </Button>

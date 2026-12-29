@@ -223,8 +223,8 @@ export function GroupLabel({ group, prop, ctx }: { group: Group; prop: DbPropert
 export function GroupHeading({ group, prop, ctx, folded, onFold }: { group: Group; prop: DbProperty; ctx: DbContext; folded: boolean; onFold: () => void }) {
   return (
     <div className="flex h-9 items-center pt-2">
-      <button type="button" aria-expanded={!folded} onClick={onFold} className="flex h-7 min-w-0 items-center gap-1.5 rounded-md pl-1 pr-2 transition-colors hover:bg-hover">
-        <ChevronRight className={cn("size-3.5 shrink-0 text-fg-3 transition-transform", !folded && "rotate-90")} />
+      <button type="button" aria-expanded={!folded} onClick={onFold} className="flex h-7 min-w-0 items-center gap-1.5 rounded-md ps-1 pe-2 transition-colors hover:bg-hover">
+        <ChevronRight className={cn("size-3.5 shrink-0 text-fg-3 transition-transform", !folded ? "rotate-90" : "rtl:rotate-180")} />
         <GroupLabel group={group} prop={prop} ctx={ctx} />
         <span className="mono text-[11.5px] text-fg-4">{formatCount(group.rows.length)}</span>
       </button>
@@ -275,7 +275,7 @@ export function RowFields({ row, props, ctx, inline, skip }: { row: DbRow; props
   const shown = props.filter((prop) => prop.type !== "title" && prop.id !== skip && (prop.type === "checkbox" || !isEmpty(cellValue(row, prop, ctx))));
   if (!shown.length) return null;
   const field = (prop: DbProperty) => (
-    <span key={prop.id} title={prop.name} className={cn("flex min-h-5 min-w-0 items-center gap-1.5 text-[12.5px]", inline ? "h-5 max-w-[180px] shrink-0" : "[&_.tabular-nums]:w-auto [&_.tabular-nums]:text-left")}>
+    <span key={prop.id} title={prop.name} className={cn("flex min-h-5 min-w-0 items-center gap-1.5 text-[12.5px]", inline ? "h-5 max-w-[180px] shrink-0" : "[&_.tabular-nums]:w-auto [&_.tabular-nums]:text-start")}>
       {!inline && NAMED.includes(prop.type) && prop.type !== "checkbox" && <span className="shrink-0 text-fg-4">{prop.name}</span>}
       <CellView prop={prop} row={row} ctx={ctx} wrap={!inline && LISTS.includes(prop.type)} />
       {!inline && prop.type === "checkbox" && <span className="truncate text-fg-3">{prop.name}</span>}

@@ -83,7 +83,7 @@ export function DiffView({
     >
       <div className="flex h-8 items-center gap-2 border-b border-line-soft px-3">
         <span className="min-w-0 truncate text-[12px] font-medium text-fg">{title}</span>
-        {summary && <span className="mono ml-auto shrink-0 text-[10.5px] tabular-nums text-fg-4">{summary(stats)}</span>}
+        {summary && <span className="mono ms-auto shrink-0 text-[10.5px] tabular-nums text-fg-4">{summary(stats)}</span>}
       </div>
       <div className="max-h-[180px] overflow-y-auto" data-ph-mask>
         {inline ? (

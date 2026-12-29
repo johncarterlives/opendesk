@@ -92,6 +92,7 @@
     "remove": "移除 {{name}}",
     "editAddress": "编辑 {{name}}",
     "addAddress": "添加 {{address}}",
+    "contactSuggestions": "建议的联系人",
     "openFile": "打开 {{name}}"
   }
 }

@@ -5,6 +5,7 @@ import {
   actionNeedsValue,
   aiActions,
   callFields,
+  cleanSubject,
   durationFields,
   durationHours,
   durationOpLabel,
@@ -18,7 +19,9 @@ import {
   opLabel,
   opsFor,
   phrases,
+  senderDomain,
   sentimentLabel,
+  ticketSender,
   triggerLabel,
   validDuration,
   validMergeWindow,
@@ -166,5 +169,31 @@ describe("merge into the contact's open ticket", () => {
     expect(mergeWindows("7")).toEqual([1, 2, 3, 7, 14, 30]);
     expect(mergeWindows("10")).toEqual([1, 2, 3, 7, 10, 14, 30]);
     expect(mergeWindows("99")).toEqual([1, 2, 3, 7, 14, 30]);
+  });
+});
+
+describe("mail like a ticket's", () => {
+  const msg = (direction: "inbound" | "outbound", from_email: string, kind: "reply" | "note" = "reply") => ({ kind, direction, from_email });
+
+  it("takes the sender of the first customer message, else the contact's address", () => {
+    const thread = [msg("outbound", "help@ours.test"), msg("inbound", "", "note"), msg("inbound", " Pat@Example.com "), msg("inbound", "other@example.com")];
+    expect(ticketSender(thread, "contact@example.com")).toBe("pat@example.com");
+    expect(ticketSender([msg("inbound", "")], "Visitor@Example.com")).toBe("visitor@example.com");
+    expect(ticketSender([msg("outbound", "help@ours.test")], null)).toBe("");
+  });
+
+  it("matches a whole domain with its @, and nothing for an address without one", () => {
+    expect(senderDomain("pat@Mail.Example.com")).toBe("@mail.example.com");
+    expect(senderDomain("pat")).toBe("");
+    expect(senderDomain("pat@")).toBe("");
+  });
+
+  it("matches a subject without the reply and forward prefixes it picked up, keeping tags like [EXT]", () => {
+    expect(cleanSubject("Re: Fwd: Invoice 42")).toBe("Invoice 42");
+    expect(cleanSubject("  RE[2]: fw:  AW: WG:Invoice  ")).toBe("Invoice");
+    expect(cleanSubject("[EXT] Re: Invoice")).toBe("[EXT] Re: Invoice");
+    expect(cleanSubject("Review: Q3 plan")).toBe("Review: Q3 plan");
+    expect(cleanSubject("Re:")).toBe("");
+    expect(cleanSubject("x".repeat(600))).toHaveLength(500);
   });
 });

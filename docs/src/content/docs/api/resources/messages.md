@@ -10,7 +10,7 @@ Use `tickets:read` to read messages and `tickets:write` to send replies. For [in
 | `GET` | `/v1/tickets/{id}/messages` | All messages, ascending |
 | `POST` | `/v1/tickets/{id}/messages` | Send a reply or add a note |
 | `POST` | `/v1/collab/threads/{id}/comments` | Add a comment to a Mail conversation |
-| `PATCH` | `/v1/tickets/{id}/messages/{messageId}` | Edit your own internal note |
+| `PATCH` | `/v1/tickets/{id}/messages/{messageId}` | Edit your own internal note, or one the same API key posted |
 | `DELETE` | `/v1/tickets/{id}/messages/{messageId}` | Delete a message, leaving a marker |
 | `POST` | `/v1/tickets/{id}/messages/{messageId}/restore` | Admins: bring a deleted message back |
 | `POST` | `/v1/tickets/{id}/messages/{messageId}/purge` | Admins: remove a deleted message's content for good |
@@ -153,7 +153,7 @@ These grants let the workflow post to a known conversation without reading its h
 
 ## Edit a note
 
-Agents can edit their own plain internal notes. Editing takes sanitized `body_html`, sets `edited_at`, adds a timeline entry without the note text, notifies teammates the note now mentions for the first time and publishes `message.updated`. A note in a side conversation and any reply cannot be edited.
+Agents can edit their own plain internal notes, and an API key with `tickets:write` the ones it posted itself. Editing takes sanitized `body_html`, sets `edited_at`, adds a timeline entry without the note text, notifies teammates the note now mentions for the first time and publishes `message.updated`. A note in a side conversation and any reply cannot be edited.
 
 ## Turn a note into a reply
 

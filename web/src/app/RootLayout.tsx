@@ -1,3 +1,4 @@
+import { Direction } from "radix-ui";
 import { useTranslation } from "react-i18next";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Outlet, useMatches, useNavigate, useRouterState } from "@tanstack/react-router";
@@ -49,21 +50,24 @@ function useAccountFallback() {
 }
 
 export function RootLayout() {
+  const { i18n } = useTranslation();
   useRouteTitle();
   usePageviews();
   useAccountFallback();
   useDesktopNavigation();
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider delayDuration={200} skipDelayDuration={300}>
-        <ConfirmProvider>
-          <StatusNoteProvider>
-            <Outlet />
-          </StatusNoteProvider>
-          <Toaster />
-        </ConfirmProvider>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <Direction.Provider dir={i18n.dir()}>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider delayDuration={200} skipDelayDuration={300}>
+          <ConfirmProvider>
+            <StatusNoteProvider>
+              <Outlet />
+            </StatusNoteProvider>
+            <Toaster />
+          </ConfirmProvider>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </Direction.Provider>
   );
 }
 

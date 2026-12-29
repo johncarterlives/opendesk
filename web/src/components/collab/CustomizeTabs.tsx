@@ -32,7 +32,7 @@ function Row({
   const { t } = useTranslation("collab");
   const id = useId();
   return (
-    <li className="flex h-8 items-center gap-2.5 rounded-md pr-1 hover:bg-hover/60" style={{ paddingLeft: 8 + (entry.depth ?? 0) * 16 }} title={entry.title}>
+    <li className="flex h-8 items-center gap-2.5 rounded-md pe-1 hover:bg-hover/60" style={{ paddingInlineStart: 8 + (entry.depth ?? 0) * 16 }} title={entry.title}>
       <Checkbox id={id} checked={checked} disabled={disabled} onCheckedChange={onToggle} aria-label={t("tabs.show", { name: entry.label })} />
       <label htmlFor={id} className={cn("flex min-w-0 flex-1 cursor-default items-center gap-2", disabled && "opacity-50")}>
         <span className="flex size-4 shrink-0 items-center justify-center text-fg-3 [&_svg]:size-3.5">{entry.icon}</span>
@@ -116,7 +116,7 @@ export function CustomizeTabs({
       description={t("tabs.description")}
       footer={
         <>
-          <Button variant="ghost" className="mr-auto" onClick={() => onChange(resetTabs(prefs))}>
+          <Button variant="ghost" className="me-auto" onClick={() => onChange(resetTabs(prefs))}>
             {t("tabs.reset")}
           </Button>
           <Button variant="primary" onClick={() => onOpenChange(false)}>

@@ -200,7 +200,7 @@ function RuleEditor({ rule, back }: { rule: RoutingRule | null; back: React.Reac
                 className={cn("flex flex-col gap-2 border-b border-line-soft px-4 py-3 last:border-0")}
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="w-9 shrink-0 text-right text-[11.5px] font-medium text-fg-4">{i === 0 ? t("routing.if") : draft.match === "all" ? t("routing.and") : t("routing.or")}</span>
+                  <span className="w-9 shrink-0 text-end text-[11.5px] font-medium text-fg-4">{i === 0 ? t("routing.if") : draft.match === "all" ? t("routing.and") : t("routing.or")}</span>
                   <SinglePick
                     className="w-[190px]"
                     items={fieldItems}
@@ -234,7 +234,7 @@ function RuleEditor({ rule, back }: { rule: RoutingRule | null; back: React.Reac
                   </Tooltip>
                 </div>
                 {c.field === "ai_decide" && (
-                  <div className="flex flex-col gap-2 pl-11">
+                  <div className="flex flex-col gap-2 ps-11">
                     <TextInput
                       inputSize="sm"
                       aria-label={t("routing.question")}
@@ -275,7 +275,7 @@ function RuleEditor({ rule, back }: { rule: RoutingRule | null; back: React.Reac
         <Row
           label={
             <span className="flex items-center gap-1.5">
-              <ArrowRight className="size-3.5 text-fg-3" aria-hidden />
+              <ArrowRight className="size-3.5 text-fg-3 rtl:-scale-x-100" aria-hidden />
               {t("routing.sendTo")}
             </span>
           }

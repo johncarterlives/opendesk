@@ -61,7 +61,7 @@ export default function WikiTagsPage() {
         <EmptyState art="wiki" title={t("tags.emptyTitle")} description={t("tags.emptyBody")} />
       ) : (
         <div className="flex min-h-0 flex-1">
-          <div className="flex w-[260px] shrink-0 flex-col border-r border-line">
+          <div className="flex w-[260px] shrink-0 flex-col border-e border-line">
             <div className="p-2">
               <SearchInput value={filter} onChange={setFilter} placeholder={t("tags.search")} />
             </div>
@@ -73,8 +73,8 @@ export default function WikiTagsPage() {
                   role="option"
                   aria-selected={tag === x.tag}
                   onClick={() => void navigate({ to: areaPath(area, "tags"), search: { tag: x.tag }, replace: true })}
-                  className={cn("flex h-8 w-full items-center gap-1.5 rounded-md pr-2 text-left text-[12.5px] transition-colors", tag === x.tag ? "bg-active text-fg" : "text-fg-2 hover:bg-hover hover:text-fg")}
-                  style={{ paddingLeft: 8 + x.depth * 14 }}
+                  className={cn("flex h-8 w-full items-center gap-1.5 rounded-md pe-2 text-start text-[12.5px] transition-colors", tag === x.tag ? "bg-active text-fg" : "text-fg-2 hover:bg-hover hover:text-fg")}
+                  style={{ paddingInlineStart: 8 + x.depth * 14 }}
                 >
                   <Hash className="size-3.5 shrink-0 text-tone-violet" />
                   <span className="min-w-0 flex-1 truncate">{x.tag.split("/").pop()}</span>

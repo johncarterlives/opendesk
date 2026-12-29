@@ -200,18 +200,18 @@ export function VolumeTable({ days }: { days: Day[] }) {
       <table className="w-full text-[12.5px]">
         <caption className="sr-only">{t("reports.tableCaption")}</caption>
         <thead className="sticky top-0 bg-surface">
-          <tr className="border-b border-line text-left">
+          <tr className="border-b border-line text-start">
             <th className="label-caps py-2 font-normal">{t("reports.day")}</th>
-            <th className="label-caps py-2 text-right font-normal">{t("reports.created")}</th>
-            <th className="label-caps py-2 text-right font-normal">{t("reports.solved")}</th>
+            <th className="label-caps py-2 text-end font-normal">{t("reports.created")}</th>
+            <th className="label-caps py-2 text-end font-normal">{t("reports.solved")}</th>
           </tr>
         </thead>
         <tbody>
           {[...days].reverse().map((d) => (
             <tr key={d.date} className="border-b border-line-soft">
               <td className="py-1.5 text-fg-2">{format(parseISO(d.date), datePattern("weekdayDayMonth"), { locale: dateLocale() })}</td>
-              <td className="mono py-1.5 text-right tabular-nums">{d.created}</td>
-              <td className="mono py-1.5 text-right tabular-nums text-fg-2">{d.solved}</td>
+              <td className="mono py-1.5 text-end tabular-nums">{d.created}</td>
+              <td className="mono py-1.5 text-end tabular-nums text-fg-2">{d.solved}</td>
             </tr>
           ))}
         </tbody>

@@ -142,7 +142,7 @@ export default function Automations() {
                       n: a.run_count.toLocaleString(),
                     })}
                   >
-                    <span className="mono hidden min-w-14 shrink-0 whitespace-nowrap text-right text-[11px] tabular-nums text-fg-4 sm:block">
+                    <span className="mono hidden min-w-14 shrink-0 whitespace-nowrap text-end text-[11px] tabular-nums text-fg-4 sm:block">
                       {t("automations.runs", { n: compact(a.run_count) })}
                     </span>
                   </Tooltip>

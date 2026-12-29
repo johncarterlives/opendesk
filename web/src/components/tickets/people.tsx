@@ -38,7 +38,7 @@ export function LiveViewers({ viewers, bare }: { viewers: Viewer[]; bare?: boole
         </span>
       ) : (
         <span
-          className="inline-flex h-5 min-w-0 shrink-0 animate-pop-in items-center gap-1.5 rounded-full bg-tone-green-soft pl-[3px] pr-2 text-[11px] font-medium text-tone-green motion-reduce:animate-none"
+          className="inline-flex h-5 min-w-0 shrink-0 animate-pop-in items-center gap-1.5 rounded-full bg-tone-green-soft ps-[3px] pe-2 text-[11px] font-medium text-tone-green motion-reduce:animate-none"
           data-live-presence
         >
           {stack}

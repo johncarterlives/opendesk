@@ -109,7 +109,7 @@ export function ViewIconField({
           <button
             type="button"
             aria-labelledby="view-icon-label view-icon-current"
-            className="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-line bg-surface pr-2 text-left outline-none transition-colors hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+            className="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-line bg-surface pe-2 text-start outline-none transition-colors hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--focus)]"
           >
             <span id="view-icon-current" className="min-w-0 flex-1">
               <RowPreview icon={value} name={shown} section={section} />

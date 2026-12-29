@@ -186,7 +186,24 @@
     "openApi": "Open it on the API"
   },
   "connection": {
+    "idle": "Not connected",
+    "connecting": "Connecting",
+    "live": "Live: updates appear as they happen",
+    "reconnecting": "Reconnecting. Changes will sync when the connection is back.",
+    "offline": "Offline. Retrying.",
     "lost": "Connection lost. Reconnecting, changes will sync when it is back."
+  },
+  "toast": {
+    "open": "Open",
+    "team": "View team",
+    "import": "View import",
+    "connection": "View connection",
+    "billing": "Billing",
+    "cap": "Chats go to your team until the cap resets or you raise it.",
+    "balanceLow": "Add AI usage or turn on auto-recharge to keep Ollie working.",
+    "balanceOut": "Ollie is paused and drafts are unavailable until you add a top-up.",
+    "rechargeFailed": "The payment didn't go through. Update the payment method, then turn it back on.",
+    "keyFailed": "AI features are paused until the key works again. Fix it in AI settings."
   },
   "desktop": {
     "switchServer": "Switch server",

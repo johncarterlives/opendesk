@@ -183,8 +183,8 @@ export default function SavedReplies() {
           />
         </div>
       ) : (
-        <div className="grid min-h-[520px] grid-cols-1 overflow-hidden rounded-lg border border-line bg-surface shadow-xs md:grid-cols-[300px_1fr]">
-          <div className="flex min-h-0 flex-col border-b border-line bg-sunken/50 md:border-b-0 md:border-r">
+        <div className="grid min-h-[520px] grid-cols-1 overflow-hidden rounded-lg border border-line bg-surface shadow-xs @2xl/settings:grid-cols-[300px_minmax(0,1fr)]">
+          <div className="flex min-h-0 flex-col border-b border-line bg-sunken/50 @2xl/settings:border-b-0 @2xl/settings:border-e">
             <div className="flex flex-col gap-2 border-b border-line-soft p-2.5">
               <SearchInput value={query} onChange={setQuery} placeholder={t("savedReplies.find")} />
               <span className="label-caps px-1">{t("savedReplies.count", { count: replies?.length ?? 0 })}</span>
@@ -230,7 +230,7 @@ export default function SavedReplies() {
                       onClick={() => r.id !== selected && open(r.id)}
                       aria-current={r.id === selected}
                       className={cn(
-                        "flex w-full flex-col justify-center gap-1 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-hover",
+                        "flex w-full flex-col justify-center gap-1 rounded-md px-2.5 py-2 text-start transition-colors hover:bg-hover",
                         r.id === selected && "bg-surface shadow-xs ring-1 ring-line hover:bg-surface",
                       )}
                     >
@@ -253,7 +253,7 @@ export default function SavedReplies() {
             </div>
           </div>
 
-          <div className="flex min-h-0 flex-col">
+          <div className="@container/reply flex min-h-0 min-w-0 flex-col">
             {selected === null ? (
               <div className="flex flex-1 items-center justify-center p-8">
                 <EmptyState lit={3} title={t("savedReplies.pickTitle")} description={t("savedReplies.pickHint")} />
@@ -267,7 +267,7 @@ export default function SavedReplies() {
                   if (e.target === e.currentTarget) submit();
                 }}
               >
-                <div className={cn("grid grid-cols-1 gap-3 p-5", teams.length || draft.team_id ? "sm:grid-cols-[1fr_160px_180px]" : "sm:grid-cols-[1fr_200px]")}>
+                <div className={cn("grid grid-cols-1 gap-3 p-5", teams.length || draft.team_id ? "@min-[400px]/reply:grid-cols-[1fr_160px_180px]" : "@min-[400px]/reply:grid-cols-[1fr_200px]")}>
                   <Field label={t("savedReplies.titleLabel")}>
                     {(f) => (
                       <TextInput
@@ -325,9 +325,9 @@ export default function SavedReplies() {
                   />
                   <span className="text-[11.5px] leading-4 text-fg-4">{t("savedReplies.variablesHint")}</span>
                 </div>
-                <fieldset className="mx-5 mb-5 grid grid-cols-1 gap-3 rounded-lg border border-line p-3 sm:grid-cols-2" disabled={!canEdit}>
+                <fieldset className="mx-5 mb-5 grid min-w-0 grid-cols-1 gap-3 rounded-lg border border-line p-3 @min-[400px]/reply:grid-cols-2" disabled={!canEdit}>
                   <legend className="px-1 text-[12.5px] font-medium">{t("savedReplies.actionsTitle")}</legend>
-                  <p className="text-[11.5px] leading-4 text-fg-4 sm:col-span-2">{t("savedReplies.actionsHint")}</p>
+                  <p className="text-[11.5px] leading-4 text-fg-4 @min-[400px]/reply:col-span-2">{t("savedReplies.actionsHint")}</p>
                   <Field label={t("savedReplies.addTags")} optional>
                     {(f) => <TextInput {...f} value={draft.addTags} placeholder={t("savedReplies.tagsPlaceholder")} onChange={(e) => setDraft((d) => ({ ...d, addTags: e.target.value }))} />}
                   </Field>
@@ -354,7 +354,7 @@ export default function SavedReplies() {
                   </Field>
                 </fieldset>
                 {canEdit && (
-                  <div className="flex items-center gap-2 border-t border-line bg-sunken px-5 py-3">
+                  <div className="flex flex-wrap items-center gap-2 border-t border-line bg-sunken px-5 py-3">
                     {selected !== NEW && current && (
                       <Button
                         variant="ghost"
