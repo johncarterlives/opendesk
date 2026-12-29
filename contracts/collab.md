@@ -609,8 +609,8 @@ a reply in its conversation, a new message or a forward in a conversation of its
   open: `message_id` of `POST /v1/collab/messages` and `/v1/collab/drafts` names it.
 - A reply stays in the conversation. A forward carries that one message, with its files when asked, and
   starts a conversation of its own.
-- An unsent reply belongs to the message it answers. Answering another message starts afresh, and what
-  was written is kept as a draft.
+- An unsent reply belongs to the message it answers. Answering another message starts afresh; what was
+  written is kept as a draft and comes back when its own message is answered again.
 
 ## Categories
 

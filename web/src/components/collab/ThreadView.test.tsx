@@ -297,6 +297,85 @@ it("answers or forwards an earlier message from under it, never with what was wr
   loadThread.mockRestore();
 });
 
+it("keeps an unsent answer for each message, also when saving it as a draft fails", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("requestAnimationFrame", vi.fn());
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
+  const threadId = "two-answers-thread";
+  const received = { ...detail.messages[0], thread_id: threadId, cc: [], attachments: [] };
+  const earlier = { ...received, id: "earlier", from: { name: "Earlier", email: "earlier@example.com" }, body_text: "First.", body_html: "<p>First.</p>" };
+  const newest = { ...received, id: "newest", from: { name: "Newest", email: "newest@example.com" }, body_text: "Second.", body_html: "<p>Second.</p>" };
+  detail = { ...detail, thread: { ...detail.thread, id: threadId }, messages: [earlier, newest] };
+  const loadThread = vi.spyOn(api.collab.threads, "get").mockImplementation(async () => detail);
+  const saveDraft = vi.spyOn(api.collab.drafts, "create").mockRejectedValue(new Error("offline"));
+  const updateDraft = vi.spyOn(api.collab.drafts, "update").mockResolvedValue({ ...newest, id: "earlier-draft", draft: true });
+  qc.setQueryData(qk.mailThread(threadId), detail);
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => {
+    root?.render(<QueryClientProvider client={qc}><TooltipProvider><ConfirmProvider>
+      <ThreadView threadId={threadId} onClose={() => undefined} onAction={() => undefined} markReadOnOpen={false} />
+    </ConfirmProvider></TooltipProvider></QueryClientProvider>);
+  });
+  const editable = () => host!.querySelector<HTMLElement & { editor: Editor }>('.tiptap[contenteditable="true"]')!;
+  const write = async (text: string) => {
+    await act(async () => editable().focus());
+    await act(async () => void editable().editor.commands.insertContentAt(0, `<p>${text}</p>`));
+  };
+  const footerReply = () => act(async () => host?.querySelector<HTMLButtonElement>("footer button[aria-label='Reply']")?.click());
+  const replyUnder = () => act(async () => [...host!.querySelectorAll<HTMLButtonElement>("article button")].find((b) => b.textContent === "Reply")?.click());
+  await act(async () => host?.querySelector<HTMLButtonElement>("button[aria-expanded='false'][aria-label*='Earlier']")?.click());
+
+  await footerReply();
+  await write("To the newest.");
+  // Its save fails, and an answer to the earlier message is written meanwhile.
+  await replyUnder();
+  expect(saveDraft).toHaveBeenCalledTimes(1);
+  saveDraft.mockResolvedValue({ ...newest, id: "earlier-draft", draft: true });
+  await write("To the earlier one.");
+  // Reply under the message being answered goes on with it.
+  await replyUnder();
+  expect(editable().textContent).toContain("To the earlier one.");
+  expect(saveDraft).toHaveBeenCalledTimes(1);
+
+  // Closed and answered again: each message has its own text, and a saved one goes on as the same draft.
+  const reopen = async (open: () => Promise<void>) => {
+    await act(async () => root?.unmount());
+    root = createRoot(host!);
+    await act(async () => {
+      root?.render(<QueryClientProvider client={qc}><TooltipProvider><ConfirmProvider>
+        <ThreadView threadId={threadId} onClose={() => undefined} onAction={() => undefined} markReadOnOpen={false} />
+      </ConfirmProvider></TooltipProvider></QueryClientProvider>);
+    });
+    await act(async () => host?.querySelector<HTMLButtonElement>("button[aria-expanded='false'][aria-label*='Earlier']")?.click());
+    await open();
+  };
+  await reopen(footerReply);
+  expect(editable().textContent).toContain("To the earlier one.");
+  expect(editable().textContent).not.toContain("To the newest.");
+  expect(saveDraft).toHaveBeenCalledTimes(2);
+  expect(saveDraft.mock.calls[1][0]).toMatchObject({ message_id: "earlier" });
+  await write("More.");
+  await act(async () => root?.unmount());
+  expect(updateDraft).toHaveBeenCalledTimes(1);
+  expect(updateDraft.mock.calls[0][0]).toBe("earlier-draft");
+
+  // The other answer is still there, once this one is discarded.
+  root = createRoot(host);
+  await reopen(replyUnder);
+  await act(async () => host?.querySelector<HTMLButtonElement>("footer button[aria-label^='Discard']")?.click());
+  const remove = vi.spyOn(api.collab.drafts, "remove").mockResolvedValue(undefined as never);
+  await act(async () => [...document.querySelectorAll<HTMLButtonElement>("[role=alertdialog] button, [role=dialog] button")].find((b) => b.textContent?.startsWith("Discard"))?.click());
+  expect(remove).toHaveBeenCalledTimes(1);
+  await footerReply();
+  expect(editable().textContent).toContain("To the newest.");
+  expect(editable().textContent).not.toContain("To the earlier one.");
+  for (const spy of [remove, updateDraft, saveDraft, loadThread]) spy.mockRestore();
+});
+
 it("keeps AI feedback beside the pinned composer mode switch", async () => {
   vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });

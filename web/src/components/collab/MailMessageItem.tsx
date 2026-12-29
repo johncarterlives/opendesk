@@ -217,7 +217,7 @@ export const MailMessageItem = memo(function MailMessageItem({
         )}
         <MailAttachments items={m.attachments} />
         {onAnswer && (
-          <div className="-ml-2 mt-2 flex flex-wrap items-center gap-1">
+          <div className="-ms-2 mt-2 flex flex-wrap items-center gap-1">
             <Button size="sm" variant="ghost" icon={<Reply />} onClick={() => onAnswer("reply")}>
               {t("action.reply")}
             </Button>

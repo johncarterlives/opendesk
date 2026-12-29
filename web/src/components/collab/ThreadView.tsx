@@ -327,8 +327,13 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
   /** Answers one message, or without one what was left unsent here, else the newest message. */
   const openComposer = (mode: ComposeMode, messageId?: string) => {
     if (!detail?.can_act) return;
-    setAnswering(messageId ?? unsentAnswers(threadId, mode) ?? target?.id ?? null);
     setCommentThread(null);
+    // Already writing that answer: go on with it.
+    if (!editing && composer === mode && (!messageId || messageId === answered?.id)) {
+      requestAnimationFrame(() => composerRef.current?.focus());
+      return;
+    }
+    setAnswering(messageId ?? unsentAnswers(threadId, mode) ?? target?.id ?? null);
     setEditing(null);
     setComposerDraftId(null);
     setComposer(mode);
