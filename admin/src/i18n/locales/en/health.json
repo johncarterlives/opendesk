@@ -6,6 +6,15 @@
   "on": "On",
   "off": "Off",
   "checks": {
+    "names": {
+      "Database": "Database",
+      "Event relay": "Event relay",
+      "Background jobs": "Background jobs",
+      "Platform mail": "Platform mail",
+      "Mailboxes": "Mailboxes",
+      "Webhooks": "Webhooks",
+      "Updates": "Updates"
+    },
     "title": "Checks",
     "failing_one": "{{count}} failing",
     "failing_other": "{{count}} failing",

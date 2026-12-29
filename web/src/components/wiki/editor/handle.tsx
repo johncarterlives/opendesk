@@ -145,13 +145,14 @@ function moveBlock(editor: Editor, b: Block, dir: -1 | 1) {
 }
 
 export function BlockHandle({ editor, onCopyLink }: { editor: Editor; onCopyLink: (blockId: string) => void }) {
-  const { t } = useTranslation("wiki");
+  const { t, i18n } = useTranslation("wiki");
+  const rtl = i18n.dir() === "rtl";
   const wrap = useRef<HTMLDivElement>(null);
   const [block, setBlock] = useState<Block | null>(null);
   const [menu, setMenu] = useState(false);
   const menuRef = useRef(false);
   menuRef.current = menu;
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; start: number } | null>(null);
 
   const place = useCallback((b: Block | null) => {
     const host = wrap.current?.parentElement;
@@ -162,8 +163,8 @@ export function BlockHandle({ editor, onCopyLink }: { editor: Editor; onCopyLink
     const lh = Number.parseFloat(cs.lineHeight) || 24;
     const padTop = Number.parseFloat(cs.paddingTop) || 0;
     const firstLine = b.node.isAtom ? Math.min(r.height, 32) : Math.min(r.height, lh + padTop * 2);
-    setPos({ top: r.top - hr.top + firstLine / 2 - 12, left: r.left - hr.left - 50 });
-  }, []);
+    setPos({ top: r.top - hr.top + firstLine / 2 - 12, start: (rtl ? hr.right - r.right : r.left - hr.left) - 50 });
+  }, [rtl]);
 
   useEffect(() => {
     const view = editor.view;
@@ -175,8 +176,8 @@ export function BlockHandle({ editor, onCopyLink }: { editor: Editor; onCopyLink
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const box = view.dom.getBoundingClientRect();
-        // The gutter left of the text counts as the block beside it.
-        if (e.clientY < box.top - 4 || e.clientY > box.bottom + 4 || e.clientX < box.left - 72 || e.clientX > box.right + 24) {
+        // The gutter before the text counts as the block beside it.
+        if (e.clientY < box.top - 4 || e.clientY > box.bottom + 4 || e.clientX < box.left - (rtl ? 24 : 72) || e.clientX > box.right + (rtl ? 72 : 24)) {
           if (!wrap.current?.contains(e.target as Node)) setBlock(null);
           return;
         }
@@ -198,7 +199,7 @@ export function BlockHandle({ editor, onCopyLink }: { editor: Editor; onCopyLink
       view.dom.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", onScroll, true);
     };
-  }, [editor, place, block]);
+  }, [editor, place, block, rtl]);
 
   // A block that changed under the handle (typing, a move) is looked up again.
   useEffect(() => {
@@ -263,7 +264,7 @@ export function BlockHandle({ editor, onCopyLink }: { editor: Editor; onCopyLink
   return (
     <div ref={wrap} contentEditable={false} data-print="hide" className="pointer-events-none absolute inset-0 z-10" aria-hidden={!block}>
       {block && pos && (
-        <div className="wiki-handle pointer-events-auto absolute z-10 flex items-center gap-px" style={{ top: pos.top, left: pos.left }}>
+        <div className="wiki-handle pointer-events-auto absolute z-10 flex items-center gap-px" style={{ top: pos.top, insetInlineStart: pos.start }}>
           <Tooltip content={<TwoLines a={t("editor.handle.add")} b={t("editor.handle.addHint")} />}>
             <button type="button" aria-label={t("editor.handle.add")} onClick={addBelow} className="wiki-handle-btn">
               <Plus />
@@ -285,7 +286,7 @@ export function BlockHandle({ editor, onCopyLink }: { editor: Editor; onCopyLink
                 </button>
               </M.Trigger>
             </Tooltip>
-            <MenuContent align="start" side="left" className="w-[230px]" onCloseAutoFocus={(e) => (e.preventDefault(), editor.commands.focus())}>
+            <MenuContent align="start" side={rtl ? "right" : "left"} className="w-[230px]" onCloseAutoFocus={(e) => (e.preventDefault(), editor.commands.focus())}>
               <M.Sub>
                 <M.SubTrigger className={menuItemCls}>
                   <Repeat2 />

@@ -61,7 +61,7 @@ export function LanguageTabs({
           on ? "border-transparent bg-inverse text-inverse-fg" : "border-line bg-surface text-fg-2 hover:border-line-strong hover:text-fg",
         )}
       >
-        <button type="button" role="tab" aria-selected={on} onClick={() => onChange(l)} className={cn("flex h-full items-center gap-1.5 rounded-md px-2.5 outline-none focus-visible:shadow-[0_0_0_3px_var(--focus)]", l && "pr-1.5")}>
+        <button type="button" role="tab" aria-selected={on} onClick={() => onChange(l)} className={cn("flex h-full items-center gap-1.5 rounded-md px-2.5 outline-none focus-visible:shadow-[0_0_0_3px_var(--focus)]", l && "pe-1.5")}>
           {label}
           {problems.has(l) && <span className="size-1.5 rounded-full bg-danger" aria-label={t("widget.languageProblem")} />}
         </button>
@@ -70,7 +70,7 @@ export function LanguageTabs({
             type="button"
             aria-label={t("widget.languageRemove", { name: label })}
             onClick={() => onRemove(l)}
-            className={cn("mr-1 flex size-5 items-center justify-center rounded-sm outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)] [&_svg]:size-3", on ? "text-inverse-fg/70 hover:text-inverse-fg" : "text-fg-4 hover:bg-hover hover:text-fg")}
+            className={cn("me-1 flex size-5 items-center justify-center rounded-sm outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)] [&_svg]:size-3", on ? "text-inverse-fg/70 hover:text-inverse-fg" : "text-fg-4 hover:bg-hover hover:text-fg")}
           >
             <X />
           </button>
@@ -132,7 +132,7 @@ export function TopicLabels({ topics, value, onChange }: { topics: WidgetTopic[]
             const bad = !!v.trim() && (tidy(v).length < 2 || tidy(v).length > 40 || hasMarkup(v));
             return (
               <div key={x.id} className="flex items-center gap-2 border-b border-line-soft px-3 py-2 last:border-0">
-                <span className="mono w-4 shrink-0 text-right text-[11px] tabular-nums text-fg-4">{i + 1}</span>
+                <span className="mono w-4 shrink-0 text-end text-[11px] tabular-nums text-fg-4">{i + 1}</span>
                 <TextInput
                   inputSize="sm"
                   className="min-w-0 flex-1"

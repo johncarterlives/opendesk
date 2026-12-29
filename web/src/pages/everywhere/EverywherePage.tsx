@@ -199,7 +199,7 @@ function Merged<T extends { id: string }>({
 }
 
 const lineCls =
-  "group flex w-full items-center gap-3 px-5 py-2.5 text-left outline-none transition-colors duration-100 hover:bg-hover focus-visible:bg-hover focus-visible:shadow-[inset_2px_0_0_var(--focus)]";
+  "group flex w-full items-center gap-3 px-5 py-2.5 text-start outline-none transition-colors duration-100 hover:bg-hover focus-visible:bg-hover focus-visible:shadow-[inset_2px_0_0_var(--focus)]";
 
 function TicketLine({ t: tk, ws }: { t: Ticket; ws: Membership["workspace"] }) {
   const { t } = useTranslation("workspaces");
@@ -233,7 +233,7 @@ function TicketLine({ t: tk, ws }: { t: Ticket; ws: Membership["workspace"] }) {
         </span>
       </span>
       <StatusPill status={tk.status} />
-      <span className="mono w-10 shrink-0 text-right text-[11px] text-fg-4">{relShort(tk.last_message_at)}</span>
+      <span className="mono w-10 shrink-0 text-end text-[11px] text-fg-4">{relShort(tk.last_message_at)}</span>
     </button>
   );
 }
@@ -263,7 +263,7 @@ function ThreadLine({ th, ws }: { th: MailThread; ws: Membership["workspace"] })
           {th.snippet ? ` · ${th.snippet}` : ""}
         </span>
       </span>
-      <span className="mono w-10 shrink-0 text-right text-[11px] text-fg-4">{relShort(th.last_message_at)}</span>
+      <span className="mono w-10 shrink-0 text-end text-[11px] text-fg-4">{relShort(th.last_message_at)}</span>
     </button>
   );
 }

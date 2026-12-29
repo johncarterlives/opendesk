@@ -280,7 +280,7 @@ function RunBanner({ run }: { run: AgentTestRun }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
         <span className="font-medium text-fg">{run.status === "queued" ? t("run.queued") : t("run.running", { done: number(done), total: number(run.total) })}</span>
         {run.draft && <span className={cn("inline-flex h-5 items-center rounded-sm px-1.5 text-[11px] font-medium", tone[AI_TONE].chip)}>{t("run.draft")}</span>}
-        <span className="ml-auto flex items-center gap-3 text-fg-3">
+        <span className="ms-auto flex items-center gap-3 text-fg-3">
           <span className="inline-flex items-center gap-1">
             <span className={cn("size-1.5 rounded-full", tone.green.solid)} aria-hidden />
             {t("run.passed", { n: number(run.passed) })}
@@ -340,7 +340,7 @@ function TestRow({
         }}
         className="group flex cursor-pointer items-center gap-3 px-4 py-2.5 outline-none transition-colors hover:bg-sunken focus-visible:bg-sunken"
       >
-        <ChevronRight className={cn("size-3.5 shrink-0 text-fg-4 transition-transform duration-150 motion-reduce:transition-none", open && "rotate-90")} aria-hidden />
+        <ChevronRight className={cn("size-3.5 shrink-0 text-fg-4 transition-transform duration-150 motion-reduce:transition-none", open ? "rotate-90" : "rtl:rotate-180")} aria-hidden />
         <TestStatePill state={state} className="w-[76px] justify-center" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -354,7 +354,7 @@ function TestRow({
           )}
         </div>
         <span className="hidden shrink-0 text-[11.5px] text-fg-4 md:inline">{t("expectations", { count: test.expectations.length })}</span>
-        <span className="hidden w-16 shrink-0 text-right text-[11.5px] text-fg-4 md:inline">{r?.finished_at ? relShort(r.finished_at) : ""}</span>
+        <span className="hidden w-16 shrink-0 text-end text-[11.5px] text-fg-4 md:inline">{r?.finished_at ? relShort(r.finished_at) : ""}</span>
         <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
           <Tooltip content={t("runOne")}>
             <Button square size="xs" variant="ghost" aria-label={t("runOne")} onClick={onRun} disabled={runDisabled}>
@@ -400,7 +400,7 @@ function TestDetail({ test, label }: { test: AgentTest; label: ValueLabel }) {
   const { t } = useTranslation("agentQuality");
   const r = test.last_result;
   return (
-    <div className="grid grid-cols-1 gap-5 border-t border-line-soft bg-sunken/50 px-4 py-4 pl-11 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 border-t border-line-soft bg-sunken/50 px-4 py-4 ps-11 lg:grid-cols-2">
       <div className="flex min-w-0 flex-col gap-3">
         <div className="label-caps">{t("detail.conversation")}</div>
         <ol className="flex flex-col gap-1.5">
@@ -409,7 +409,7 @@ function TestDetail({ test, label }: { test: AgentTest; label: ValueLabel }) {
               <span
                 className={cn(
                   "max-w-[90%] whitespace-pre-wrap break-words rounded-xl px-3 py-1.5 text-[12.5px] leading-[18px]",
-                  m.role === "visitor" ? "rounded-br-sm bg-inverse text-inverse-fg" : cn("rounded-tl-sm border text-fg", tone[AI_TONE].soft, tone[AI_TONE].line),
+                  m.role === "visitor" ? "rounded-ee-sm bg-inverse text-inverse-fg" : cn("rounded-ss-sm border text-fg", tone[AI_TONE].soft, tone[AI_TONE].line),
                 )}
                 data-ph-mask
               >

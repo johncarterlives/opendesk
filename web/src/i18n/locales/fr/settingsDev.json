@@ -701,6 +701,22 @@
     "nameHint": "Les tickets l’affichent au-dessus de ce que le panneau répond.",
     "nameRequired": "Indiquez un nom.",
     "renamed": "Renommé en {{name}}",
+    "nameAndIcon": "Nom et icône",
+    "nameAndIconTitle": "Nom et icône de {{name}}",
+    "saved": "{{name}} enregistré",
+    "icon": {
+      "label": "Icône",
+      "hint": "Les tickets l’affichent à côté du nom du panneau.",
+      "change": "Changer",
+      "default": "Par défaut",
+      "searchEmoji": "Rechercher un emoji",
+      "searchIcon": "Rechercher une icône",
+      "noMatch": "Aucun résultat.",
+      "tabs": {
+        "emoji": "Emoji",
+        "icon": "Icône"
+      }
+    },
     "rotateSecret": "Nouveau secret de signature",
     "remove": "Supprimer",
     "removeTitle": "Supprimer {{name}} ?",

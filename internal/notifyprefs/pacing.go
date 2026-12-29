@@ -148,6 +148,17 @@ func (p Pacing) Decide(now time.Time, cadence string, waiting []Waiting, h Histo
 	return d
 }
 
+// Room is how many emails PerHour and PerDay still allow the person now.
+func (p Pacing) Room(now time.Time, h History) int {
+	inHour := 0
+	for _, t := range h.Sent {
+		if now.Sub(t) < time.Hour {
+			inHour++
+		}
+	}
+	return max(min(p.PerHour-inHour, p.PerDay-len(h.Sent)), 0)
+}
+
 // Cooldown is the wait a step starts.
 func (p Pacing) Cooldown(step int) time.Duration {
 	return p.Cooldowns[min(max(step, 0), len(p.Cooldowns)-1)]

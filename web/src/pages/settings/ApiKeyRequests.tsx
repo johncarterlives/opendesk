@@ -205,7 +205,7 @@ export function ApiKeyRequestsDrawer({
                 <span role="columnheader" className="label-caps">{t("apiKeys.requests.col.when")}</span>
                 <span role="columnheader" className="label-caps">{t("apiKeys.requests.col.request")}</span>
                 <span role="columnheader" className="label-caps">{t("apiKeys.requests.col.status")}</span>
-                <span role="columnheader" className="label-caps text-right">{t("apiKeys.requests.col.ticket")}</span>
+                <span role="columnheader" className="label-caps text-end">{t("apiKeys.requests.col.ticket")}</span>
               </div>
               {rows.map((r) => (
                 <div
@@ -279,7 +279,7 @@ function RequestDetail({ apiKey, requestId, onBack }: { apiKey: ApiKey; requestI
   return (
     <div className="flex flex-col gap-4 px-4 py-3">
       <div>
-        <Button size="xs" variant="ghost" icon={<ArrowLeft />} onClick={onBack}>
+        <Button size="xs" variant="ghost" icon={<ArrowLeft className="rtl:-scale-x-100" />} onClick={onBack}>
           {t("apiKeys.requests.back")}
         </Button>
       </div>

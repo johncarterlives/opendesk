@@ -329,7 +329,7 @@ it("keeps AI feedback beside the pinned composer mode switch", async () => {
   await act(async () => row?.click());
   // The footer takes over feedback while the draft row is hidden.
   expect(host.textContent).not.toContain("AI draft by aidevops");
-  expect(host.querySelector("footer [role='radiogroup']")?.parentElement?.contains(footerFeedback()!)).toBe(true);
+  expect(host.querySelector("footer [role='radiogroup']")?.parentElement?.parentElement?.contains(footerFeedback()!)).toBe(true);
   await act(async () => footerFeedback()?.click());
   expect(document.querySelector("[role=dialog]")?.textContent).toContain("Feedback on this AI draft");
 });

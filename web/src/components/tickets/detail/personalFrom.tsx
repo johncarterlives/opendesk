@@ -129,7 +129,7 @@ export function ReplyToLine({
           <button
             type="button"
             aria-label={t("composer.changeReplyTo")}
-            className="group flex h-6 min-w-0 max-w-full items-center gap-1.5 rounded-sm px-1.5 text-left text-[12px] outline-none transition-colors hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--focus)] data-[state=open]:bg-hover"
+            className="group flex h-6 min-w-0 max-w-full items-center gap-1.5 rounded-sm px-1.5 text-start text-[12px] outline-none transition-colors hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--focus)] data-[state=open]:bg-hover"
           >
             <CornerDownLeft className="size-3 shrink-0 text-fg-4" aria-hidden />
             <span className="mono min-w-0 truncate text-[11.5px] text-fg-2" data-ph-mask>

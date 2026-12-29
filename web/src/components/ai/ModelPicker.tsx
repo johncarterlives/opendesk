@@ -100,7 +100,7 @@ export function ModelPicker({
           aria-label={ariaLabel}
           aria-haspopup="listbox"
           className={cn(
-            "@container group inline-flex h-9 w-full min-w-0 items-center gap-2.5 rounded-md border border-line bg-surface pl-2 pr-2.5 text-left shadow-xs outline-none transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus-visible:border-focus-line focus-visible:shadow-[0_0_0_3px_var(--focus)] disabled:pointer-events-none disabled:opacity-60",
+            "@container group inline-flex h-9 w-full min-w-0 items-center gap-2.5 rounded-md border border-line bg-surface ps-2 pe-2.5 text-start shadow-xs outline-none transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus-visible:border-focus-line focus-visible:shadow-[0_0_0_3px_var(--focus)] disabled:pointer-events-none disabled:opacity-60",
             className,
           )}
         >
@@ -219,10 +219,10 @@ function Row({
           <span className="truncate text-[12.5px] font-medium">{title}</span>
           {badge && <span className="shrink-0 rounded-xs bg-hover px-1 text-[10px] text-fg-3">{badge}</span>}
         </span>
-        <span className="mt-px flex min-w-0 items-center gap-1.5 text-[11px] text-fg-3 [&>span+span]:before:mr-1.5 [&>span+span]:before:content-['·']">{meta}</span>
+        <span className="mt-px flex min-w-0 items-center gap-1.5 text-[11px] text-fg-3 [&>span+span]:before:me-1.5 [&>span+span]:before:content-['·']">{meta}</span>
       </span>
       {(price || typical) && (
-        <span className="flex shrink-0 flex-col items-end text-right text-[10.5px] leading-4" title={price ? t("model.priceHint") : undefined}>
+        <span className="flex shrink-0 flex-col items-end text-end text-[10.5px] leading-4" title={price ? t("model.priceHint") : undefined}>
           {price && <span className="mono text-fg-3">{price}</span>}
           {typical && <span className="text-fg-4">{typical}</span>}
         </span>

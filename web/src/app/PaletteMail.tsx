@@ -41,7 +41,7 @@ export function MailResults({ threads, query, accounts, link }: { threads: MailT
             // Found by the server, in the body too: the query keeps it ranked with the rest.
             keywords={[query]}
             icon={<span className="flex size-4 shrink-0 items-center justify-center"><AccountDot color={account?.color ?? "gray"} title={account ? accountName(account) : undefined} /></span>}
-            hint={<span className="mono inline-block text-right sm:min-w-[12ch]">{relShort(th.last_message_at)}</span>}
+            hint={<span className="mono inline-block text-end sm:min-w-[12ch]">{relShort(th.last_message_at)}</span>}
             {...link({ to: "/mail/$box/{-$threadId}", params: { box: "all", threadId: th.id }, search: {} })}
           >
             <span className="max-w-[40%] shrink-0 truncate" data-ph-mask>

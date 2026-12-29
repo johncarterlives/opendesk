@@ -50,7 +50,7 @@ export function EmailMailboxes() {
                   {m.ai_answers_mode === "send" ? t("email.send") : t("email.draft")}
                 </span>
                 {m.ai_answers_outside_hours && <span className="hidden shrink-0 text-[11.5px] text-fg-3 sm:inline">{t("email.outsideHours")}</span>}
-                <ChevronRight className="size-3.5 shrink-0 text-fg-4 transition-colors group-hover:text-fg-2" aria-hidden />
+                <ChevronRight className="size-3.5 shrink-0 text-fg-4 transition-colors group-hover:text-fg-2 rtl:-scale-x-100" aria-hidden />
               </Link>
             </li>
           ))}

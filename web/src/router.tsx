@@ -1040,6 +1040,11 @@ const sAutomations = settingsPage("/automations", "automations", () => import(".
 const sAutomationEdit = createRoute({
   getParentRoute: () => settingsLayout,
   path: "/automations/$automationId",
+  // `from` and `subject` prefill a new automation for mail like a ticket's (the ticket menu's "Filter messages like this").
+  validateSearch: (s: Record<string, unknown>): { from?: string; subject?: string } => ({
+    from: str(s.from)?.trim().slice(0, 320) || undefined,
+    subject: str(s.subject)?.trim().slice(0, 500) || undefined,
+  }),
   loader: ({ context }) => {
     const qc = context.queryClient;
     void qc.prefetchQuery(q.mailboxes());

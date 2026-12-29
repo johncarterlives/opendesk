@@ -177,7 +177,7 @@ export function AddFrom({ space, workspaces, data, active, onActive, labels, onT
                     const on = hasItem(space, o.item);
                     return (
                       <li key={itemKey(o.item)}>
-                        <label className="flex h-8 cursor-default items-center gap-2 rounded-md pr-2 transition-colors hover:bg-hover/60" style={{ paddingLeft: 8 + (o.depth ?? 0) * 16 }}>
+                        <label className="flex h-8 cursor-default items-center gap-2 rounded-md pe-2 transition-colors hover:bg-hover/60" style={{ paddingInlineStart: 8 + (o.depth ?? 0) * 16 }}>
                           <Checkbox checked={on} onCheckedChange={(v) => onToggle(o.item, v)} aria-label={o.label} />
                           <span className="flex size-4 shrink-0 items-center justify-center text-fg-3 [&_svg]:size-3.5">{o.icon}</span>
                           <span className="min-w-0 flex-1 truncate text-[12.5px] text-fg">{o.label}</span>
@@ -287,7 +287,7 @@ function SpaceEditor({ target, make }: { target: EditorTarget; make: () => Space
           {starter && published && (
             <Button
               variant="danger"
-              className="mr-auto"
+              className="me-auto"
               onClick={() =>
                 confirm.show(
                   t("editor.removeStarterBody"),
@@ -303,7 +303,7 @@ function SpaceEditor({ target, make }: { target: EditorTarget; make: () => Space
               {t("editor.removeStarter")}
             </Button>
           )}
-          {tried && general.length > 0 && <span className="mr-auto text-[12px] text-danger-fg">{t(`editor.problems.${general[0]}`)}</span>}
+          {tried && general.length > 0 && <span className="me-auto text-[12px] text-danger-fg">{t(`editor.problems.${general[0]}`)}</span>}
           <Button variant="ghost" onClick={ask}>
             {ui("cancel")}
           </Button>
@@ -341,7 +341,7 @@ function SpaceEditor({ target, make }: { target: EditorTarget; make: () => Space
               {(tried || draft.name.length > LIMITS.name) && nameProblem && <Problem>{t(`editor.problems.${nameProblem.code}`)}</Problem>}
             </div>
           </div>
-          <div className="flex flex-wrap items-start gap-x-8 gap-y-3 sm:pl-11">
+          <div className="flex flex-wrap items-start gap-x-8 gap-y-3 sm:ps-11">
             <div>
               <div className="mb-1.5 text-[12px] font-medium text-fg-2">{t("editor.icon")}</div>
               <div role="radiogroup" aria-label={t("editor.icon")} className="grid grid-cols-[repeat(13,1.75rem)] gap-0.5 max-sm:grid-cols-[repeat(9,1.75rem)]">

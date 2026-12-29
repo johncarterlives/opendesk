@@ -49,8 +49,10 @@
   --line-strong: #d6d6d6;
   --fg: #0a0a0a;
   --fg-2: #4a4a4a;
-  --fg-3: #737373;
-  --fg-4: #a3a3a3;
+  /* fg-3 and fg-4 read at 4.5:1 or more (WCAG AA) on every light surface, the
+     chrome, hover, active and the tinted reply and note frames included. */
+  --fg-3: #5c5c5c;
+  --fg-4: #6b6b6b;
   --inverse: #0a0a0a;
   --inverse-hover: #262626;
   --inverse-fg: #ffffff;
@@ -155,8 +157,10 @@
   --line-strong: #3c3d42;
   --fg: #f7f7f7;
   --fg-2: #c4c4c4;
-  --fg-3: #8f8f8f;
-  --fg-4: #5f5f5f;
+  /* fg-3 and fg-4 read at 4.5:1 or more (WCAG AA) on every dark surface, the
+     amber comment note included, and stay a visible step apart. */
+  --fg-3: #ababab;
+  --fg-4: #959595;
   --inverse: #f7f7f7;
   --inverse-hover: #e4e4e4;
   --inverse-fg: #0a0a0a;
@@ -330,7 +334,7 @@
   --animate-card-float: card-float 700ms var(--ease-out-expo) both;
   --animate-rise-in: rise-in 420ms var(--ease-out-expo) both;
   --animate-fade-in: fade-in 160ms ease-out;
-  --animate-slide-in-right: slide-in-right 220ms var(--ease-out-soft);
+  --animate-slide-in-end: slide-in-end 220ms var(--ease-out-soft);
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
   --animate-pulse-soft: pulse-soft 2s ease-in-out infinite;
   /* A teammate on a ticket right now: their avatar's green ring breathes, slowly. */
@@ -344,7 +348,7 @@
   --animate-pop-out: pop-out 120ms ease-in forwards;
   --animate-dialog-out: dialog-out 140ms ease-in forwards;
   --animate-fade-out: fade-out 140ms ease-in forwards;
-  --animate-slide-out-right: slide-out-right 160ms ease-in forwards;
+  --animate-slide-out-end: slide-out-end 160ms ease-in forwards;
   --animate-check-pop: check-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
   --animate-bell-ring: bell-ring 700ms ease-in-out;
   --animate-route-in: route-in 220ms var(--ease-out-expo) both;
@@ -478,8 +482,8 @@
 @keyframes fade-out {
   to { opacity: 0; }
 }
-@keyframes slide-out-right {
-  to { transform: translateX(16px); opacity: 0; }
+@keyframes slide-out-end {
+  to { transform: translateX(var(--slide-end, 16px)); opacity: 0; }
 }
 
 @keyframes pop-in {
@@ -519,8 +523,8 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
-@keyframes slide-in-right {
-  from { transform: translateX(16px); opacity: 0; }
+@keyframes slide-in-end {
+  from { transform: translateX(var(--slide-end, 16px)); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
 @keyframes shimmer {
@@ -554,6 +558,13 @@
 }
 
 @layer base {
+  html[dir="rtl"] { --slide-end: -16px; }
+
+  html:lang(he) {
+    --font-sans: "Geist Variable", "SF Hebrew", "Arial Hebrew", "Segoe UI", "Noto Sans Hebrew", Arial, system-ui, sans-serif;
+    --font-mono: "Geist Mono Variable", "SF Hebrew", "Arial Hebrew", "Segoe UI", "Noto Sans Hebrew", ui-monospace, monospace;
+  }
+
   html {
     font-family: var(--font-sans);
     font-size: 16px;
@@ -635,6 +646,8 @@
     -moz-appearance: textfield;
     appearance: textfield;
   }
+  /* Browsers centre a header cell unless its row asks for a side by name, and "start" is no side. */
+  tr.text-start > th { text-align: inherit; }
 }
 
 @layer components {
@@ -645,6 +658,7 @@
   }
   /* Small tracked-uppercase eyebrow: section labels, stat labels, menu groups. */
   .heading { font-weight: 600; letter-spacing: -0.025em; color: var(--fg); }
+  html:lang(he) :is(.label-caps, .heading, .mono) { letter-spacing: normal; }
   .label-caps {
     font-size: 10px;
     line-height: 14px;
@@ -671,6 +685,8 @@
     overflow-wrap: anywhere;
   }
   .prose-od > * + * { margin-top: 0.65em; }
+  /* A draft written in Gmail (collab/gmailLines.ts): its lines are divs with no space between, as Gmail shows them. */
+  .prose-od.mail-lines > div:not(.react-renderer) + div:not(.react-renderer) { margin-top: 0; }
   .prose-od p:empty { min-height: 1em; }
   .prose-od a { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line-strong); }
   .prose-od a:hover { text-decoration-color: var(--fg); }
@@ -702,7 +718,7 @@
 
   /* A one-line subject, name or preview is cut at the end of its own text, whichever way it
      reads, and stays beside its row's icons. */
-  .truncate[dir="auto"] { text-align: left; }
+  .truncate[dir="auto"] { text-align: -webkit-match-parent; text-align: match-parent; }
   .prose-od.prose-lg { font-size: 15.5px; line-height: 1.7; }
 
   /* Template tags in editors (contracts/templates.md): a soft pill, red when unknown. */
@@ -729,7 +745,7 @@
   .nav-row-menu:is(:hover, :has(:focus-visible), :has([data-state="open"])) > [data-row-more] { opacity: 1; pointer-events: auto; }
   /* !important: the row's own padding utility (px-2) is in a later layer and would win, leaving
      the ⋯ button on top of what the row keeps visible (an account's warning, a waiting chip). */
-  .nav-row-menu:is(:hover, :has(:focus-visible), :has([data-state="open"])) > :is(a, button:not([data-row-more])):not(:has([data-count])) { padding-right: 2rem !important; }
+  .nav-row-menu:is(:hover, :has(:focus-visible), :has([data-state="open"])) > :is(a, button:not([data-row-more])):not(:has([data-count])) { padding-inline-end: 2rem !important; }
   @media (prefers-reduced-motion: reduce) {
     .nav-row-menu [data-count],
     .nav-row-menu > [data-row-more] { transition: none; }

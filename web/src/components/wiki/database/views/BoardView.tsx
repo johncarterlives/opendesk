@@ -69,12 +69,12 @@ function Column({ group, prop, p, dnd, settings, onFold }: { group: Group; prop:
         target && "shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--db-bar)_45%,transparent)]",
       )}
     >
-      <header className="flex h-10 items-center gap-1.5 pl-2.5 pr-1.5">
+      <header className="flex h-10 items-center gap-1.5 ps-2.5 pe-1.5">
         <span className="flex min-w-0 items-center">
           <GroupLabel group={group} prop={prop} ctx={p.ctx} />
         </span>
         <span className="mono text-[11.5px] text-fg-4">{formatCount(group.rows.length)}</span>
-        <span className="ml-auto flex items-center opacity-0 transition-opacity focus-within:opacity-100 group-hover/col:opacity-100 [@media(hover:none)]:opacity-100">
+        <span className="ms-auto flex items-center opacity-0 transition-opacity focus-within:opacity-100 group-hover/col:opacity-100 [@media(hover:none)]:opacity-100">
           <button type="button" aria-label={t("db.board.fold", { name })} title={t("db.board.fold", { name })} onClick={onFold} className="flex size-6 items-center justify-center rounded-md text-fg-4 hover:bg-hover hover:text-fg">
             <ChevronsRightLeft className="size-3.5" />
           </button>

@@ -3,6 +3,7 @@
 // Collab mail sections, so every row lines up.
 
 import { useTranslation } from "react-i18next";
+import { i18n } from "@/i18n";
 import { motion, useReducedMotion } from "motion/react";
 import { ChevronDown } from "lucide-react";
 import { createContext, useContext, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -19,7 +20,7 @@ import type { EditSource } from "@/lib/collab/sidebarEditModel";
 // The two row shapes share one element so the icon never moves while the label
 // fades and the column narrows.
 export const rowBase =
-  "group relative isolate flex items-center rounded-md text-left text-[12.5px] outline-none transition-[width,background-color,color] duration-200 ease-out focus-visible:shadow-[0_0_0_2px_var(--focus)] motion-reduce:transition-none [&>svg]:size-[15px] [&>svg]:shrink-0 [&>svg]:transition-colors";
+  "group relative isolate flex items-center rounded-md text-start text-[12.5px] outline-none transition-[width,background-color,color] duration-200 ease-out focus-visible:shadow-[0_0_0_2px_var(--focus)] motion-reduce:transition-none [&>svg]:size-[15px] [&>svg]:shrink-0 [&>svg]:transition-colors";
 export const rowShape = (rail: boolean) => (rail ? "mx-3 h-8 w-8 justify-center" : "mx-2.5 h-7 w-[calc(100%-1.25rem)] gap-2.5 px-2");
 export const rowIdle = "text-fg-2 hover:bg-chrome-hover hover:text-fg [&>svg]:text-fg-3 hover:[&>svg]:text-fg-2";
 // The current row: its grey pill glides between rows (ActivePill), so the row
@@ -106,7 +107,7 @@ export function litLink(who: Opener | null, target: string, place: string, conte
 export function NavTip({ rail, label, children }: { rail: boolean; label: string; children: React.ReactElement }) {
   if (!rail) return children;
   return (
-    <Tooltip content={label} side="right">
+    <Tooltip content={label} side={i18n.dir() === "rtl" ? "left" : "right"}>
       {children}
     </Tooltip>
   );
@@ -116,7 +117,7 @@ export function Count({ n, rail }: { n: number | null | undefined; rail: boolean
   if (n === null || n === undefined || rail) return null;
   // data-count: a row with a menu fades it for its ⋯ button (app.css .nav-row-menu).
   return (
-    <span data-count="" className="ml-auto flex shrink-0">
+    <span data-count="" className="ms-auto flex shrink-0">
       <AnimatedNumber
         value={Math.min(n, 1000)}
         format={(v) => (v >= 1000 ? "999+" : String(Math.round(v)))}
@@ -210,16 +211,16 @@ export function Section({
               data-sidebar-row={edit?.key}
               data-renamable={edit ? "true" : undefined}
               {...dragProps}
-              className="label-caps flex min-w-0 flex-1 items-center gap-1 text-left outline-none transition-colors hover:text-fg-2 focus-visible:text-fg"
+              className="label-caps flex min-w-0 flex-1 items-center gap-1 text-start outline-none transition-colors hover:text-fg-2 focus-visible:text-fg"
             >
               {emoji && <span aria-hidden className="text-[11px] normal-case leading-none tracking-normal">{emoji}</span>}
               <span className="truncate">{title}</span>
-              {mark && <span className="ml-0.5 flex shrink-0 normal-case tracking-normal">{mark}</span>}
+              {mark && <span className="ms-0.5 flex shrink-0 normal-case tracking-normal">{mark}</span>}
               <ChevronDown
                 aria-hidden
                 className={cn(
                   "size-3 shrink-0 transition-[transform,opacity] duration-200",
-                  folded ? "-rotate-90 opacity-100" : "opacity-0 group-hover/section:opacity-100",
+                  folded ? "-rotate-90 rtl:rotate-90 opacity-100" : "opacity-0 group-hover/section:opacity-100",
                 )}
               />
             </button>
@@ -335,12 +336,12 @@ export function WaitDot({ size = "size-1.5" }: { size?: string }) {
 export function WaitingBadge({ n, rail }: { n: number; rail: boolean }) {
   const { t } = useTranslation("shell");
   if (!n) return null;
-  if (rail) return <span className="absolute left-1 top-1"><WaitDot /></span>;
+  if (rail) return <span className="absolute start-1 top-1"><WaitDot /></span>;
   return (
     <span
       title={t("nav.waitingCount", { count: n })}
       aria-label={t("nav.waitingCount", { count: n })}
-      className="ml-auto inline-flex h-[18px] shrink-0 items-center gap-1 rounded-[5px] bg-tone-red-soft pl-1.5 pr-[5px] text-[10.5px] font-semibold tabular-nums text-tone-red"
+      className="ms-auto inline-flex h-[18px] shrink-0 items-center gap-1 rounded-[5px] bg-tone-red-soft ps-1.5 pe-[5px] text-[10.5px] font-semibold tabular-nums text-tone-red"
     >
       <WaitDot size="size-[5px]" />
       {n > 99 ? "99+" : n}

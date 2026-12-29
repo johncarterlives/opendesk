@@ -61,7 +61,7 @@ export function TicketPreview({ ticket: t, onOpen, onReply }: { ticket: Ticket; 
           <PriorityPill priority={t.priority} label={display.priority(t.priority)} hue={display.priorityTone(t.priority)} />
           {slaAtRisk(sla) && <SlaPill ticket={t} />}
           <TicketTeamChips t={t} ctx={teams} />
-          <span className="ml-1 flex shrink-0 items-center gap-1.5 text-xs">
+          <span className="ms-1 flex shrink-0 items-center gap-1.5 text-xs">
             {t.assignee ? (
               <>
                 <Avatar name={t.assignee.name} src={t.assignee.avatar_url} size="xs" />
@@ -75,7 +75,7 @@ export function TicketPreview({ ticket: t, onOpen, onReply }: { ticket: Ticket; 
             type="button"
             aria-expanded={more}
             onClick={() => setMore((m) => !m)}
-            className="ml-auto flex h-6 items-center gap-1 rounded-sm px-1.5 text-xs text-fg-3 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:ring-1 focus-visible:ring-line-strong"
+            className="ms-auto flex h-6 items-center gap-1 rounded-sm px-1.5 text-xs text-fg-3 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:ring-1 focus-visible:ring-line-strong"
           >
             {more ? tr("preview.less") : tr("preview.more")}
             <ChevronDown className={cn("size-3 transition-transform duration-150", more && "rotate-180")} />

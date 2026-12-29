@@ -162,7 +162,7 @@ export function DayNav({ page }: { page: WikiPage }) {
     <div className="mb-3 flex items-center gap-0.5">
       <Tooltip content={t("journal.previous")}>
         <Button square variant="ghost" size="sm" aria-label={t("journal.previous")} onClick={() => void shift(-1)}>
-          <ChevronLeft className="size-4" />
+          <ChevronLeft className="size-4 rtl:-scale-x-100" />
         </Button>
       </Tooltip>
       <Popover
@@ -186,7 +186,7 @@ export function DayNav({ page }: { page: WikiPage }) {
       </Popover>
       <Tooltip content={t("journal.next")}>
         <Button square variant="ghost" size="sm" aria-label={t("journal.next")} onClick={() => void shift(1)}>
-          <ChevronRight className="size-4" />
+          <ChevronRight className="size-4 rtl:-scale-x-100" />
         </Button>
       </Tooltip>
       {isoDay(new Date()) !== page.daily_date && (

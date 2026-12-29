@@ -33,8 +33,8 @@
   --line-strong: #d6d6d6;
   --fg: #0a0a0a;
   --fg-2: #4a4a4a;
-  --fg-3: #737373;
-  --fg-4: #a3a3a3;
+  --fg-3: #5c5c5c;
+  --fg-4: #6b6b6b;
   --inverse: #0a0a0a;
   --inverse-hover: #262626;
   --inverse-fg: #ffffff;
@@ -131,8 +131,8 @@
   --line-strong: #3c3d42;
   --fg: #f7f7f7;
   --fg-2: #c4c4c4;
-  --fg-3: #8f8f8f;
-  --fg-4: #5f5f5f;
+  --fg-3: #ababab;
+  --fg-4: #959595;
   --inverse: #f7f7f7;
   --inverse-hover: #e4e4e4;
   --inverse-fg: #0a0a0a;
@@ -278,7 +278,7 @@
   --animate-card-float: card-float 700ms var(--ease-out-expo) both;
   --animate-rise-in: rise-in 420ms var(--ease-out-expo) both;
   --animate-fade-in: fade-in 160ms ease-out;
-  --animate-slide-in-right: slide-in-right 220ms var(--ease-out-soft);
+  --animate-slide-in-end: slide-in-end 220ms var(--ease-out-soft);
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
   --animate-pulse-soft: pulse-soft 2s ease-in-out infinite;
   /* A customer waiting in live chat with nobody on it: a slow red wash (under one cycle a
@@ -290,7 +290,7 @@
   --animate-pop-out: pop-out 120ms ease-in forwards;
   --animate-dialog-out: dialog-out 140ms ease-in forwards;
   --animate-fade-out: fade-out 140ms ease-in forwards;
-  --animate-slide-out-right: slide-out-right 160ms ease-in forwards;
+  --animate-slide-out-end: slide-out-end 160ms ease-in forwards;
   --animate-check-pop: check-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
   --animate-bell-ring: bell-ring 700ms ease-in-out;
   --animate-route-in: route-in 220ms var(--ease-out-expo) both;
@@ -424,8 +424,8 @@
 @keyframes fade-out {
   to { opacity: 0; }
 }
-@keyframes slide-out-right {
-  to { transform: translateX(16px); opacity: 0; }
+@keyframes slide-out-end {
+  to { transform: translateX(var(--slide-end, 16px)); opacity: 0; }
 }
 
 @keyframes pop-in {
@@ -455,8 +455,8 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
-@keyframes slide-in-right {
-  from { transform: translateX(16px); opacity: 0; }
+@keyframes slide-in-end {
+  from { transform: translateX(var(--slide-end, 16px)); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
 @keyframes shimmer {
@@ -486,6 +486,13 @@
 }
 
 @layer base {
+  html[dir="rtl"] { --slide-end: -16px; }
+
+  html:lang(he) {
+    --font-sans: "Geist Variable", "SF Hebrew", "Arial Hebrew", "Segoe UI", "Noto Sans Hebrew", Arial, system-ui, sans-serif;
+    --font-mono: "Geist Mono Variable", "SF Hebrew", "Arial Hebrew", "Segoe UI", "Noto Sans Hebrew", ui-monospace, monospace;
+  }
+
   html {
     font-family: var(--font-sans);
     font-size: 16px;
@@ -545,6 +552,7 @@
   }
   /* Small tracked-uppercase eyebrow: section labels, stat labels, menu groups. */
   .heading { font-weight: 600; letter-spacing: -0.025em; color: var(--fg); }
+  html:lang(he) :is(.label-caps, .heading, .mono) { letter-spacing: normal; }
   .label-caps {
     font-size: 10px;
     line-height: 14px;

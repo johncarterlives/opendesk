@@ -75,7 +75,7 @@ export default function Jobs() {
           onChange={(s) => void navigate({ search: (p) => ({ ...p, state: s === "retryable" ? undefined : s }), replace: true })}
           options={states.map((s) => ({ value: s, label: stateLabel(s), count: counts[s] }))}
         />
-        <div className="ml-auto w-[240px]">
+        <div className="ms-auto w-[240px]">
           <Select
             size="sm"
             aria-label={t("kindLabel")}
@@ -115,7 +115,7 @@ export default function Jobs() {
                 {rows.map((j) => (
                   <Fragment key={j.id}>
                     <tr className={cn("border-b border-line-soft", open.has(j.id) && "bg-sunken")}>
-                      <TD className="w-8 !pr-0">
+                      <TD className="w-8 !pe-0">
                         <button
                           type="button"
                           aria-expanded={open.has(j.id)}
@@ -123,7 +123,7 @@ export default function Jobs() {
                           onClick={() => toggle(j.id)}
                           className="flex size-6 items-center justify-center rounded-md text-fg-3 hover:bg-hover hover:text-fg"
                         >
-                          <ChevronRight className={cn("size-3.5 transition-transform duration-150 motion-reduce:transition-none", open.has(j.id) && "rotate-90")} />
+                          <ChevronRight className={cn("size-3.5 transition-transform duration-150 motion-reduce:transition-none", open.has(j.id) ? "rotate-90" : "rtl:-scale-x-100")} />
                         </button>
                       </TD>
                       <TD>
@@ -231,7 +231,7 @@ function JobDetails({ job }: { job: AdminJob }) {
           <span className="label-caps">{t("details.args")}</span>
           <CopyButton value={args} label={t("details.copyArgs")} />
         </div>
-        <pre className="mono max-h-[280px] overflow-auto rounded-md border border-line bg-surface px-3 py-2 text-[11.5px] leading-[18px] text-fg">{args}</pre>
+        <pre dir="ltr" className="mono max-h-[280px] overflow-auto rounded-md border border-line bg-surface px-3 py-2 text-[11.5px] leading-[18px] text-fg">{args}</pre>
       </div>
       <div className="flex min-w-0 flex-col gap-3">
         {job.last_error && (
@@ -242,7 +242,7 @@ function JobDetails({ job }: { job: AdminJob }) {
               </span>
               <CopyButton value={job.last_error} label={t("details.copyError")} />
             </div>
-            <pre className="mono max-h-[200px] overflow-auto whitespace-pre-wrap break-words rounded-md border border-tone-red-line bg-tone-red-soft px-3 py-2 text-[11.5px] leading-[18px] text-fg">
+            <pre dir="ltr" className="mono max-h-[200px] overflow-auto whitespace-pre-wrap break-words rounded-md border border-tone-red-line bg-tone-red-soft px-3 py-2 text-[11.5px] leading-[18px] text-fg">
               {job.last_error}
             </pre>
           </div>

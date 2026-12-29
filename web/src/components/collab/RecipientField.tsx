@@ -90,7 +90,7 @@ export function RecipientField({
         <span className="w-9 shrink-0 text-xs text-fg-3">{label}</span>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1 py-1">
           {values.map((v) => (
-            <span key={v} className="mono inline-flex h-5 items-center gap-1 rounded-sm bg-hover pl-1.5 pr-0.5 text-[11.5px] animate-pop-in motion-reduce:animate-none" data-ph-mask>
+            <span key={v} className="mono inline-flex h-5 items-center gap-1 rounded-sm bg-hover ps-1.5 pe-0.5 text-[11.5px] animate-pop-in motion-reduce:animate-none" data-ph-mask>
               {v}
               <button
                 type="button"
@@ -175,13 +175,13 @@ export function RecipientField({
         </div>
         {end}
       </div>
-      {error && <p role="alert" className="px-3 pb-1.5 pl-[56px] text-[11.5px] text-danger-fg">{error}</p>}
+      {error && <p role="alert" className="px-3 pb-1.5 ps-[56px] text-[11.5px] text-danger-fg">{error}</p>}
       {showList && (
         <div
           id={listId}
           role="listbox"
           aria-label={t("composer.suggestions")}
-          className="absolute left-[52px] top-full z-30 mt-1 w-[300px] overflow-hidden rounded-lg border border-line bg-raised p-1 shadow-pop animate-pop-in motion-reduce:animate-none"
+          className="absolute start-[52px] top-full z-30 mt-1 w-[300px] overflow-hidden rounded-lg border border-line bg-raised p-1 shadow-pop animate-pop-in motion-reduce:animate-none"
         >
           {options.map((a, i) => (
             <button
@@ -194,7 +194,7 @@ export function RecipientField({
                 pick(a);
               }}
               onMouseEnter={() => setIndex(i)}
-              className={cn("flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[12.5px]", i === index && "bg-hover")}
+              className={cn("flex h-8 w-full items-center gap-2 rounded-md px-2 text-start text-[12.5px]", i === index && "bg-hover")}
             >
               <Avatar name={a.name || a.email} size="xs" />
               <span className="min-w-0 flex-1 truncate">{a.name || a.email}</span>

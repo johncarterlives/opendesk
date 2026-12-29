@@ -251,7 +251,7 @@ function Progress({ id, first }: { id: string; first: ContactImport }) {
         <span className="font-medium">{t(`import.status.${x.status}`)}</span>
         <span className="text-fg-3">{t("import.of", { done: number(x.processed), total: number(x.total) })}</span>
         {running && (
-          <Button size="xs" variant="ghost" className="ml-auto" loading={cancel.isPending} onClick={() => cancel.mutate()}>
+          <Button size="xs" variant="ghost" className="ms-auto" loading={cancel.isPending} onClick={() => cancel.mutate()}>
             {t("import.stop")}
           </Button>
         )}

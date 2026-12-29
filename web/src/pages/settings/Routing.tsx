@@ -179,9 +179,9 @@ function RuleRow({ rule, index, handle, onToggle, onDelete }: { rule: RoutingRul
   const summary = useRuleSummary();
   const team = teams.find((x) => x.id === rule.team_id);
   return (
-    <div className={cn("group relative flex min-h-[56px] items-center gap-3 py-2.5 pl-6 pr-3 transition-colors hover:bg-sunken", !rule.enabled && "opacity-60")}>
+    <div className={cn("group relative flex min-h-[56px] items-center gap-3 py-2.5 ps-6 pe-3 transition-colors hover:bg-sunken", !rule.enabled && "opacity-60")}>
       {handle}
-      <span className="mono w-5 shrink-0 text-right text-[11px] tabular-nums text-fg-4">{index + 1}</span>
+      <span className="mono w-5 shrink-0 text-end text-[11px] tabular-nums text-fg-4">{index + 1}</span>
       <Link to="/settings/routing/$ruleId" params={{ ruleId: rule.id }} className="min-w-0 flex-1 outline-none focus-visible:underline">
         <div className="truncate text-[13px] font-medium">{rule.name}</div>
         <div className="mt-0.5 flex min-w-0 items-baseline gap-1.5 text-[12px] text-fg-3">

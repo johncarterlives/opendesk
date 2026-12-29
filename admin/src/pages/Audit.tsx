@@ -118,7 +118,7 @@ export default function Audit() {
           />
         </div>
         {search.target && (
-          <span className="inline-flex h-7 items-center gap-1 rounded-md bg-hover pl-2.5 pr-1 text-[12px] text-fg-2">
+          <span className="inline-flex h-7 items-center gap-1 rounded-md bg-hover ps-2.5 pe-1 text-[12px] text-fg-2">
             {t("col.target")} <span className="mono text-fg">{search.target}</span>
             <button
               type="button"
@@ -131,7 +131,7 @@ export default function Audit() {
           </span>
         )}
         {filtered && (
-          <Button variant="ghost" size="xs" className="ml-auto" onClick={() => void navigate({ search: {}, replace: true })}>
+          <Button variant="ghost" size="xs" className="ms-auto" onClick={() => void navigate({ search: {}, replace: true })}>
             {t("clearFilters")}
           </Button>
         )}

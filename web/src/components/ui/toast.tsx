@@ -1,3 +1,4 @@
+import { Direction } from "radix-ui";
 import { Toaster as Sonner, toast as sonner } from "sonner";
 import { errorMessage } from "@/lib/api/client";
 import { useTheme } from "@/lib/theme";
@@ -13,14 +14,16 @@ function ToastIcon({ hue, children }: { hue: Tone; children: React.ReactNode }) 
 
 export function Toaster() {
   const { dark } = useTheme();
+  const dir = Direction.useDirection();
   return (
     <Sonner
       theme={dark ? "dark" : "light"}
-      position="bottom-right"
+      dir={dir}
+      position={dir === "rtl" ? "bottom-left" : "bottom-right"}
       gap={6}
       visibleToasts={4}
       offset={16}
-      swipeDirections={["right", "bottom"]}
+      swipeDirections={[dir === "rtl" ? "left" : "right", "bottom"]}
       toastOptions={{
         unstyled: true,
         classNames: {
@@ -31,8 +34,8 @@ export function Toaster() {
           content: "min-w-40 flex-1",
           title: "font-medium",
           description: "text-fg-3 text-xs",
-          actionButton: "ml-auto h-6 shrink-0 whitespace-nowrap rounded-md bg-inverse px-2 text-xs font-medium text-inverse-fg [[data-cancel]+&]:ml-0",
-          cancelButton: "ml-auto h-6 shrink-0 whitespace-nowrap rounded-md px-2 text-xs text-fg-3 hover:bg-hover",
+          actionButton: "ms-auto h-6 shrink-0 whitespace-nowrap rounded-md bg-inverse px-2 text-xs font-medium text-inverse-fg [[data-cancel]+&]:ms-0",
+          cancelButton: "ms-auto h-6 shrink-0 whitespace-nowrap rounded-md px-2 text-xs text-fg-3 hover:bg-hover",
           icon: "flex",
         },
       }}
@@ -52,7 +55,7 @@ function Countdown({ ms, steady }: { ms: number; steady?: boolean }) {
     <span
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left animate-toast-progress bg-fg-4/40 motion-reduce:hidden",
+        "pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left rtl:origin-right animate-toast-progress bg-fg-4/40 motion-reduce:hidden",
         !steady && "[[data-expanded=true]_&]:[animation-play-state:paused]",
       )}
       style={{ animationDuration: `${ms}ms` }}

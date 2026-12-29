@@ -44,7 +44,7 @@ export function ShareDialog({ detail, open, onOpenChange }: { detail: MailThread
       footer={
         <>
           {!audienceIsEmpty(detail.shares) && (
-            <Button variant="ghost" className="mr-auto" onClick={() => save.mutate(emptyAudience())} disabled={save.isPending}>
+            <Button variant="ghost" className="me-auto" onClick={() => save.mutate(emptyAudience())} disabled={save.isPending}>
               {t("share.unshare")}
             </Button>
           )}

@@ -86,7 +86,7 @@ export function CategoryInput({ value, onChange, disabled }: { value: string[]; 
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1.5">
         {value.map((c) => (
-          <span key={c} className={cn("inline-flex h-6 max-w-full items-center gap-1 rounded-sm pl-2 text-[12px] font-medium", tone[toneFor(c)].chip, disabled ? "pr-2" : "pr-0.5")}>
+          <span key={c} className={cn("inline-flex h-6 max-w-full items-center gap-1 rounded-sm ps-2 text-[12px] font-medium", tone[toneFor(c)].chip, disabled ? "pe-2" : "pe-0.5")}>
             <span className="truncate">{c}</span>
             {!disabled && (
               <button

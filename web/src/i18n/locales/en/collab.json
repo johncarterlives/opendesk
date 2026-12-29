@@ -488,6 +488,8 @@
   "accounts": {
     "title": "Mail accounts",
     "description": "Your own mail accounts, read and answered in opendesk like a mail client. Each change happens at your provider too.",
+    "otherKind": "To turn an address's mail into tickets, add it under <page>Ticket mailboxes</page>.",
+    "alsoTicketMailbox": "Also a ticket mailbox",
     "connect": "Connect an account",
     "yours": "Yours",
     "sharedWithYou": "Shared with you",

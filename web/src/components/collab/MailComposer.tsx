@@ -42,6 +42,7 @@ import { MailSavedReplyButton, useMailSavedReplies } from "./MailSavedReplies";
 import { holdSend, markSending, reopenDraft, undoSendSeconds } from "./outbox";
 import { RecipientField } from "./RecipientField";
 import { ReplyQuote, splitReplyQuote } from "./ReplyQuote";
+import { gmailLines, gmailLinesOut, MailParagraph } from "./gmailLines";
 
 type Upload = { key: string; file: File; status: "uploading" | "done" | "error"; attachment?: Attachment; preview?: string };
 
@@ -119,7 +120,8 @@ export function draftFromMessage(m: MailMessage): ComposerDraft {
     cc: emails(m.cc),
     bcc: emails(m.bcc),
     subject: m.subject,
-    html: m.body_html || (m.body_text ? `<p>${escapeHtml(m.body_text)}</p>` : "<p></p>"),
+    // A draft written in Gmail opens line for line as Gmail shows it.
+    html: m.body_html ? gmailLines(m.body_html) : m.body_text ? `<p>${escapeHtml(m.body_text)}</p>` : "<p></p>",
     showCc: m.cc.length > 0,
     showBcc: m.bcc.length > 0,
     draftId: m.draft_id ?? m.id,
@@ -280,7 +282,7 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
       cc: s.draft.cc.length ? s.draft.cc : undefined,
       bcc: s.draft.bcc.length ? s.draft.bcc : undefined,
       subject: s.draft.subject.trim() || (s.message && s.draft.mode !== "new" ? replySubject(s.message.subject, s.draft.mode) : ""),
-      body_html: isBlankHtml(html) ? "<p></p>" : html,
+      body_html: isBlankHtml(html) ? "<p></p>" : gmailLinesOut(html),
       attachment_ids: s.uploads.filter((u) => u.attachment).map((u) => u.attachment!.id),
       from_email: s.fromEmail,
     };
@@ -387,7 +389,7 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
   const replyExtension = savedReplies.extension;
   // The signature block's settings button opens the account's settings (its signature and its addresses').
   const extensions = useMemo(
-    () => [SignatureBlock.configure({ onSettings: () => void navigate({ to: "/settings/mail-accounts/$accountId", params: { accountId: accountIdRef.current } }) }), ReplyQuote, replyExtension],
+    () => [MailParagraph, SignatureBlock.configure({ onSettings: () => void navigate({ to: "/settings/mail-accounts/$accountId", params: { accountId: accountIdRef.current } }) }), ReplyQuote, replyExtension],
     [navigate, replyExtension],
   );
 
@@ -755,12 +757,12 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
             {draft.mode === "forward" ? t("composer.forwarding") : message ? t("composer.replyingTo", { name: message.from.name || message.from.email }) : ""}
           </span>
           {inlineOptions.length > 1 ? (
-            <span className="ml-auto flex min-w-0 items-center gap-1">
+            <span className="ms-auto flex min-w-0 items-center gap-1">
               <span className="shrink-0">{t("composer.from")}</span>
               {fromSelect(inlineOptions, "h-6 max-w-[300px] border-transparent px-1.5 text-[11.5px] shadow-none hover:border-line")}
             </span>
           ) : (
-            <span className="mono ml-auto truncate text-fg-4">{fromEmail ?? account?.email}</span>
+            <span className="mono ms-auto truncate text-fg-4">{fromEmail ?? account?.email}</span>
           )}
         </div>
       )}
@@ -812,9 +814,8 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
         editable={!saving && !send.isPending && !conflict}
         extensions={extensions}
         className={variant === "floating" ? "min-h-[200px] flex-1" : "min-h-[112px] max-h-[396px]"}
-        contentClassName={cn("text-[13px]", variant === "floating" ? "min-h-[180px]" : "min-h-[96px]")}
+        contentClassName={cn("mail-lines text-[13px]", variant === "floating" ? "min-h-[180px]" : "min-h-[96px]")}
         toolbar="compact"
-        toolbarFolded="responsive"
         // Send first and on the left, as Gmail and Outlook put it: where the eye lands when
         // the writing is done.
         toolbarStart={
@@ -825,7 +826,7 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
                 size="sm"
                 onClick={() => void submit()}
                 disabled={busy || !recipients || saving || send.isPending || conflict || replyChanged}
-                icon={send.isPending || saving ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" /> : <Send className="size-3.5" />}
+                icon={send.isPending || saving ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" /> : <Send className="size-3.5 @max-[300px]:hidden" />}
                 className="px-3"
               >
                 {send.isPending || saving ? t("composer.sending") : t("composer.send")}
@@ -854,7 +855,7 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
         toolbarEnd={
           <>
             {saveState !== "idle" && (
-              <span aria-live="polite" className={cn("mr-1 whitespace-nowrap text-[11px]", saveState === "error" ? "text-tone-red" : "text-fg-4")}>
+              <span aria-live="polite" className={cn("me-1 whitespace-nowrap text-[11px]", saveState === "error" ? "text-tone-red" : "text-fg-4 @max-[340px]:sr-only")}>
                 {saveState === "saving" ? t("composer.saving") : saveState === "saved" ? t("composer.saved") : t("composer.saveFailed")}
               </span>
             )}
@@ -889,7 +890,7 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
       {(uploads.length > 0 || keptFiles.length > 0 || draft.mode === "forward") && (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-line-soft px-3 py-2">
           {draft.mode === "forward" && !draft.draftId && message && message.attachments.some((a) => !a.inline) && (
-            <label className="mr-2 flex items-center gap-2 text-[11.5px] text-fg-3">
+            <label className="me-2 flex items-center gap-2 text-[11.5px] text-fg-3">
               <Switch
                 checked={forwardFiles}
                 onCheckedChange={(v) => {
@@ -902,7 +903,7 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
             </label>
           )}
           {keptFiles.map((a) => (
-            <span key={`kept-${a.id}`} className="flex h-8 max-w-[220px] items-center gap-2 rounded-md border border-line bg-surface pl-1 pr-1 text-[11.5px]">
+            <span key={`kept-${a.id}`} className="flex h-8 max-w-[220px] items-center gap-2 rounded-md border border-line bg-surface ps-1 pe-1 text-[11.5px]">
               <span className="flex size-6 items-center justify-center rounded-sm bg-hover">
                 <Paperclip className="size-3 text-fg-3" />
               </span>
@@ -924,7 +925,7 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
             </span>
           ))}
           {uploads.map((u) => (
-            <span key={u.key} className="flex h-8 max-w-[220px] items-center gap-2 rounded-md border border-line bg-surface pl-1 pr-1 text-[11.5px]">
+            <span key={u.key} className="flex h-8 max-w-[220px] items-center gap-2 rounded-md border border-line bg-surface ps-1 pe-1 text-[11.5px]">
               {u.preview ? (
                 <img src={u.preview} alt="" className="size-6 rounded-sm object-cover" />
               ) : (

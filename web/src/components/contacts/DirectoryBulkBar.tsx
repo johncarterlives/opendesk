@@ -109,9 +109,9 @@ export function DirectoryBulkBar(props: Props) {
             transition={springs.pop}
             role="toolbar"
             aria-label={t("bulk.toolbar")}
-            className="absolute bottom-5 left-1/2 z-20 flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-lg border border-line bg-raised p-1 pl-3 shadow-float"
+            className="absolute bottom-5 left-1/2 z-20 flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-lg border border-line bg-raised p-1 ps-3 shadow-float"
           >
-            <span className="mr-2 whitespace-nowrap text-[12px] text-fg-2">
+            <span className="me-2 whitespace-nowrap text-[12px] text-fg-2">
               {selection.allMatching ? t("bulk.allMatching") : <><AnimatedNumber value={n} className="font-medium text-fg" /> {t("bulk.selectedWord", { count: n })}</>}
             </span>
             {!selection.allMatching && props.canSelectMore && (
@@ -237,7 +237,7 @@ function SetFieldDialog({
       description={t("bulk.setFieldBody", { target })}
       footer={
         <>
-          <Button variant="ghost" className="mr-auto" disabled={!field || busy} onClick={() => void run(null)}>
+          <Button variant="ghost" className="me-auto" disabled={!field || busy} onClick={() => void run(null)}>
             {t("bulk.clearField")}
           </Button>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>

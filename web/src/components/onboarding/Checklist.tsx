@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { AtSign, BookOpen, Bot, Camera, ChevronRight, Mail, MessageSquare, Shuffle, Sparkles, Tag, UserPlus, Users, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { i18n } from "@/i18n";
 import { AnimatedNumber } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { Popover } from "@/components/ui/popover";
@@ -343,11 +344,11 @@ export function ChecklistMini({ collapsed, triggerClassName, ...props }: Props &
     <Popover
       open={open}
       onOpenChange={setOpen}
-      side="right"
+      side={i18n.dir() === "rtl" ? "left" : "right"}
       align="end"
       sideOffset={8}
       className="w-[340px] p-0"
-      trigger={collapsed ? <Tooltip content={t("checklist.title")} side="right">{trigger}</Tooltip> : trigger}
+      trigger={collapsed ? <Tooltip content={t("checklist.title")} side={i18n.dir() === "rtl" ? "left" : "right"}>{trigger}</Tooltip> : trigger}
     >
       <Checklist
         {...props}

@@ -83,9 +83,9 @@ export function AliasChips({ page, canEdit, adding, onAdding, variant }: Props) 
       // Paper shows the page, not its other names (editor/print.ts).
       data-print={variant === "title" ? "hide" : undefined}
     >
-      {variant === "title" && <span className="mr-0.5">{t("aliases.alsoCalled")}</span>}
+      {variant === "title" && <span className="me-0.5">{t("aliases.alsoCalled")}</span>}
       {aliases.map((a) => (
-        <span key={a} className="group/alias inline-flex h-6 max-w-full items-center gap-0.5 rounded-md bg-hover pl-1.5 pr-1 text-[12px] text-fg-2">
+        <span key={a} className="group/alias inline-flex h-6 max-w-full items-center gap-0.5 rounded-md bg-hover ps-1.5 pe-1 text-[12px] text-fg-2">
           <span className="truncate">{a}</span>
           {canEdit ? (
             <button

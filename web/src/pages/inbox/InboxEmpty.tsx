@@ -31,7 +31,7 @@ function MineArt() {
   return (
     <span className="relative inline-flex">
       <EmptyArt kind="mine" />
-      {burst && <CheckBurst size={24} className="absolute -bottom-2 -right-2" />}
+      {burst && <CheckBurst size={24} className="absolute -bottom-2 -end-2" />}
     </span>
   );
 }

@@ -409,7 +409,7 @@ function ThemeCards() {
           aria-checked={pref === o.value}
           onClick={() => setTheme(o.value)}
           className={cn(
-            "group flex flex-col gap-2 rounded-lg border p-2 text-left transition-colors",
+            "group flex flex-col gap-2 rounded-lg border p-2 text-start transition-colors",
             pref === o.value ? "border-fg-2 shadow-[0_0_0_1px_var(--fg-2)]" : "border-line hover:border-line-strong",
           )}
         >

@@ -162,10 +162,10 @@ export function CategoryEditor({
     const isPrimary = i === 0;
     const id = idOf(c);
     return (
-      <div className="group relative flex items-start gap-2 py-2 pl-5 pr-2">
+      <div className="group relative flex items-start gap-2 py-2 ps-5 pe-2">
         {isPrimary ? (
           <Tooltip content={t("editor.primaryHint")}>
-            <span className="absolute left-1 top-[15px] flex size-3.5 items-center justify-center text-fg-4" aria-label={t("editor.primaryHint")} role="img">
+            <span className="absolute start-1 top-[15px] flex size-3.5 items-center justify-center text-fg-4" aria-label={t("editor.primaryHint")} role="img">
               <Pin className="size-3" />
             </span>
           </Tooltip>
@@ -296,7 +296,7 @@ export function CategoryEditor({
               }}
             />
           )}
-          <span className="ml-auto text-[11.5px] tabular-nums text-fg-4">{t("editor.count", { count: value.length, max: MAX_CATEGORIES })}</span>
+          <span className="ms-auto text-[11.5px] tabular-nums text-fg-4">{t("editor.count", { count: value.length, max: MAX_CATEGORIES })}</span>
         </div>
       )}
     </div>

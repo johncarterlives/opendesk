@@ -30,6 +30,7 @@ import { qk, q, removeFromList, upsertInList } from "@/lib/queries";
 import { ListSkeleton, StatePill } from "./bits";
 import { CatalogTile, ProviderMark } from "./integrations";
 import { MotionList, MotionRow } from "./motion";
+import { PanelIconField } from "./PanelIconField";
 
 type Kind = TicketPanel["kind"];
 export type PanelKind = Kind;
@@ -204,7 +205,7 @@ function PanelRow({ p, admin, onSecret }: { p: TicketPanel; admin: boolean; onSe
               </MenuTrigger>
               <MenuContent>
                 <MenuItem icon={<Pencil />} onSelect={() => setRenaming(true)}>
-                  {t("panels.rename")}
+                  {p.kind === "http" ? t("panels.nameAndIcon") : t("panels.rename")}
                 </MenuItem>
                 {p.kind === "shopify" ? (
                   <>
@@ -263,6 +264,7 @@ function AddPanelDialog({ initialKind = "shopify", onClose, onAdded }: { initial
   const [cred, setCred] = useState<ShopifyCred>({ auth: "client_credentials", clientId: "", clientSecret: "", token: "" });
   const [url, setUrl] = useState("");
   const [name, setName] = useState("");
+  const [icon, setIcon] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const create = useMutation({
@@ -270,7 +272,7 @@ function AddPanelDialog({ initialKind = "shopify", onClose, onAdded }: { initial
       api.ticketPanels.create(
         kind === "shopify"
           ? { kind, shop: shop.trim(), ...shopifyBody(cred), name: name.trim() || undefined }
-          : { kind, url: url.trim(), name: name.trim() || undefined },
+          : { kind, url: url.trim(), name: name.trim() || undefined, icon: icon || undefined },
       ),
     onSuccess: (r) => {
       upsertInList(qc, qk.ticketPanels, r.panel);
@@ -297,7 +299,7 @@ function AddPanelDialog({ initialKind = "shopify", onClose, onAdded }: { initial
       description={t("panels.addDescription")}
       footer={
         <>
-          <span className="mr-auto text-xs text-danger-fg">{error}</span>
+          <span className="me-auto text-xs text-danger-fg">{error}</span>
           <Button variant="ghost" onClick={onClose}>
             {t("cancel")}
           </Button>
@@ -342,6 +344,7 @@ function AddPanelDialog({ initialKind = "shopify", onClose, onAdded }: { initial
             <TextInput {...f} value={name} maxLength={64} placeholder={kind === "shopify" ? t("panels.kind.shopify") : t("panels.namePlaceholder")} onChange={(e) => setName(e.target.value)} />
           )}
         </Field>
+        {kind === "http" && <PanelIconField value={icon} onChange={setIcon} name={name || (panelUrlOk(url) ? new URL(url.trim()).hostname : "")} />}
         <button type="submit" className="hidden" />
       </form>
     </Dialog>
@@ -441,7 +444,7 @@ function EditPanelDialog({ p, onClose }: { p: TicketPanel; onClose: () => void }
       title={shopify ? t("panels.credentialsTitle", { name: p.name }) : t("panels.urlTitle", { name: p.name })}
       footer={
         <>
-          <span className="mr-auto text-xs text-danger-fg">{error}</span>
+          <span className="me-auto text-xs text-danger-fg">{error}</span>
           <Button variant="ghost" onClick={onClose}>
             {t("cancel")}
           </Button>
@@ -477,13 +480,15 @@ function EditPanelDialog({ p, onClose }: { p: TicketPanel; onClose: () => void }
 export function RenamePanelDialog({ p, onClose }: { p: TicketPanel; onClose: () => void }) {
   const { t } = useTranslation("settingsDev");
   const qc = useQueryClient();
+  const http = p.kind === "http";
   const [name, setName] = useState(p.name);
+  const [icon, setIcon] = useState(p.icon ?? "");
   const [error, setError] = useState<string | null>(null);
   const save = useMutation({
-    mutationFn: (n: string) => api.ticketPanels.update(p.id, { name: n }),
-    onSuccess: (row) => {
+    mutationFn: (b: { name?: string; icon?: string }) => api.ticketPanels.update(p.id, b),
+    onSuccess: (row, b) => {
       upsertInList(qc, qk.ticketPanels, row);
-      toast.success(t("panels.renamed", { name: row.name }));
+      toast.success(b.name !== undefined ? t("panels.renamed", { name: row.name }) : t("panels.saved", { name: row.name }));
       onClose();
     },
     onError: (e) => setError(errorMessage(e)),
@@ -492,18 +497,21 @@ export function RenamePanelDialog({ p, onClose }: { p: TicketPanel; onClose: () 
     setError(null);
     const n = name.trim();
     if (!n) return setError(t("panels.nameRequired"));
-    if (n === p.name) return onClose();
-    save.mutate(n);
+    const b: { name?: string; icon?: string } = {};
+    if (n !== p.name) b.name = n;
+    if (http && icon !== (p.icon ?? "")) b.icon = icon;
+    if (!Object.keys(b).length) return onClose();
+    save.mutate(b);
   };
   return (
     <Dialog
       open
       size="md"
       onOpenChange={(o) => !o && onClose()}
-      title={t("panels.renameTitle", { name: p.name })}
+      title={http ? t("panels.nameAndIconTitle", { name: p.name }) : t("panels.renameTitle", { name: p.name })}
       footer={
         <>
-          <span className="mr-auto text-xs text-danger-fg">{error}</span>
+          <span className="me-auto text-xs text-danger-fg">{error}</span>
           <Button variant="ghost" onClick={onClose}>
             {t("cancel")}
           </Button>
@@ -523,6 +531,7 @@ export function RenamePanelDialog({ p, onClose }: { p: TicketPanel; onClose: () 
         <Field label={t("panels.name")} hint={t("panels.nameHint")}>
           {(f) => <TextInput {...f} autoFocus autoComplete="off" value={name} maxLength={64} onChange={(e) => setName(e.target.value)} />}
         </Field>
+        {http && <PanelIconField value={icon} onChange={setIcon} name={name} />}
         <button type="submit" className="hidden" />
       </form>
     </Dialog>
@@ -559,7 +568,7 @@ function ReferencesDialog({ p, onClose }: { p: TicketPanel; onClose: () => void 
       description={t("panels.references.description")}
       footer={
         <>
-          <Button variant="ghost" className="mr-auto" disabled={pattern === DEFAULT_REFERENCE_PATTERN} onClick={() => setPattern(DEFAULT_REFERENCE_PATTERN)}>
+          <Button variant="ghost" className="me-auto" disabled={pattern === DEFAULT_REFERENCE_PATTERN} onClick={() => setPattern(DEFAULT_REFERENCE_PATTERN)}>
             {t("panels.references.defaults")}
           </Button>
           <span className="text-xs text-danger-fg">{error}</span>
@@ -702,7 +711,7 @@ export function ShopifyFieldsDialog({ p, onClose }: { p: TicketPanel; onClose: (
     const disabled = nested && !fields.includes("line_items");
     const hint = f === "tags" || f === "email" ? t(`panels.fields.hint.${f}`) : null;
     return (
-      <label key={f} className={cn("flex items-start gap-2 text-[12.5px] text-fg-2", nested && "pl-6", disabled ? "opacity-50" : "cursor-pointer")}>
+      <label key={f} className={cn("flex items-start gap-2 text-[12.5px] text-fg-2", nested && "ps-6", disabled ? "opacity-50" : "cursor-pointer")}>
         <Checkbox className="mt-0.5" checked={fields.includes(f)} disabled={disabled} onCheckedChange={(v) => toggle(f, v)} />
         <span className="flex min-w-0 flex-col">
           <span>{t(`panels.fields.f.${f}`)}</span>
@@ -722,7 +731,7 @@ export function ShopifyFieldsDialog({ p, onClose }: { p: TicketPanel; onClose: (
         <>
           <Button
             variant="ghost"
-            className="mr-auto"
+            className="me-auto"
             disabled={isDefault}
             onClick={() => {
               setFields([...DEFAULT_SHOPIFY_FIELDS]);
@@ -822,7 +831,7 @@ export function OwnDataPanelCard({ onAdd }: { onAdd: () => void }) {
     <button
       type="button"
       onClick={onAdd}
-      className="flex flex-col items-start gap-1.5 rounded-lg border border-dashed border-line p-3.5 text-left transition-colors hover:border-line-strong hover:bg-surface"
+      className="flex flex-col items-start gap-1.5 rounded-lg border border-dashed border-line p-3.5 text-start transition-colors hover:border-line-strong hover:bg-surface"
     >
       <span className="text-[13px] font-medium text-fg">{t("panels.catalog.ownTitle")}</span>
       <span className="text-[12px] leading-[18px] text-fg-3">{t("panels.catalog.ownBody")}</span>

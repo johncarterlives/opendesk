@@ -78,7 +78,7 @@ export function MergeDialog({ ticket, open, onOpenChange }: { ticket: Ticket; op
       description={tr("merge.description")}
       footer={
         <>
-          {error && <p className="mr-auto text-xs text-danger-fg">{error}</p>}
+          {error && <p className="me-auto text-xs text-danger-fg">{error}</p>}
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {tr("common.cancel")}
           </Button>
@@ -112,7 +112,7 @@ export function MergeDialog({ ticket, open, onOpenChange }: { ticket: Ticket; op
               onClick={() => setTarget(t)}
               aria-pressed={target?.id === t.id}
               className={cn(
-                "flex h-10 items-center gap-2.5 rounded-md px-2.5 text-left text-[12.5px] outline-none transition-[background-color,box-shadow] duration-150 hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--focus)] active:scale-[0.995]",
+                "flex h-10 items-center gap-2.5 rounded-md px-2.5 text-start text-[12.5px] outline-none transition-[background-color,box-shadow] duration-150 hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--focus)] active:scale-[0.995]",
                 target?.id === t.id && "bg-active shadow-[inset_0_0_0_1px_var(--line-strong)]",
               )}
             >
@@ -124,7 +124,7 @@ export function MergeDialog({ ticket, open, onOpenChange }: { ticket: Ticket; op
               <span className="shrink-0 truncate text-xs text-fg-3" data-ph-mask>
                 {requesterLabel(t.contact)}
               </span>
-              <span className="mono w-8 shrink-0 text-right text-[11px] text-fg-4">{relShort(t.last_message_at)}</span>
+              <span className="mono w-8 shrink-0 text-end text-[11px] text-fg-4">{relShort(t.last_message_at)}</span>
             </button>
           ))
         )}

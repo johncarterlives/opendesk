@@ -113,7 +113,7 @@ export function Markdown({ text, refs = [], caret, className }: { text: string; 
   for (const r of refs) if (r.kind === "ticket" && r.number) tickets.set(r.number, r);
   const ctx: Ctx = { tickets };
   const nodes = parseBlocks(text);
-  const caretEl = caret ? <span aria-hidden className="ollie-caret ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[0.18em] rounded-full bg-tone-violet-solid" /> : null;
+  const caretEl = caret ? <span aria-hidden className="ollie-caret ms-0.5 inline-block h-[1.05em] w-[2px] translate-y-[0.18em] rounded-full bg-tone-violet-solid" /> : null;
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5 text-[13px] leading-[20px] text-fg-2 wrap-anywhere", className)} data-ph-mask>
       {nodes.map((n, i) => {
@@ -134,9 +134,9 @@ export function Markdown({ text, refs = [], caret, className }: { text: string; 
           );
         const List = n.kind === "ul" ? "ul" : "ol";
         return (
-          <List key={k} className={cn("flex flex-col gap-0.5 pl-4", n.kind === "ul" ? "list-disc marker:text-fg-4" : "list-decimal marker:text-fg-4 marker:text-[12px]")}>
+          <List key={k} className={cn("flex flex-col gap-0.5 ps-4", n.kind === "ul" ? "list-disc marker:text-fg-4" : "list-decimal marker:text-fg-4 marker:text-[12px]")}>
             {n.items.map((it, j) => (
-              <li key={j} className="pl-0.5">
+              <li key={j} className="ps-0.5">
                 {inline(it, ctx, `${k}-${j}`)}
                 {last && j === n.items.length - 1 && caretEl}
               </li>

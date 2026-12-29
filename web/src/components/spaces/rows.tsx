@@ -597,7 +597,7 @@ export function NavItemRow({
       active={model.active}
       away={place ? givesWay(who, target, place) : false}
       onClick={place ? () => markOpener(target, place) : undefined}
-      className={cn(rowBase, rowShape(rail), rowIdle, nested && "pl-[22px]")}
+      className={cn(rowBase, rowShape(rail), rowIdle, nested && "ps-[22px]")}
       label={rail ? name : undefined}
       title={rail ? undefined : (model.title ?? (label ? model.label : undefined))}
     >
@@ -615,7 +615,7 @@ export function NavItemRow({
           {mark && !rail && <span className="flex shrink-0">{mark}</span>}
           <WaitingBadge n={model.waiting ?? 0} rail={rail} />
           <Count n={count} rail={rail} />
-          {dot && <span className="absolute right-1 top-1 size-1.5 rounded-full bg-fg ring-2 ring-chrome" />}
+          {dot && <span className="absolute end-1 top-1 size-1.5 rounded-full bg-fg ring-2 ring-chrome" />}
         </>
       )}
     </RowAnchor>

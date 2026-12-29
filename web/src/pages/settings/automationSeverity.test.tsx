@@ -16,7 +16,7 @@ vi.mock("@/components/settings2/UnsavedGuard", () => ({ UnsavedGuard: () => null
 vi.mock("@tanstack/react-router", async (load) => ({
  ...await load<typeof import("@tanstack/react-router")>(),
  Link: ({to,children,...props}:ComponentProps<"a"> & {to:string})=><a href={to} {...props}>{children}</a>,
- useNavigate:()=>vi.fn(),useParams:()=>({automationId:"new"}),
+ useNavigate:()=>vi.fn(),useParams:()=>({automationId:"new"}),useSearch:()=>({}),
 }));
 vi.stubGlobal("ResizeObserver", class { observe(){} unobserve(){} disconnect(){} });
 Object.defineProperty(HTMLElement.prototype,"scrollIntoView",{configurable:true,value(){}});

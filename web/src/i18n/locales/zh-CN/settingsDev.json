@@ -686,6 +686,22 @@
     "nameHint": "工单会在面板返回的内容上方显示它。",
     "nameRequired": "请输入名称。",
     "renamed": "已重命名为 {{name}}",
+    "nameAndIcon": "名称和图标",
+    "nameAndIconTitle": "{{name}} 的名称和图标",
+    "saved": "已保存 {{name}}",
+    "icon": {
+      "label": "图标",
+      "hint": "工单会在面板名称旁显示它。",
+      "change": "更改",
+      "default": "默认",
+      "searchEmoji": "搜索表情",
+      "searchIcon": "搜索图标",
+      "noMatch": "没有匹配项。",
+      "tabs": {
+        "emoji": "表情",
+        "icon": "图标"
+      }
+    },
     "rotateSecret": "新建签名密钥",
     "remove": "移除",
     "removeTitle": "移除 {{name}}？",

@@ -161,7 +161,7 @@ function PersonCard({ who, detail, onOpenThread, onShowAll }: { who: MailAddress
               <button
                 type="button"
                 onClick={() => onShowAll(who.email)}
-                className="-mx-2 mt-0.5 flex h-7 items-center rounded-md px-2 text-left text-xs text-fg-3 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+                className="-mx-2 mt-0.5 flex h-7 items-center rounded-md px-2 text-start text-xs text-fg-3 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
               >
                 {t("people.showAll", { count: p.others })}
               </button>
@@ -208,7 +208,7 @@ function ThreadLine({ x, account, onOpen, onIntent }: { x: MailThread; account?:
         onClick={onOpen}
         onPointerEnter={onIntent}
         onFocus={onIntent}
-        className="flex w-full flex-col gap-0.5 rounded-md px-2 py-1.5 text-left outline-none transition-colors hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+        className="flex w-full flex-col gap-0.5 rounded-md px-2 py-1.5 text-start outline-none transition-colors hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--focus)]"
       >
         <span className="flex w-full items-center gap-1.5">
           {x.unread && <span aria-label={t("action.unread")} className="size-1.5 shrink-0 rounded-full bg-tone-blue" />}

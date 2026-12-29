@@ -147,18 +147,26 @@ const groups: { title: keyof typeof navigation.groups; items: { to: NavPath; lab
     ],
   },
   {
+    // Where tickets come in from: Ticket mailboxes turn an address's mail into tickets.
     title: "channels",
     items: [
       { to: "/settings/mailboxes", label: "mailboxes", icon: <Inbox /> },
       { to: "/settings/phone", label: "phone", icon: <Phone /> },
       { to: "/settings/whatsapp", label: "whatsapp", icon: <MessageCircle /> },
       { to: "/settings/support-channels", label: "supportChannels", icon: <MessageSquareShare /> },
-      { to: "/settings/mail-accounts", label: "mailAccounts", icon: <AtSign /> },
-      { to: "/settings/mail-categories", label: "mailCategories", icon: <PanelsTopLeft /> },
-      { to: "/settings/mail-follow-ups", label: "mailFollowUps", icon: <Repeat /> },
       { to: "/settings/routing", label: "routing", icon: <Route /> },
       { to: "/settings/brands", label: "brandsAndWidgets", icon: <MessageCircle /> },
       { to: "/settings/email-design", label: "emailDesign", icon: <Palette /> },
+    ],
+  },
+  {
+    // Mail (Collab): each member's own accounts, read and answered like a mail client. Kept
+    // apart from the ticket channels so an address isn't connected in the wrong place (#725).
+    title: "mail",
+    items: [
+      { to: "/settings/mail-accounts", label: "mailAccounts", icon: <AtSign /> },
+      { to: "/settings/mail-categories", label: "mailCategories", icon: <PanelsTopLeft /> },
+      { to: "/settings/mail-follow-ups", label: "mailFollowUps", icon: <Repeat /> },
     ],
   },
   {
@@ -197,7 +205,14 @@ const groups: { title: keyof typeof navigation.groups; items: { to: NavPath; lab
 /** The pages listed for the reader (lib/settingsAccess.ts, which settings search reads too). */
 function useVisibleGroups() {
   const access = useSettingsAccess();
-  return groups.map((g) => ({ ...g, items: g.items.filter((i) => settingsListed(i.to, access)) })).filter((g) => g.items.length > 0);
+  return groups
+    .map((g) => ({
+      ...g,
+      // Beside Mail the ticket settings are Tickets, as in the sidebar (#277).
+      title: g.title === "inbox" && access.collab && access.tickets ? ("tickets" as const) : g.title,
+      items: g.items.filter((i) => settingsListed(i.to, access)),
+    }))
+    .filter((g) => g.items.length > 0);
 }
 
 /** With a second brand, each brand is listed under Brands (contracts/teams.md). */
@@ -226,7 +241,7 @@ export default function SettingsLayout() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-      <nav aria-label={t("titles.settings")} className="hidden w-[232px] shrink-0 overflow-y-auto border-r border-line px-2.5 pb-6 pt-4 md:block">
+      <nav aria-label={t("titles.settings")} className="hidden w-[232px] shrink-0 overflow-y-auto border-e border-line px-2.5 pb-6 pt-4 md:block">
         <SettingsSearch className="mb-3">
           {groups.map((g, gi) => (
             <div key={g.title} className={gi ? "mt-4" : undefined}>
@@ -269,7 +284,7 @@ export default function SettingsLayout() {
                             search={{}}
                             aria-current={on ? "page" : undefined}
                             className={cn(
-                              "relative ml-[22px] flex h-7 items-center gap-2 rounded-md px-2 text-[12.5px] outline-none transition-colors focus-visible:shadow-[0_0_0_2px_var(--focus)]",
+                              "relative ms-[22px] flex h-7 items-center gap-2 rounded-md px-2 text-[12.5px] outline-none transition-colors focus-visible:shadow-[0_0_0_2px_var(--focus)]",
                               on ? "font-medium text-fg" : "text-fg-3 hover:bg-hover hover:text-fg",
                             )}
                           >

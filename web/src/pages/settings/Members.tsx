@@ -621,7 +621,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
               onClick={() => document.getElementById(id)?.focus()}
             >
               {emails.map((e) => (
-                <span key={e} className="mono inline-flex h-6 items-center gap-1 rounded-sm border border-line bg-hover pl-2 pr-0.5 text-xs">
+                <span key={e} className="mono inline-flex h-6 items-center gap-1 rounded-sm border border-line bg-hover ps-2 pe-0.5 text-xs">
                   {e}
                   <button
                     type="button"
@@ -670,7 +670,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
                 aria-checked={inviteRole === r}
                 onClick={() => setInviteRole(r)}
                 className={cn(
-                  "flex items-center gap-3 rounded-md border px-3 py-2 text-left transition-colors",
+                  "flex items-center gap-3 rounded-md border px-3 py-2 text-start transition-colors",
                   inviteRole === r ? "border-fg-3 bg-hover" : "border-line hover:border-line-strong",
                 )}
               >

@@ -96,11 +96,11 @@ export function EmptyRow({ space, canEdit, onAdd, variant = "wiki" }: { space: S
         setDrag(null);
         setOver(false);
       }}
-      className={cn("rounded-md px-2 py-1.5 text-[12px] leading-[17px] text-fg-4", variant === "nav" ? "mx-2.5 pl-[33px]" : "mx-1", over && "bg-tone-blue-soft shadow-[inset_0_0_0_1px_var(--tone-blue-solid)]")}
+      className={cn("rounded-md px-2 py-1.5 text-[12px] leading-[17px] text-fg-4", variant === "nav" ? "mx-2.5 ps-[33px]" : "mx-1", over && "bg-tone-blue-soft shadow-[inset_0_0_0_1px_var(--tone-blue-solid)]")}
     >
       {space === "private" ? t("sidebar.privateEmpty") : t("sidebar.spaceEmpty")}
       {canEdit && !drag && (
-        <button type="button" onClick={onAdd} className="ml-1 text-fg-3 underline decoration-line-strong underline-offset-2 hover:text-fg">
+        <button type="button" onClick={onAdd} className="ms-1 text-fg-3 underline decoration-line-strong underline-offset-2 hover:text-fg">
           {t("sidebar.addFirst")}
         </button>
       )}
@@ -409,7 +409,7 @@ function TreeRow({
   const line = (where: "top" | "bottom"): ReactNode => (
     <span
       aria-hidden
-      className={cn("pointer-events-none absolute right-1 z-10 h-0.5 rounded-full bg-tone-blue-solid", where === "top" ? "-top-px" : "-bottom-px")}
+      className={cn("pointer-events-none absolute end-1 z-10 h-0.5 rounded-full bg-tone-blue-solid", where === "top" ? "-top-px" : "-bottom-px")}
       style={{ left: indent + (nav ? 25 : 18) }}
     />
   );
@@ -434,7 +434,7 @@ function TreeRow({
       onFocus={onFocus}
       {...dnd}
       className={cn(
-        "group relative flex h-7 shrink-0 select-none items-center rounded-md pr-1 text-[12.5px] outline-none transition-colors focus-visible:shadow-[0_0_0_2px_var(--focus)]",
+        "group relative flex h-7 shrink-0 select-none items-center rounded-md pe-1 text-[12.5px] outline-none transition-colors focus-visible:shadow-[0_0_0_2px_var(--focus)]",
         nav ? "isolate mx-2.5 w-[calc(100%-1.25rem)] gap-2.5" : "gap-1",
         nav
           ? active
@@ -446,7 +446,7 @@ function TreeRow({
         dragging && "opacity-40",
         over === "inside" && "bg-tone-blue-soft shadow-[inset_0_0_0_1px_var(--tone-blue-solid)]",
       )}
-      style={{ paddingLeft: indent }}
+      style={{ paddingInlineStart: indent }}
     >
       {nav && active && <ActivePill />}
       {over === "before" && line("top")}
@@ -465,7 +465,7 @@ function TreeRow({
             className="group/fold relative flex size-[15px] shrink-0 items-center justify-center rounded-sm text-fg-3 hover:text-fg"
           >
             {glyph ? <span className="transition-opacity group-hover:opacity-0"><RowEmoji emoji={glyph} /></span> : <PageIcon icon={n.icon} kind={n.kind} className="transition-opacity group-hover:opacity-0" />}
-            <ChevronRight className={cn("absolute size-3.5 opacity-0 transition-[transform,opacity] duration-150 group-hover:opacity-100 motion-reduce:transition-none", open && "rotate-90")} />
+            <ChevronRight className={cn("absolute size-3.5 opacity-0 transition-[transform,opacity] duration-150 group-hover:opacity-100 motion-reduce:transition-none", open ? "rotate-90" : "rtl:rotate-180")} />
           </button>
         ) : (
           <span className="flex size-[15px] shrink-0 items-center justify-center">
@@ -483,7 +483,7 @@ function TreeRow({
         }}
         className={cn("flex size-4 shrink-0 items-center justify-center rounded-sm text-fg-4 transition-colors hover:bg-active hover:text-fg-2", !hasKids && "invisible")}
       >
-        <ChevronRight className={cn("size-3 transition-transform duration-150 motion-reduce:transition-none", open && "rotate-90")} />
+        <ChevronRight className={cn("size-3 transition-transform duration-150 motion-reduce:transition-none", open ? "rotate-90" : "rtl:rotate-180")} />
       </button>
       )}
       <Link

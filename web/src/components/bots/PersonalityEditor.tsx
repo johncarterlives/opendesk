@@ -260,7 +260,7 @@ function ToneCards({ value, onChange, custom }: { value: BotTone; onChange: (v: 
             onClick={() => onChange(v)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cn(
-              "group relative flex flex-col gap-2 rounded-lg border bg-surface p-3 text-left outline-none transition-[border-color,box-shadow,background-color] duration-150 focus-visible:shadow-[0_0_0_3px_var(--focus)] motion-reduce:transition-none",
+              "group relative flex flex-col gap-2 rounded-lg border bg-surface p-3 text-start outline-none transition-[border-color,box-shadow,background-color] duration-150 focus-visible:shadow-[0_0_0_3px_var(--focus)] motion-reduce:transition-none",
               on ? "border-fg shadow-[inset_0_0_0_1px_var(--fg)]" : "border-line hover:border-line-strong hover:bg-sunken/50",
             )}
           >
@@ -273,7 +273,7 @@ function ToneCards({ value, onChange, custom }: { value: BotTone; onChange: (v: 
               )}
             </div>
             <span className="text-[11.5px] leading-[16px] text-fg-3">{t(`tone.${v}_hint`)}</span>
-            <span className={cn("mt-auto self-start rounded-xl rounded-tl-sm px-2.5 py-1.5 text-[11.5px] leading-[16px]", tone[AI_TONE].soft, "text-fg-2")}>{sample}</span>
+            <span className={cn("mt-auto self-start rounded-xl rounded-ss-sm px-2.5 py-1.5 text-[11.5px] leading-[16px]", tone[AI_TONE].soft, "text-fg-2")}>{sample}</span>
           </button>
         );
       })}

@@ -10,8 +10,8 @@ import { cn } from "@/lib/cn";
 export function IdChip({ value, label, className }: { value: string; label?: string; className?: string }) {
   const { t } = useTranslation();
   return (
-    <span className={cn("inline-flex min-w-0 items-center gap-0.5 rounded-sm bg-sunken py-px pl-1.5 text-[11.5px] text-fg-2 shadow-[inset_0_0_0_1px_var(--line-soft)]", className)}>
-      {label && <span className="mr-1 text-fg-4">{label}</span>}
+    <span className={cn("inline-flex min-w-0 items-center gap-0.5 rounded-sm bg-sunken py-px ps-1.5 text-[11.5px] text-fg-2 shadow-[inset_0_0_0_1px_var(--line-soft)]", className)}>
+      {label && <span className="me-1 text-fg-4">{label}</span>}
       <span className="mono truncate">{value}</span>
       <CopyButton value={value} label={t("copyNamed", { name: label ?? t("id") })} className="size-5" />
     </span>

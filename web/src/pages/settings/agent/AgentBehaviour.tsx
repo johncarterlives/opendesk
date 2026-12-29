@@ -255,7 +255,7 @@ function BotsSummary() {
               </div>
               <div className="truncate text-[12px] text-fg-3">{usageLine(b)}</div>
             </div>
-            <ChevronRight className="size-3.5 text-fg-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+            <ChevronRight className="size-3.5 text-fg-4 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 motion-reduce:transition-none rtl:-scale-x-100" />
           </Link>
         ))
       )}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { i18n } from "@/i18n";
 import { ticket } from "@/lib/test/fixtures";
 import { chatWait, formatWait, handlerOf } from "./waiting";
 
@@ -64,8 +65,18 @@ describe("handled chats", () => {
 describe("formatWait", () => {
   it("reads at a glance", () => {
     expect(formatWait(45_000)).toBe("45s");
+    expect(formatWait(65_000)).toBe("1m 05s");
     expect(formatWait(192_000)).toBe("3m 12s");
     expect(formatWait(3_840_000)).toBe("1h 04m");
     expect(formatWait(3 * 86_400_000 + 2 * 3_600_000)).toBe("3d 2h");
+  });
+
+  it("keeps the leading zero in a Hebrew timer", async () => {
+    await i18n.changeLanguage("he");
+    try {
+      expect(formatWait(65_000)).toBe("1 דק׳ 05 שנ׳");
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 });

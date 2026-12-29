@@ -319,17 +319,17 @@ function Group({
   return (
     <>
       <div className="group/row relative">
-        <button type="button" aria-expanded={!folded} onClick={onToggle} className={cn(rowBase, rowShape(false), rowIdle, "group-hover/row:pr-14 group-focus-within/row:pr-14")}>
+        <button type="button" aria-expanded={!folded} onClick={onToggle} className={cn(rowBase, rowShape(false), rowIdle, "group-hover/row:pe-14 group-focus-within/row:pe-14")}>
           <span className="flex size-[15px] shrink-0 items-center justify-center">{icon}</span>
           <Label rail={false}>
             <span className="flex min-w-0 items-center gap-1">
               <span className="truncate">{label}</span>
               {locked && <Lock className="size-[11px] shrink-0 text-fg-4" />}
-              <ChevronRight className={cn("size-3 shrink-0 text-fg-4 transition-transform duration-150 motion-reduce:transition-none", !folded && "rotate-90")} />
+              <ChevronRight className={cn("size-3 shrink-0 text-fg-4 transition-transform duration-150 motion-reduce:transition-none", !folded ? "rotate-90" : "rtl:rotate-180")} />
             </span>
           </Label>
         </button>
-        <span className="absolute right-3.5 top-1 flex items-center gap-px">
+        <span className="absolute end-3.5 top-1 flex items-center gap-px">
           {onHide && (
             <Menu>
               <MenuTrigger asChild>
@@ -404,7 +404,7 @@ export function FavoritePageRows({ rail }: { rail: boolean }) {
                 <Link
                   {...pageTo(n)}
                   onClick={() => markOpener(n.id, "favorites")}
-                  className={cn(rowBase, rowShape(rail), rowIdle, !rail && "group-hover/row:pr-8", active && rowActive)}
+                  className={cn(rowBase, rowShape(rail), rowIdle, !rail && "group-hover/row:pe-8", active && rowActive)}
                   aria-label={rail ? label : undefined}
                 >
                   {/* Drawn by hand, not from the route: the same page's row in the tree may be the one lit. */}
@@ -416,7 +416,7 @@ export function FavoritePageRows({ rail }: { rail: boolean }) {
                 </Link>
               </NavTip>
               {!rail && (
-                <span className="absolute right-3.5 top-1">
+                <span className="absolute end-3.5 top-1">
                   <Tooltip content={t("favorites.remove")}>
                     <button type="button" aria-label={t("favorites.remove")} onClick={() => fav.toggle(n)} className={tool}>
                       <StarOff className="size-3.5" />

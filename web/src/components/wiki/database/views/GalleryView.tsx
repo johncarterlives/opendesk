@@ -68,7 +68,7 @@ function Card({ row, p, group, dnd, settings, edge }: { row: DbRow; p: ViewProps
   const shows = preview === "cover" ? !!row.cover : preview === "content";
   return (
     <div className="relative">
-      {edge && <span aria-hidden className={cn("pointer-events-none absolute inset-y-1 z-10 w-0.5 rounded-full bg-tone-blue-solid", edge === "before" ? "-left-[7px]" : "-right-[7px]")} />}
+      {edge && <span aria-hidden className={cn("pointer-events-none absolute inset-y-1 z-10 w-0.5 rounded-full bg-tone-blue-solid", edge === "before" ? "-start-[7px]" : "-end-[7px]")} />}
       <div
         data-card
         role="button"

@@ -31,6 +31,7 @@ type Item = { row: DbRow; span: DaySpan; time: Date | null };
 export default function CalendarView(p: ViewProps) {
   const { t, i18n } = useTranslation("wiki");
   const lang = i18n.resolvedLanguage ?? "en";
+  const rtl = i18n.dir() === "rtl";
   const { db, view, rows, ctx, canEdit } = p;
   const [month, setMonth] = useState(() => startOfMonth(ctx.now));
   const [over, setOver] = useState<string | null>(null);
@@ -80,7 +81,7 @@ export default function CalendarView(p: ViewProps) {
   // Alt and an arrow moves the focused row a day or a week, and says where it went.
   const keyMove = (e: KeyboardEvent, it: Item) => {
     if (!editable || !e.altKey) return;
-    const days = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    const days = { ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
     if (!days) return;
     e.preventDefault();
     move(it.row, days);
@@ -111,7 +112,7 @@ export default function CalendarView(p: ViewProps) {
   return (
     <div className="pb-2 text-[13px]">
       <div className="flex h-9 items-center gap-1">
-        <h3 className="flex-1 truncate pl-0.5 text-[14px] font-semibold tracking-[-0.01em] text-fg">{formatIn(lang, month, { month: "long", year: "numeric" })}</h3>
+        <h3 className="flex-1 truncate ps-0.5 text-[14px] font-semibold tracking-[-0.01em] text-fg">{formatIn(lang, month, { month: "long", year: "numeric" })}</h3>
         {undated.length > 0 && (
           <Popover
             align="end"
@@ -137,7 +138,7 @@ export default function CalendarView(p: ViewProps) {
                     drag.current = { id: row.id, grab: null };
                   }}
                   onClick={() => p.onOpen(row)}
-                  className={cn("flex h-8 items-center gap-1.5 rounded-md px-2 text-left text-[13px] text-fg outline-none transition-colors hover:bg-hover focus-visible:bg-hover", editable && "cursor-grab active:cursor-grabbing")}
+                  className={cn("flex h-8 items-center gap-1.5 rounded-md px-2 text-start text-[13px] text-fg outline-none transition-colors hover:bg-hover focus-visible:bg-hover", editable && "cursor-grab active:cursor-grabbing")}
                 >
                   <PageIcon icon={row.icon} />
                   <span className="truncate">{row.title.trim() || <span className="text-fg-4">{t("untitled")}</span>}</span>
@@ -151,10 +152,10 @@ export default function CalendarView(p: ViewProps) {
         </Button>
         <span className="flex">
           <Button size="sm" variant="ghost" square aria-label={t("db.previous")} onClick={() => setMonth((m) => addMonths(m, -1))}>
-            <ChevronLeft />
+            <ChevronLeft className="rtl:-scale-x-100" />
           </Button>
           <Button size="sm" variant="ghost" square aria-label={t("db.next")} onClick={() => setMonth((m) => addMonths(m, 1))}>
-            <ChevronRight />
+            <ChevronRight className="rtl:-scale-x-100" />
           </Button>
         </span>
       </div>
@@ -175,7 +176,7 @@ export default function CalendarView(p: ViewProps) {
           );
           const colAt = (e: DragEvent) => {
             const r = e.currentTarget.getBoundingClientRect();
-            return Math.min(6, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * 7)));
+            return Math.min(6, Math.max(0, Math.floor(((rtl ? r.right - e.clientX : e.clientX - r.left) / r.width) * 7)));
           };
           return (
             <div
@@ -231,14 +232,14 @@ export default function CalendarView(p: ViewProps) {
                 <div
                   key={b.id}
                   className="absolute px-1"
-                  style={{ top: HEAD_H + b.lane * (BAR_H + BAR_GAP), left: `${(b.col / 7) * 100}%`, width: `${(b.len / 7) * 100}%`, height: BAR_H }}
+                  style={{ top: HEAD_H + b.lane * (BAR_H + BAR_GAP), insetInlineStart: `${(b.col / 7) * 100}%`, width: `${(b.len / 7) * 100}%`, height: BAR_H }}
                 >
                   {chip(byId.get(b.id)!, {
                     cutStart: b.cutStart,
                     cutEnd: b.cutEnd,
                     grab: (e) => {
                       const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                      return week[b.col + Math.min(b.len - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * b.len)))];
+                      return week[b.col + Math.min(b.len - 1, Math.max(0, Math.floor(((rtl ? r.right - e.clientX : e.clientX - r.left) / r.width) * b.len)))];
                     },
                   })}
                 </div>
@@ -261,7 +262,7 @@ function Day({ day, lang, outside, today, over, onAdd, more }: { day: Date; lang
     <div
       role="gridcell"
       aria-label={formatIn(lang, day, { dateStyle: "full" })}
-      className={cn("group/day relative border-r border-line-soft transition-colors duration-100 last:border-r-0 motion-reduce:transition-none", outside && "bg-sunken", over && "bg-tone-blue-soft")}
+      className={cn("group/day relative border-e border-line-soft transition-colors duration-100 last:border-e-0 motion-reduce:transition-none", outside && "bg-sunken", over && "bg-tone-blue-soft")}
     >
       <div className="flex h-[30px] items-center gap-1 px-1.5">
         <span
@@ -277,7 +278,7 @@ function Day({ day, lang, outside, today, over, onAdd, more }: { day: Date; lang
             type="button"
             aria-label={t("db.calendarView.addOn", { date: formatIn(lang, day, { dateStyle: "long" }) })}
             onClick={onAdd}
-            className="ml-auto flex size-5 items-center justify-center rounded text-fg-3 opacity-0 outline-none transition-opacity duration-100 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/day:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100"
+            className="ms-auto flex size-5 items-center justify-center rounded text-fg-3 opacity-0 outline-none transition-opacity duration-100 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover/day:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100"
           >
             <Plus className="size-3.5" />
           </button>
@@ -321,10 +322,10 @@ function Chip({
       onClick={onOpen}
       onKeyDown={onKeyDown}
       className={cn(
-        "flex h-[22px] w-full min-w-0 items-center gap-1.5 rounded-[4px] border border-line bg-surface px-1.5 text-left text-[12px] text-fg shadow-xs outline-none transition-[background-color,box-shadow] duration-100 hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--focus)] motion-reduce:transition-none",
+        "flex h-[22px] w-full min-w-0 items-center gap-1.5 rounded-[4px] border border-line bg-surface px-1.5 text-start text-[12px] text-fg shadow-xs outline-none transition-[background-color,box-shadow] duration-100 hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--focus)] motion-reduce:transition-none",
         draggable && "cursor-grab active:cursor-grabbing",
-        cutStart && "rounded-l-none border-l-0",
-        cutEnd && "rounded-r-none border-r-0",
+        cutStart && "rounded-s-none border-s-0",
+        cutEnd && "rounded-e-none border-e-0",
       )}
     >
       {tone && <span className={cn("size-1.5 shrink-0 rounded-full", `db-dot-${tone}`)} aria-hidden />}

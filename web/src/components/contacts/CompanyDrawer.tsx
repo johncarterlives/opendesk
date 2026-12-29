@@ -319,7 +319,7 @@ function EditCompany({ c, onDirty, onDeleted, onDone }: { c: Company; onDirty: (
         >
           {t("drawer.delete")}
         </Button>
-        <Button variant="ghost" className="ml-auto" onClick={onDone}>
+        <Button variant="ghost" className="ms-auto" onClick={onDone}>
           {t("cancel")}
         </Button>
         <Button variant="primary" type="submit" loading={save.isPending} disabled={!dirty}>

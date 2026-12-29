@@ -1,8 +1,10 @@
+import type { Editor, Extensions } from "@tiptap/react";
 import { act, createRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ReplyQuote } from "@/components/collab/ReplyQuote";
 import { RichEditor, type RichEditorHandle } from "./RichEditor";
 
 describe("RichEditor links", () => {
@@ -126,5 +128,109 @@ describe("RichEditor links", () => {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     expect(button("Open link")).toBeNull();
+  });
+});
+
+describe("RichEditor quotes", () => {
+  const list = "<ol><li><p>one</p></li><li><p>two</p></li></ol>";
+  const quoted = `<p>Before</p><blockquote>${list}<p>If</p><p>Sorry</p></blockquote><p>After</p>`;
+  const plain = `<p>Before</p>${list}<p>If</p><p>Sorry</p><p>After</p>`;
+  let host: HTMLDivElement;
+  let root: Root;
+  let editor: Editor;
+
+  beforeEach(async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    await i18n.changeLanguage("en");
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    await show(quoted);
+  });
+
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    document.body.innerHTML = "";
+    vi.unstubAllGlobals();
+  });
+
+  async function show(value: string, extensions: Extensions = []) {
+    const ref = createRef<RichEditorHandle>();
+    await act(async () => root.render(<TooltipProvider><RichEditor key={value} ref={ref} value={value} extensions={extensions} /></TooltipProvider>));
+    editor = ref.current!.editor!;
+  }
+
+  const start = (text: string) => {
+    let at = -1;
+    editor.state.doc.descendants((n, pos) => {
+      if (n.isText && n.text === text) at = pos;
+    });
+    expect(at).toBeGreaterThan(0);
+    return at;
+  };
+  const select = (from: string, to?: string) =>
+    act(async () => void editor.commands.setTextSelection({ from: start(from), to: to ? start(to) + to.length : start(from) }));
+  const backspace = () =>
+    act(async () => void editor.view.someProp("handleKeyDown", (f) => f(editor.view, new KeyboardEvent("keydown", { key: "Backspace" }))));
+  const paste = (html: string) => act(async () => void editor.view.pasteHTML(html, new Event("paste") as ClipboardEvent));
+  const button = () => host.querySelector<HTMLElement>('[aria-label="Quote"]')!;
+  const pressed = () => button().getAttribute("aria-pressed");
+  const press = () => act(async () => button().click());
+
+  it.each([
+    ["the cursor in its list", "two", undefined],
+    ["all of it selected", "one", "Sorry"],
+    ["text around it selected too", "Before", "After"],
+  ])("comes off whole from the toolbar with %s, and keeps its list", async (_name, from, to) => {
+    await select(from, to);
+    expect(pressed()).toBe("true");
+    await press();
+    expect(editor.getHTML()).toBe(plain);
+    expect(pressed()).toBe("false");
+  });
+
+  it("comes off whole with Backspace at its start, and keeps its list", async () => {
+    await select("one");
+    await backspace();
+    expect(editor.getHTML()).toBe(plain);
+  });
+
+  it("goes with its text when all of it is deleted", async () => {
+    await select("one", "Sorry");
+    await backspace();
+    expect(editor.getHTML()).not.toMatch(/<blockquote|<ol/);
+  });
+
+  it("puts a whole list in a quote from inside it", async () => {
+    await show(`<p>Hi</p>${list}<p>Bye</p>`);
+    await select("two");
+    expect(pressed()).toBe("false");
+    await press();
+    expect(editor.getHTML()).toBe(`<p>Hi</p><blockquote>${list}</blockquote><p>Bye</p>`);
+  });
+
+  it.each([
+    ["a quote", `<blockquote>${list}<p>If</p></blockquote>`],
+    ["quotes in quotes", `<blockquote><blockquote>${list}</blockquote><p>If</p></blockquote>`],
+    ["a quote copied from an editor", `<ol data-pm-slice="3 1 [&quot;blockquote&quot;,{}]"><li><p>one</p></li><li><p>two</p></li></ol><p>If</p>`],
+  ])("pastes %s as plain text and lists", async (_name, html) => {
+    await show("<p></p>");
+    await paste(html);
+    expect(editor.getHTML()).not.toContain("<blockquote");
+    expect(host.querySelectorAll(".tiptap li")).toHaveLength(2);
+    expect(editor.getText()).toMatch(/one\s+two\s+If/);
+  });
+
+  it("is replaced by what is pasted over all of it", async () => {
+    await select("one", "Sorry");
+    await paste("<p>new</p><p>text</p>");
+    expect(editor.getHTML()).toBe("<p>Before</p><p>new</p><p>text</p><p>After</p>");
+  });
+
+  it("keeps the message a reply answers quoted when Backspace reaches it", async () => {
+    await show(`<p>Hi</p><blockquote class="gmail_quote"><p>wrote</p><p>original</p></blockquote>`, [ReplyQuote]);
+    await select("wrote");
+    await backspace();
+    expect(host.querySelector(".tiptap blockquote.gmail_quote")?.textContent).toContain("original");
   });
 });

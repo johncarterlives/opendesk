@@ -314,7 +314,7 @@ export default function Views() {
                       type="button"
                       aria-label={t("views.sectionEdit.aria", { name: e.name })}
                       onClick={() => setEditingSection(e)}
-                      className="ml-auto flex size-7 items-center justify-center rounded-md text-fg-3 hover:bg-hover hover:text-fg"
+                      className="ms-auto flex size-7 items-center justify-center rounded-md text-fg-3 hover:bg-hover hover:text-fg"
                     >
                       <Pencil className="size-3.5" />
                     </button>
@@ -362,7 +362,7 @@ export default function Views() {
                   </div>
                   {canEdit && (
                     <div className="flex items-center gap-1 self-center">
-                      <span className={cn("mr-1 hidden", !v.team_id && "sm:flex")} onClick={(e) => e.stopPropagation()}>
+                      <span className={cn("me-1 hidden", !v.team_id && "sm:flex")} onClick={(e) => e.stopPropagation()}>
                         <Switch
                           checked={v.shared}
                           onCheckedChange={(shared) => toggleShared.mutate({ id: v.id, shared })}

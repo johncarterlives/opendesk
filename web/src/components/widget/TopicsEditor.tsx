@@ -44,10 +44,10 @@ export function TopicsEditor({ value, onChange, disabled }: { value: WidgetTopic
             renderRow={(x, handle, i) => {
               const problem = x.label ? topicProblem(x, value) : null;
               return (
-                <div className="group relative flex flex-col gap-1 px-3 py-2 pl-6">
+                <div className="group relative flex flex-col gap-1 px-3 py-2 ps-6">
                   {handle}
                   <div className="flex items-center gap-2">
-                    <span className="mono w-4 shrink-0 text-right text-[11px] tabular-nums text-fg-4">{i + 1}</span>
+                    <span className="mono w-4 shrink-0 text-end text-[11px] tabular-nums text-fg-4">{i + 1}</span>
                     <TextInput
                       inputSize="sm"
                       className="min-w-0 flex-1"
@@ -60,7 +60,7 @@ export function TopicsEditor({ value, onChange, disabled }: { value: WidgetTopic
                       autoFocus={!x.label && x.id.startsWith("new_")}
                       onChange={(e) => patch(x.id, { label: e.target.value })}
                     />
-                    <ArrowRight className="size-3.5 shrink-0 text-fg-4" aria-label={t("topics.goesTo")} />
+                    <ArrowRight className="size-3.5 shrink-0 text-fg-4 rtl:-scale-x-100" aria-label={t("topics.goesTo")} />
                     <TeamPick className="w-[150px]" value={x.team_id} noneLabel={t("topics.widgetTeam")} disabled={disabled} onChange={(team_id) => patch(x.id, { team_id })} />
                     {!disabled && (
                       <Tooltip content={t("topics.remove")}>
@@ -71,7 +71,7 @@ export function TopicsEditor({ value, onChange, disabled }: { value: WidgetTopic
                     )}
                   </div>
                   {problem && (
-                    <p role="alert" className="pl-6 text-[11.5px] text-danger-fg">
+                    <p role="alert" className="ps-6 text-[11.5px] text-danger-fg">
                       {t(`topics.errors.${problem}`)}
                     </p>
                   )}

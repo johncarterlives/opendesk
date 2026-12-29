@@ -1076,13 +1076,13 @@ export default function MailPage({ team, children }: { team?: TeamInbox; childre
         aria-label={title}
         className={cn(
           "relative flex min-h-0 flex-col",
-          !split ? "min-w-0 flex-1" : listOpen ? "hidden w-[360px] shrink-0 border-r border-line lg:flex xl:w-[380px]" : "hidden",
+          !split ? "min-w-0 flex-1" : listOpen ? "hidden w-[360px] shrink-0 border-e border-line lg:flex xl:w-[380px]" : "hidden",
         )}
       >
         {compact ? (
           // Beside an open conversation, and on a phone: the page's name, what is waiting, and search when asked for.
           <>
-            <div className="flex shrink-0 items-start gap-0.5 pb-1.5 pl-5 pr-3 pt-4">
+            <div className="flex shrink-0 items-start gap-0.5 pb-1.5 ps-5 pe-3 pt-4">
               <div className="min-w-0 flex-1">
                 <h1 className="truncate text-[19px] font-semibold leading-7 tracking-[-0.03em]">{heading}</h1>
                 <p className="flex min-h-[18px] min-w-0 items-center gap-1.5 text-[12.5px] text-fg-3">{summary}</p>
@@ -1109,7 +1109,7 @@ export default function MailPage({ team, children }: { team?: TeamInbox; childre
         )}
         {children && <div className={cn("shrink-0", !compact && column)}>{children}</div>}
         <div className={cn("shrink-0", compact ? "px-2" : cn(column, "px-3"))}>
-          {barShown && <FolderBar box={box} account={account} folder={folder} accounts={accounts} folderMap={folderMap} counts={counts} prefs={prefs} trailing={addressInBar ? addressSelect("ml-2 max-w-[240px] text-fg-3") : undefined} />}
+          {barShown && <FolderBar box={box} account={account} folder={folder} accounts={accounts} folderMap={folderMap} counts={counts} prefs={prefs} trailing={addressInBar ? addressSelect("ms-2 max-w-[240px] text-fg-3") : undefined} />}
           {tabs.length > 0 && category && <CategoryTabs tabs={tabs} active={category} search={search} settings={settingsTarget} reorder={reorderTabs} fade={compact} />}
         </div>
         <div aria-hidden className="h-px shrink-0 bg-line-soft" />
@@ -1123,7 +1123,7 @@ export default function MailPage({ team, children }: { team?: TeamInbox; childre
             <span className="shrink-0">{t("list.writtenTo")}</span>
             {addresses.length > 1 ? addressSelect("max-w-[280px]") : <span className="mono min-w-0 truncate text-fg-2">{search.to}</span>}
             {search.to && (
-              <Button size="sm" variant="ghost" icon={<X />} onClick={() => setTo("")} className="ml-auto">
+              <Button size="sm" variant="ghost" icon={<X />} onClick={() => setTo("")} className="ms-auto">
                 {t("list.anyAddress")}
               </Button>
             )}
@@ -1136,7 +1136,7 @@ export default function MailPage({ team, children }: { team?: TeamInbox; childre
             <span className="mono min-w-0 truncate text-fg-2" data-ph-mask>
               {search.with}
             </span>
-            <Button size="sm" variant="ghost" icon={<X />} onClick={() => go(undefined, { ...search, with: undefined }, true)} className="ml-auto">
+            <Button size="sm" variant="ghost" icon={<X />} onClick={() => go(undefined, { ...search, with: undefined }, true)} className="ms-auto">
               {t("list.anyone")}
             </Button>
           </div>
@@ -1145,7 +1145,7 @@ export default function MailPage({ team, children }: { team?: TeamInbox; childre
         {/* The pickers m, l and the row menu open: by the list's title, or where the menu was. */}
         {canAct && (targetAccount || assignOpen) && (
           <div
-            className={cn("pointer-events-none h-0 w-0", pickIds && anchor ? "fixed z-10" : "absolute left-4 top-12")}
+            className={cn("pointer-events-none h-0 w-0", pickIds && anchor ? "fixed z-10" : "absolute start-4 top-12")}
             style={pickIds && anchor ? { left: anchor.x, top: anchor.y } : undefined}
           >
             {targetAccount && (

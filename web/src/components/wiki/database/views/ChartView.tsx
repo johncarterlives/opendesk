@@ -64,7 +64,7 @@ export default function ChartView(p: ViewProps) {
 
   return (
     <div ref={ref} className="pb-2">
-      <p className="mb-2 truncate pl-0.5 text-[12.5px] text-fg-3">{caption}</p>
+      <p className="mb-2 truncate ps-0.5 text-[12.5px] text-fg-3">{caption}</p>
       <div
         role="img"
         tabIndex={0}
@@ -311,7 +311,7 @@ function Donut({ points, data, width, hover, setHover, total, totalLabel }: Plot
             <span className={cn("size-2 shrink-0 rounded-[2px]", toneClass(pt))} style={{ background: "var(--db-bar)" }} aria-hidden />
             <span className="min-w-0 flex-1 truncate text-fg-2">{pt.label}</span>
             <span className="mono shrink-0 text-[12px] font-medium tabular-nums text-fg">{data.format(pt.value)}</span>
-            <span className="mono w-11 shrink-0 text-right text-[11px] tabular-nums text-fg-4">{formatPercent(pt.value / total)}</span>
+            <span className="mono w-11 shrink-0 text-end text-[11px] tabular-nums text-fg-4">{formatPercent(pt.value / total)}</span>
           </li>
         ))}
       </ul>

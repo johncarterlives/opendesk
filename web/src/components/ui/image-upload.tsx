@@ -162,7 +162,7 @@ export function ImageUpload({
   const rounded = { borderRadius: radius };
 
   return (
-    <div className={cn("flex items-center gap-4", compact && "contents", className)}>
+    <div className={cn("flex min-w-0 max-w-full items-center gap-4", wide && "flex-wrap", compact && "contents", className)}>
       <MenuIf on={!!withMenu} items={
         <>
           <MenuItem icon={<ImageUp />} onSelect={open}>
@@ -263,7 +263,7 @@ export function ImageUpload({
           {busy ? t("upload.uploading") : phase === "done" ? t("upload.uploaded") : refreshing ? t("upload.refreshing") : ""}
         </span>
       ) : (
-      <div className="flex min-w-0 flex-col gap-1.5">
+      <div className={cn("flex min-w-0 flex-col gap-1.5", wide && "basis-36 grow")}>
         <div className="flex flex-wrap items-center gap-1.5">
           <Button size="sm" onClick={open} disabled={disabled || busy}>
             {value ? t("upload.change") : t("upload.upload")}

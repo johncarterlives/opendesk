@@ -92,7 +92,7 @@ export function ServerDialog({ server, onClose, onSaved }: { server: McpServer |
     !replacing ? (
       <div className="flex flex-col gap-1.5">
         <span className="text-[12.5px] font-medium text-fg">{label}</span>
-        <div className="flex h-8 items-center gap-2 rounded-md border border-line bg-sunken pl-2.5 pr-1">
+        <div className="flex h-8 items-center gap-2 rounded-md border border-line bg-sunken ps-2.5 pe-1">
           <KeyRound className="size-3.5 text-fg-3" />
           <span className={cn("inline-flex h-5 items-center rounded-sm px-1.5 text-[11px] font-medium", tone.green.chip)}>{t("tools.secretSet")}</span>
           <span className="flex-1 text-xs text-fg-3">{t("tools.secretHidden")}</span>
@@ -339,7 +339,7 @@ export function ToolTest({ server, tool }: { server: McpServer; tool: McpTool })
         <Button
           variant="primary"
           size="sm"
-          className="ml-auto"
+          className="ms-auto"
           icon={<Play className="size-3" />}
           loading={run.isPending}
           disabled={!args || missing.length > 0}
@@ -354,7 +354,7 @@ export function ToolTest({ server, tool }: { server: McpServer; tool: McpTool })
           <div className="flex items-center gap-2 border-b border-line-soft px-3 py-1.5">
             <span className={cn("size-1.5 rounded-full", result.is_error ? tone.red.solid : tone.green.solid)} aria-hidden />
             <span className="text-[12px] font-medium text-fg">{result.is_error ? t("tools.test.failed") : t("tools.test.ok")}</span>
-            <span className="mono ml-auto text-[11px] text-fg-4">{result.ms} ms</span>
+            <span className="mono ms-auto text-[11px] text-fg-4">{result.ms} ms</span>
           </div>
           <pre className="max-h-[260px] overflow-auto whitespace-pre-wrap break-words px-3 py-2 font-mono text-[11.5px] leading-[17px] text-fg-2">{pretty(result.content)}</pre>
         </div>

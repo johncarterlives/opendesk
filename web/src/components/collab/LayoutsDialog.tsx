@@ -122,7 +122,7 @@ export function LayoutsDialog() {
                 aria-checked={on}
                 onClick={() => setPicked(l.id)}
                 className={cn(
-                  "flex items-start gap-3 rounded-lg border px-3.5 py-3 text-left outline-none transition-colors focus-visible:shadow-[0_0_0_2px_var(--focus)]",
+                  "flex items-start gap-3 rounded-lg border px-3.5 py-3 text-start outline-none transition-colors focus-visible:shadow-[0_0_0_2px_var(--focus)]",
                   on ? "border-fg/30 bg-hover" : "border-line hover:bg-hover/60",
                 )}
               >

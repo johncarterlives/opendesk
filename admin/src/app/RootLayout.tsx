@@ -1,3 +1,4 @@
+import { Direction } from "radix-ui";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Outlet, useMatches } from "@tanstack/react-router";
 import { useEffect } from "react";
@@ -24,16 +25,19 @@ function useRouteTitle() {
 }
 
 export function RootLayout() {
+  const { i18n } = useTranslation();
   useRouteTitle();
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider delayDuration={400} skipDelayDuration={200}>
-        <ConfirmProvider>
-          <Outlet />
-          <Toaster />
-        </ConfirmProvider>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <Direction.Provider dir={i18n.dir()}>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider delayDuration={400} skipDelayDuration={200}>
+          <ConfirmProvider>
+            <Outlet />
+            <Toaster />
+          </ConfirmProvider>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </Direction.Provider>
   );
 }
 

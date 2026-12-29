@@ -88,6 +88,11 @@ function age(n: number, unit: "minute" | "hour" | "day"): string {
   return nf({ style: "unit", unit, unitDisplay: "short" }).format(n);
 }
 
+/** Narrow duration units for a ticking chat timer, including its zero-padded second part. */
+export function timerPart(n: number, unit: "second" | "minute" | "hour" | "day", digits = 1): string {
+  return nf({ style: "unit", unit, unitDisplay: "narrow", minimumIntegerDigits: digits, useGrouping: false }).format(n);
+}
+
 /** "5 minutes ago", "2 days ago", in the active language. */
 export function relLong(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return "";

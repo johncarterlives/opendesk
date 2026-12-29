@@ -304,7 +304,7 @@ function Overview({ c, onEdit }: { c: Contact; onEdit?: () => void }) {
           <button
             type="button"
             onClick={onEdit}
-            className="flex w-full items-center gap-2 rounded-lg border border-dashed border-line px-3.5 py-3 text-left text-[12.5px] text-fg-4 transition-colors hover:border-line-strong hover:text-fg-3"
+            className="flex w-full items-center gap-2 rounded-lg border border-dashed border-line px-3.5 py-3 text-start text-[12.5px] text-fg-4 transition-colors hover:border-line-strong hover:text-fg-3"
           >
             <FileText className="size-3.5" />
             {t("drawer.addNote")}
@@ -378,7 +378,7 @@ function Tickets({ contactId, onNew }: { contactId: string; onNew?: () => void }
                 {tk.assignee && <span className="truncate">{tk.assignee.name}</span>}
               </span>
             </span>
-            <span className="mono w-8 shrink-0 text-right text-[11px] text-fg-4">{relShort(tk.last_message_at)}</span>
+            <span className="mono w-8 shrink-0 text-end text-[11px] text-fg-4">{relShort(tk.last_message_at)}</span>
           </Link>
         </div>
         </PresenceRow>
@@ -499,7 +499,7 @@ function EditContact({ c, onDirty, onDeleted, onDone }: { c: Contact; onDirty: (
               {t("drawer.merge")}
             </Button>
           )}
-          <Button variant="ghost" className="ml-auto" onClick={onDone}>
+          <Button variant="ghost" className="ms-auto" onClick={onDone}>
             {t("cancel")}
           </Button>
           <Button variant="primary" type="submit" loading={save.isPending} disabled={!dirty}>

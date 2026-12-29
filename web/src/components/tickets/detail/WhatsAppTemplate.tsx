@@ -233,7 +233,7 @@ export function WhatsAppTemplateDialog({ ticket, connectionId, onClose }: { tick
 
   const footer = picked ? (
     <>
-      <Button icon={<ArrowLeft />} onClick={() => setPicked(null)}>
+      <Button icon={<ArrowLeft className="rtl:-scale-x-100" />} onClick={() => setPicked(null)}>
         {t("whatsappTemplate.back")}
       </Button>
       <span className="flex-1" />
@@ -286,7 +286,7 @@ export function WhatsAppTemplateDialog({ ticket, connectionId, onClose }: { tick
                     }}
                   />
                   {media ? (
-                    <span className="flex h-8 max-w-[280px] items-center gap-2 rounded-md border border-line bg-surface pl-1 pr-1">
+                    <span className="flex h-8 max-w-[280px] items-center gap-2 rounded-md border border-line bg-surface ps-1 pe-1">
                       <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-hover">
                         <Paperclip className="size-3 text-fg-3" />
                       </span>
@@ -378,13 +378,13 @@ export function WhatsAppTemplateDialog({ ticket, connectionId, onClose }: { tick
       ) : (
         <div className="flex flex-col gap-3">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-fg-4" />
+            <Search className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-fg-4" />
             <TextInput
               aria-label={t("whatsappTemplate.search")}
               placeholder={t("whatsappTemplate.search")}
               value={term}
               onChange={(e) => setTerm(e.target.value)}
-              className="pl-8"
+              className="ps-8"
             />
           </div>
           {isLoading ? (
@@ -400,7 +400,7 @@ export function WhatsAppTemplateDialog({ ticket, connectionId, onClose }: { tick
                   key={x.id}
                   type="button"
                   onClick={() => choose(x)}
-                  className="flex w-full items-center gap-2.5 border-b border-line-soft px-3 py-2.5 text-left last:border-0 hover:bg-hover"
+                  className="flex w-full items-center gap-2.5 border-b border-line-soft px-3 py-2.5 text-start last:border-0 hover:bg-hover"
                 >
                   <span className="min-w-0 flex-1 truncate text-[13px]">{x.name}</span>
                   <span className="mono shrink-0 text-[11.5px] text-fg-3">{x.language}</span>
