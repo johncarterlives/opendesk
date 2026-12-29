@@ -81,7 +81,7 @@ import { CommentBar, Comments, Count, type CommentBarHandle } from "./Comments";
 import { DraftRow } from "./DraftRow";
 import { FollowUpNotice } from "./FollowUps";
 import { mailTypingKey, useRealtime } from "@/lib/realtime/store";
-import { draftFromMessage, MailComposer, startDraft, useMessageQuote, type MailComposerHandle } from "./MailComposer";
+import { draftFromMessage, MailComposer, startDraft, unsentAnswers, useMessageQuote, type MailComposerHandle } from "./MailComposer";
 import { MailMessageItem } from "./MailMessageItem";
 import { useHeldSends, useUndoneSends } from "./outbox";
 import { PersonPanel } from "./PersonPanel";
@@ -210,6 +210,8 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
   const { data: members } = useQuery(q.members());
   const [composer, setComposer] = useState<ComposeMode | null>(null);
   const [composerKey, setComposerKey] = useState(0);
+  // The message being answered or forwarded, kept while more mail arrives.
+  const [answering, setAnswering] = useState<string | null>(null);
   const [commentThread, setCommentThread] = useState<string | null>(null);
   // The stored draft the composer continues, and the draft it saves to (hidden from the conversation while open).
   const [editing, setEditing] = useState<MailMessage | null>(null);
@@ -312,8 +314,9 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
   // Every address of the account (its own and its aliases): never a reply-all recipient.
   const ownEmail = useMemo(() => (detail ? ownEmails(detail.account) : []), [detail]);
   // A reply goes out from the address the answered message was written to.
-  const replyFrom = detail ? replyIdentity(detail.account, composer === "new" ? undefined : target) : undefined;
-  const quote = useMessageQuote(composer, target);
+  const answered = all.find((m) => m.id === answering) ?? target;
+  const replyFrom = detail ? replyIdentity(detail.account, composer === "new" ? undefined : answered) : undefined;
+  const quote = useMessageQuote(composer, answered);
   const gmail = detail?.account.provider === "google";
   // Gmail labels and Outlook categories; IMAP has folders only.
   const hasLabels = !!detail && detail.account.provider !== "imap";
@@ -321,9 +324,16 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
   // Moving to a label is Gmail's; an Outlook category is not a place to move to.
   const moveFolders = gmail ? (folders ?? []) : (folders ?? []).filter((f) => f.kind !== "label");
 
-  const openComposer = (mode: ComposeMode) => {
+  /** Answers one message, or without one what was left unsent here, else the newest message. */
+  const openComposer = (mode: ComposeMode, messageId?: string) => {
     if (!detail?.can_act) return;
     setCommentThread(null);
+    // Already writing that answer: go on with it.
+    if (!editing && composer === mode && (!messageId || messageId === answered?.id)) {
+      requestAnimationFrame(() => composerRef.current?.focus());
+      return;
+    }
+    setAnswering(messageId ?? unsentAnswers(threadId, mode) ?? target?.id ?? null);
     setEditing(null);
     setComposerDraftId(null);
     setComposer(mode);
@@ -344,7 +354,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
     setComposerKey((k) => k + 1);
   };
   useImperativeHandle(ref, () => ({
-    reply: openComposer,
+    reply: (mode) => openComposer(mode),
     comment: () => detail?.can_act && setCommentThread(threadId),
     move: () => detail?.can_act && setMoveOpen(true),
     labels: () => detail?.can_act && hasLabels && setLabelOpen(true),
@@ -866,7 +876,17 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                 </button>
               );
             }
-            return <MailMessageItem key={m.id} m={m} picture={pictures.get(normEmail(m.from.email))} open={isOpen(m.id, i)} onToggle={() => (i === last ? setFoldedLast((f) => (f === m.id ? null : m.id)) : toggle(m.id))} />;
+            return (
+              <MailMessageItem
+                key={m.id}
+                m={m}
+                picture={pictures.get(normEmail(m.from.email))}
+                open={isOpen(m.id, i)}
+                onToggle={() => (i === last ? setFoldedLast((f) => (f === m.id ? null : m.id)) : toggle(m.id))}
+                onAnswer={canAct && i !== last ? (mode) => openComposer(mode, m.id) : undefined}
+                replyAll={hasReplyAll(m, ownEmail)}
+              />
+            );
           })}
 
           {/* Its next follow-up, until someone writes (contracts/collab.md "Follow-ups"). It sits right
@@ -971,8 +991,8 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                   lastSentId={th.last_sent_id}
                   accounts={composerAccounts}
                   accountId={detail.account.id}
-                  message={target}
-                  initial={startDraft(composer, { message: target, ownEmail, signature: replyFrom ? identitySignature(replyFrom) : detail.account.signature_html, from: replyFrom?.email, quote })}
+                  message={answered}
+                  initial={startDraft(composer, { message: answered, ownEmail, signature: replyFrom ? identitySignature(replyFrom) : detail.account.signature_html, from: replyFrom?.email, quote })}
                   suggestions={participants}
                   autoFocus
                   onDraftId={setComposerDraftId}
