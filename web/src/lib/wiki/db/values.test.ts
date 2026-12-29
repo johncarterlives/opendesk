@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { i18n } from "@/i18n";
 import type { Database, DbProperty } from "../../api/types";
 import { context, projects, projectsDb, row, tasks, tasksDb } from "./fixtures";
 import { cellText, cellValue, isEmpty, optionOf, statusGroupOf } from "./values";
@@ -46,6 +47,18 @@ describe("cell values", () => {
     expect(value("t1", "author")).toEqual(["u1"]);
     expect(value("t1", "uid")).toBe(1);
     expect(text("t1", "uid")).toBe("TASK-1");
+  });
+
+  it("follows the active language for dates and amounts even after a format was cached", async () => {
+    expect(text("t1", "price")).toBe("$1,250.00");
+    await i18n.changeLanguage("he");
+    try {
+      expect(text("t1", "due")).toContain("אוק׳");
+      expect(text("t1", "price")).toBe(new Intl.NumberFormat("he", { style: "currency", currency: "USD" }).format(1250));
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+    expect(text("t1", "due")).toBe("Oct 26, 2026");
   });
 
   it("shows values as text", () => {

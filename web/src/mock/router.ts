@@ -1,7 +1,7 @@
 // Request routing for the mock transport.
 
 import { db, userFromToken, wsById, type WsData } from "./db";
-import { isRecord } from "./util";
+import { isRecord, markdownToHtml } from "./util";
 
 export class HttpError extends Error {
   constructor(
@@ -152,6 +152,13 @@ export function required(ctx: Ctx, key: string): string {
   const v = s(ctx, key)?.trim();
   if (!v) throw invalid(`${key} is required`);
   return v;
+}
+export function noteHtml(ctx: Ctx): string {
+  if (ctx.body.body_markdown === undefined) return required(ctx, "body_html");
+  if (ctx.body.body_html) throw invalid("Provide either body_html or body_markdown.");
+  const markdown = required(ctx, "body_markdown");
+  if (markdown.length > 20000) throw invalid("Use at most 20000 characters.");
+  return markdownToHtml(markdown, true);
 }
 export function strArr(v: unknown): string[] | undefined {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : undefined;

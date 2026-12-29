@@ -53,6 +53,8 @@
   "list": {
     "title": "工单邮箱",
     "description": "邮件会转成工单的邮箱地址。回复从同一地址发出。",
+    "otherKind": "要在 opendesk 中阅读和回复你自己的邮件，请在<page>邮件账户</page>中连接。",
+    "alsoMailAccount": "也是邮件账户",
     "add": "添加邮箱",
     "addFirst": "添加邮箱",
     "count_other": "{{count}} 个邮箱",

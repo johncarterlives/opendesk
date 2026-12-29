@@ -201,6 +201,10 @@ func TestLanguages(t *testing.T) {
 	if !strings.Contains(ar.body, `<html lang="ar" dir="rtl"`) {
 		t.Fatal("arabic is right to left")
 	}
+	he := s.get(t, "app.test", "/help/"+s.slug+"/?lang=he")
+	if !strings.Contains(he.body, `<html lang="he" dir="rtl"`) || !strings.Contains(he.body, "איך אפשר לעזור?") {
+		t.Fatalf("hebrew\n%s", he.body)
+	}
 	// Azerbaijani dates are written with its month names, which browsers may not have.
 	s.Exec(`UPDATE kb_articles SET published_at = '2024-10-22T12:00:00Z' WHERE id = $1`, s.article)
 	az := s.get(t, "app.test", "/help/"+s.slug+"/?lang=az")

@@ -16,6 +16,8 @@ Click **Compose** in the app header. Its menu also starts tickets. On Mail pages
 
 For an existing conversation, use **Reply**, **Reply all** or **Forward** in its footer. Reply all is offered when it adds recipients. **Comment** opens an internal message to the team instead of an email.
 
+The footer answers the newest message. To answer or forward an earlier one, your own included, open it and use **Reply**, **Reply all** or **Forward** under it. A forward carries that message and starts a conversation of its own, so you can take it to someone else, or to another address of the same customer, without the rest of the thread.
+
 <Screenshot src="/guides/collab/conversation" alt="An open Sales conversation with Reply ringed as 1, Forward as 2 and Comment as 3 in its footer" />
 
 ## Write and send
@@ -26,6 +28,10 @@ For an existing conversation, use **Reply**, **Reply all** or **Forward** in its
 The **Reply / Comment** switch is inside the composer area. Its email side is labelled **Reply**, **Reply all** or **Forward**, depending on what you are writing. Switching to Comment keeps your email draft while you discuss it with the team. Comments are never sent to the sender. To answer one teammate's comment, use **Reply** on that comment: see [Reply to a comment](/guides/collab/shared-and-private-accounts/#reply-to-a-comment).
 
 Check **From**, **To**, **Cc** and **Bcc**. A reply normally uses the account address or alias the original message was written to. New mail uses the account's default address. Change **From** if another of the account's addresses should send it.
+
+Type two or more letters of a name, address or domain in **To**, **Cc** or **Bcc** to see suggestions: the conversation's people, then people the mail accounts you see have sent mail to, then your workspace's contacts. People you have written to are suggested whether or not they are contacts, from mail sent in opendesk or in Gmail, Outlook or another mail app, once that mail has synced. A private account's people are suggested to you alone.
+
+To fix a misspelled address, click it (or press <kbd>Backspace</kbd> in the empty field for the last one), correct it and press <kbd>Enter</kbd>. <kbd>Esc</kbd> puts it back as it was. If a wrong address keeps being suggested, point at it in the list and click **×**, or press <kbd>Shift</kbd>+<kbd>Delete</kbd> on it, to remove it from your suggestions. Only your suggestions change, and **Undo** brings it back.
 
 </Step>
 <Step title="Write the message">
@@ -41,6 +47,12 @@ Type your reply above the quoted message and attach files if needed. You can sho
 </Steps>
 
 <Screenshot src="/guides/collab/composer" alt="A reply composer with the Reply and Comment switch ringed as 1, From and the recipients as 2, and Send first in the action row as 3" />
+
+## Work on a shared draft
+
+Open **Mail → Drafts** to see drafts across the accounts and conversations you can access. You can also find a saved reply in its original conversation. On a shared conversation, teammates see when you start typing. Once you save, they can see who wrote the draft, when it was saved and what it says.
+
+If someone edits or removes the same draft while you write, opendesk pauses saving and sending. Copy any edits you want to keep, choose **Discard my edits**, then open the current draft. If a teammate has already sent a reply, review it before choosing **I've reviewed the reply** and sending a follow-up.
 
 ## Send and snooze
 
@@ -70,12 +82,14 @@ Create and edit replies under **Settings**, **Saved replies**, also linked from 
 
 Mail uses the workspace's **Undo send for email** window, shared with ticket email replies. The default is **5 seconds**. **Admins** change it in **Settings**, **General**, under **Conversations**. **Off** (0 seconds) sends immediately.
 
-With a window on, Send saves the draft at the provider and holds delivery in the web app. The **Sending…** notice offers **Undo** and **Send now**. Undo leaves it unsent, saved as a draft, and opens it again where you wrote it. Send now releases it immediately.
+Send closes the composer at once, so you can move on to the next message, even with a large attachment. The message is saved at the provider in the background (**Saving, then sending…**), then delivery is held in the web app. The **Sending…** notice offers **Undo** and **Send now**. Undo leaves it unsent, saved as a draft, and opens it again where you wrote it; pressed while it is still saving, it opens once the save finishes. Send now releases it immediately. **Sent from …** confirms delivery.
+
+If a send fails, a **The message was not sent** notice stays on screen until you choose **Retry** or **Open draft**.
 
 <Screenshot src="/guides/collab/undo-send" alt="The Sending notice with Undo ringed as 1 and Send now as 2" />
 
 <Callout type="note">
-Closing the conversation does not cancel the send: the countdown continues. Leaving or reloading the page, switching the signed-in account or workspace, or signing out sends held mail immediately. The browser asks before leaving with mail on hold; leaving anyway attempts delivery at once. If the draft cannot be saved for the hold, plain **Send** goes out straight away, but **Send and snooze** leaves the composer open. Use **Undo** while the notice is visible, not closing the page, to take a message back.
+Closing the conversation or opening another one does not cancel the send: the countdown continues. Leaving or reloading the page, switching the signed-in account or workspace, or signing out sends held mail immediately. The browser asks before leaving with mail on hold or still saving; leaving anyway attempts delivery of held mail at once, but a message still saving is not sent (check **Drafts** for it). If the draft cannot be saved for the hold, plain **Send** goes out straight away, but **Send and snooze** shows **Retry** and **Open draft** instead. Use **Undo** while the notice is visible, not closing the page, to take a message back.
 </Callout>
 
 An AI draft's **Send** button in the list uses the same window. Its **Undo** opens the conversation with the draft. If delivery fails, the message stays a draft to open and try again. Undo send is a delay before delivery, not a recall after delivery.

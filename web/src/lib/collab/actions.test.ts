@@ -1,11 +1,23 @@
 import { describe, expect, it } from "vitest";
 import type { MailCounts, MailFolder, MailThread } from "../api/types";
-import { countsAfter, leavesList } from "./actions";
+import { countsAfter, leavesList, listPlace } from "./actions";
 
 const folder = (id: string, role: MailFolder["role"], account = "a1") => ({ id, account_id: account, role }) as MailFolder;
 const folders = [folder("in1", "inbox"), folder("tr1", "trash"), folder("sp1", "spam"), folder("ar1", "archive"), folder("lb1", null), folder("in2", "inbox", "a2")];
 const thread = (over: Partial<MailThread>) => ({ id: "t1", account_id: "a1", unread: true, shared: false, folder_ids: ["in1"], ...over }) as MailThread;
 const counts = (): MailCounts => ({ boxes: { inbox: 3, unread: 4, shared: 1, assigned: 0, drafts: 0, needs_action: 0 }, assigned: {}, accounts: { a1: 2, a2: 1 }, folders: { in1: 2, in2: 1, lb1: 1 } });
+
+describe("leavesList", () => {
+  it("takes finished work out of Assigned to me while it lists open work, and keeps it under All (GH#890)", () => {
+    const open = listPlace({ box: "assigned", open: true }, folders);
+    const all = listPlace({ box: "assigned" }, folders);
+    for (const action of ["done", "snooze", "archive"] as const) {
+      expect(leavesList(action, open)).toBe(true);
+      expect(leavesList(action, all)).toBe(false);
+    }
+    expect(leavesList("read", open)).toBe(false);
+  });
+});
 
 describe("countsAfter", () => {
   it("takes a conversation read on opening out of every number it was in", () => {

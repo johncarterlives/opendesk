@@ -69,7 +69,7 @@ export function Disclosure({ line, onToggle }: { line: FlatRow; onToggle: () => 
       onKeyDown={(e) => e.stopPropagation()}
       className="flex size-5 shrink-0 items-center justify-center rounded text-fg-3 outline-none hover:bg-active hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
     >
-      <ChevronRight className={cn("size-3.5 transition-transform duration-150 motion-reduce:transition-none", line.open && "rotate-90")} />
+      <ChevronRight className={cn("size-3.5 transition-transform duration-150 motion-reduce:transition-none", line.open ? "rotate-90" : "rtl:rotate-180")} />
     </button>
   );
 }

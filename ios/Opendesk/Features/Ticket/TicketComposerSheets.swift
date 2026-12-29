@@ -132,7 +132,7 @@ struct SavedReplyPicker: View {
                                     .font(ODFont.sans(13))
                                     .foregroundStyle(Theme.fg3)
                                     .lineLimit(2)
-                                    .multilineTextAlignment(.leading)
+                                    .alignsByWritingDirection()
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 12)

@@ -10,7 +10,7 @@ import Callout from '../../../components/Callout.astro';
 import Legend from '../../../components/Legend.astro';
 import Fold from '../../../components/Fold.astro';
 
-An **automation** is a rule: when something happens to a ticket and its conditions match, its actions run in order. Use automations to route, label, prioritize and acknowledge tickets without anyone touching them. Managing automations needs the admin role; open **Settings**, **Automations**, in the **Inbox** group.
+An **automation** is a rule: when something happens to a ticket and its conditions match, its actions run in order. Use automations to route, label, prioritize and acknowledge tickets without anyone touching them. Managing automations needs the admin role; open **Settings**, **Automations**, in the **Tickets** group (**Inbox** when the workspace doesn't use Mail).
 
 <Screenshot src="/guides/automations/list" alt="The Automations settings page: the New automation button ringed as 1, an automation's name and summary ringed as 2, its run count and on and off switch ringed as 3, and the Paused badge of a switched off automation ringed as 4" />
 
@@ -77,6 +77,12 @@ Save the rule. The switch at the top turns it on or off; the count under its nam
 Each rule sees the ticket as the rules above it left it. A rule that sets a team at the top lets a later rule match on that team. When an action changes a ticket, rules on **A ticket is updated** run next.
 
 </Callout>
+
+## Filter messages like this
+
+From a ticket, admins can start an automation for more mail like it: choose **Filter messages like this** in the ticket's **More** menu. A new automation opens on **A ticket is created**, with the condition Sender email is the sender's address and no actions yet. **Match everyone at** switches the condition to every address at the sender's domain, and **Match only** switches it back. **Also match the subject** adds Subject contains the ticket's subject, without reply and forward prefixes such as Re: and Fwd:, and **Don't match the subject** takes it out again. Pick the actions, then **Create automation**: nothing is saved before that.
+
+Tickets without a sender address, such as most calls and chats, don't offer it.
 
 ## Conditions
 

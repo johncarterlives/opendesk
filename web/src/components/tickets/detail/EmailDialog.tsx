@@ -72,7 +72,7 @@ export function EmailDialog({
             size="xs"
             value={device}
             onChange={setDevice}
-            className="mr-auto"
+            className="me-auto"
             options={[
               { value: "desktop", label: <span className="sr-only">{ui("desktop")}</span>, icon: <Monitor /> },
               { value: "phone", label: <span className="sr-only">{ui("phone")}</span>, icon: <Smartphone /> },
@@ -121,7 +121,7 @@ export function EmailDialog({
                 <TriangleAlert className={cn("mt-0.5 size-3.5 shrink-0", tone.amber.text)} />
                 <span className="min-w-0">
                   {p.message}
-                  {p.token && <span className="mono ml-1.5 text-[11.5px] text-fg-3">{p.token}</span>}
+                  {p.token && <span className="mono ms-1.5 text-[11.5px] text-fg-3">{p.token}</span>}
                 </span>
               </li>
             ))}

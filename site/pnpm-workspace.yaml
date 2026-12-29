@@ -5,3 +5,7 @@ auditConfig:
     # picomatch ReDoS (no patched release yet): it matches the build's own globs at build
     # time only, never input from a visitor. Drop this once a fixed picomatch is released.
     - GHSA-fc5q-39xc-vjpf
+overrides:
+  # css-select, under svgo, asks for domutils 3; the fixed releases start at 4.1.0.
+  # Drop this once css-select takes domutils 4.1 itself.
+  "domutils@<4.1.0": ^4.1.2

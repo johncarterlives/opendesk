@@ -80,6 +80,7 @@
     "reopen": "Reabrir",
     "more": "Más",
     "merge": "Fusionar en otro ticket",
+    "filterLikeThis": "Filtrar mensajes como este",
     "markSpam": "Marcar como spam",
     "notSpam": "No es spam",
     "spam": "Spam",
@@ -126,7 +127,9 @@
     "snoozed": "Pospuesto",
     "linkCopied": "Enlace copiado",
     "copiedForAgent": "Copiado. Pégalo en tu agente de IA.",
-    "copyFailed": "No se pudo copiar. Inténtalo de nuevo."
+    "copyFailed": "No se pudo copiar. Inténtalo de nuevo.",
+    "alreadyYours": "#{{number}} ya está asignado a ti",
+    "readOnly": "Puedes ver este ticket, pero no cambiarlo"
   },
   "finish": {
     "close": {
@@ -1338,5 +1341,17 @@
       "asked": "pide permiso, queda para un compañero",
       "refused": "no se hizo"
     }
+  },
+  "arrange": {
+    "open": "Organizar secciones",
+    "hidden": "ocultas: {{count}}",
+    "title": "Organizar secciones",
+    "description": "Arrastra una sección, o pulsa Alt+Arriba o Alt+Abajo en su asa, para moverla. Tu orden y las secciones ocultas te siguen en todos tus dispositivos.",
+    "move": "Mover {{name}}",
+    "hide": "Ocultar {{name}}",
+    "show": "Mostrar {{name}}",
+    "required": "{{name}} es necesario para trabajar un ticket, así que se pliega pero no se oculta.",
+    "reset": "Restablecer el orden",
+    "done": "Listo"
   }
 }

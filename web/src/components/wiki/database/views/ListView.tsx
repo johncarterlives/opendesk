@@ -36,7 +36,7 @@ export default function ListView(p: ViewProps) {
         l.kind === "row" ? (
           <Line key={l.line.row.id} line={l.line} nest={nest} p={p} group={key} dnd={dnd} edge={dnd.edge(key, list, list.indexOf(l.line.row))} />
         ) : (
-          <div key={`add-${l.parentId}`} className="flex h-9 items-center gap-2 pr-2" style={{ paddingLeft: 8 + l.depth * INDENT + 28 }}>
+          <div key={`add-${l.parentId}`} className="flex h-9 items-center gap-2 pe-2" style={{ paddingInlineStart: 8 + l.depth * INDENT + 28 }}>
             <Composer className="h-7 flex-1" onClose={nest.stopAdding} onSubmit={(title) => nest.create(l.parentId, title, values)} />
           </div>
         ),
@@ -72,7 +72,7 @@ function Line({ line, nest, p, group, dnd, edge }: { line: FlatRow; nest: Nestin
       onClick={() => p.onOpen(row)}
       onKeyDown={openKeys(() => p.onOpen(row))}
       aria-level={nest.on ? line.depth + 1 : undefined}
-      style={nest.on ? { paddingLeft: 4 + line.depth * INDENT } : undefined}
+      style={nest.on ? { paddingInlineStart: 4 + line.depth * INDENT } : undefined}
       className={cn(
         "group/line flex h-9 min-w-0 cursor-default items-center gap-2 rounded-md px-2 outline-none transition-[background-color,opacity] hover:bg-hover focus-visible:shadow-[inset_0_0_0_2px_var(--focus)]",
         dnd.dragging(row, group) && "opacity-40",

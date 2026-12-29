@@ -689,7 +689,10 @@ export function registerResources() {
       list = list.filter((a) => shownBy(ctx.ws, a, forBrand));
     }
     if (q) list = list.filter((a) => (a.title + " " + a.excerpt + " " + a.body_html).toLowerCase().includes(q));
-    return paginate(ctx, list.slice().sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at)), 100);
+    const sorted = list.slice().sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
+    // A search answers with its best matches and no further pages, as the API does.
+    if (q) return { data: sorted.slice(0, Math.min(Math.max(Number(ctx.query.get("limit") ?? 50) || 50, 1), 100)), next_cursor: null };
+    return paginate(ctx, sorted, 100);
   });
   get("/v1/kb/articles/:id", (ctx) => findArticle(ctx));
   post("/v1/kb/articles", (ctx) => {

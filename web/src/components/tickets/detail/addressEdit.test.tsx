@@ -75,9 +75,11 @@ describe("editing addresses in place", () => {
     }
     await act(async () =>
       root.render(
-        <TooltipProvider>
-          <Host />
-        </TooltipProvider>,
+        <QueryClientProvider client={new QueryClient()}>
+          <TooltipProvider>
+            <Host />
+          </TooltipProvider>
+        </QueryClientProvider>,
       ),
     );
     return onChange;

@@ -27,7 +27,7 @@ func (s *service) requireThreadReader(ctx context.Context) (*auth.Principal, []u
 	return p, nil, err
 }
 
-func organizedAccount(ctx context.Context, q db.Querier, p *auth.Principal, accounts []uuid.UUID, id uuid.UUID) (*accountRow, error) {
+func grantedAccount(ctx context.Context, q db.Querier, p *auth.Principal, accounts []uuid.UUID, id uuid.UUID) (*accountRow, error) {
 	if !slices.Contains(accounts, id) {
 		return nil, httpx.NotFound("Mail account")
 	}

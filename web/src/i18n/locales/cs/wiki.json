@@ -25,16 +25,23 @@
     "label": "Emoji",
     "add": "Přidat ikonu",
     "change": "Změnit ikonu",
-    "search": "Hledat emoji",
+    "search": "Hledat nebo vložit emoji",
     "remove": "Odebrat",
     "none": "Žádné odpovídající emoji.",
+    "common": "Běžné",
+    "loading": "Načítají se všechna emoji",
+    "jump": "Skupiny emoji",
     "groups": {
       "work": "Práce",
       "symbols": "Symboly",
       "people": "Lidé",
       "objects": "Předměty",
       "nature": "Příroda",
-      "travel": "Místa"
+      "travel": "Místa",
+      "smileys": "Smajlíci",
+      "food": "Jídlo",
+      "activities": "Aktivity",
+      "flags": "Vlajky"
     }
   },
   "page": {

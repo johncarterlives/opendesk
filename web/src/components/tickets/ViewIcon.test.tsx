@@ -87,7 +87,7 @@ it("lists each icon once, by a stable lucide name, and finds them by their words
 });
 
 it("tells one emoji from anything else", () => {
-  for (const s of ["🔥", "☑️", "👨‍👩‍👧", "🇧🇪", "👋🏽", "1️⃣", "#⃣"]) expect(isOneEmoji(s), s).toBe(true);
+  for (const s of ["🔥", "☑️", "ℹ️", "👨‍👩‍👧", "🇧🇪", "👋🏽", "1️⃣", "#⃣"]) expect(isOneEmoji(s), s).toBe(true);
   for (const s of ["", "a", "🔥🔥", "🔥 x", "PO", "<b>", "1"]) expect(isOneEmoji(s), s).toBe(false);
 });
 

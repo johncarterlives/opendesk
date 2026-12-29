@@ -98,6 +98,9 @@
     }
   },
   "list": {
+    "teamMailTitle": "Pošta sdílená s týmem {{team}}",
+    "noTeamMail": "Žádné sdílené poštovní účty",
+    "noTeamMailHint": "Až někdo s tímto týmem nasdílí poštovní účet, zobrazí se zde.",
     "label": "Konverzace",
     "search": "Hledat v poště",
     "searchIn": "Hledat: {{place}}",
@@ -149,6 +152,9 @@
       "sharedHint": "Zde se zobrazí konverzace a účty, které s vámi kolegové sdílejí.",
       "assigned": "Nic vám není přiřazeno",
       "assignedHint": "Zde se zobrazí konverzace, které vám kolegové přiřadí.",
+      "assignedOpen": "Všechno je hotové",
+      "assignedOpenHint": "Zde se zobrazují otevřené konverzace, které máte přiřazené. Dokončené najdete pod volbou „Všechny“.",
+      "assigneeHint": "Ostatní konverzace zobrazíte, když v části Přiřazeno vyberete Kdokoli.",
       "mentions": "Žádné zmínky",
       "mentionsHint": "Konverzace, ve kterých vás kolega zmíní nebo odpoví na váš komentář, se zobrazí tady, dokud je neodeberete.",
       "aiReview": "Žádné koncepty AI ke kontrole",
@@ -202,7 +208,16 @@
     "firstSelectedMatching_many": "Vybráno první {{count}} konverzace odpovídající hledání.",
     "firstSelectedMatching_other": "Vybráno prvních {{count}} konverzací odpovídajících hledání.",
     "unreadCount": "{{n}} nepřečtených",
-    "nothingUnread": "Nic nepřečteného"
+    "nothingUnread": "Nic nepřečteného",
+    "assignee": {
+      "label": "Přiřazeno: {{name}}",
+      "anyone": "Kdokoli",
+      "me": "Já",
+      "none": "Nepřiřazené",
+      "show": "Které přiřazené konverzace zobrazit",
+      "open": "Otevřené",
+      "all": "Všechny"
+    }
   },
   "action": {
     "archive": "Archivovat",
@@ -317,6 +332,8 @@
     "aiFeedbackSaved": "Zpětná vazba uložena"
   },
   "thread": {
+    "draftBy": "Koncept od {{name}}",
+    "writing": "{{name}} píše odpověď…",
     "label": "Konverzace",
     "loading": "Načítání konverzace",
     "notFound": "Tato konverzace již není dostupná",
@@ -365,6 +382,11 @@
     "replyToName": "Odpovědět: {{name}}"
   },
   "composer": {
+    "draftChanged": "Tento koncept se změnil nebo byl odstraněn. Než konverzaci zavřete a znovu otevřete, zkopírujte si své změny.",
+    "discardEdits": "Zahodit mé změny",
+    "discardEditsConfirm": "Zahodit neuložené změny? Uložený koncept týmu zůstane beze změny.",
+    "replyChanged": "Během psaní už někdo odpověděl. Před odesláním vlastní odpovědi si přečtěte tu předchozí.",
+    "reviewed": "Odpověď jsem si přečetl(a)",
     "to": "Komu",
     "cc": "Kopie",
     "bcc": "Skrytá kopie",
@@ -385,6 +407,10 @@
     "failed": "Selhalo",
     "remove": "Odebrat: {{name}}",
     "removeRecipient": "Odebrat příjemce {{email}}",
+    "editRecipient": "Upravit {{email}}",
+    "hideSuggestion": "Odebrat {{email}} z návrhů",
+    "hideSuggestionTip": "Odebrat z návrhů",
+    "suggestionHidden": "{{email}} se už nebude navrhovat",
     "invalid": "{{value}} není e-mailová adresa",
     "needRecipient": "Přidejte alespoň jednoho příjemce",
     "emptyTitle": "Odeslat bez zprávy?",
@@ -394,6 +420,9 @@
     "undo": "Zpět",
     "sendNow": "Odeslat hned",
     "unsent": "Neodesláno. Zpráva je zpět tam, kde jste ji psali, uložená jako koncept.",
+    "savingToSend": "Ukládání a poté odeslání…",
+    "openWhenSaved": "Neodesílá se. Po uložení se znovu otevře.",
+    "openDraft": "Otevřít koncept",
     "tooMany": "Nejvýše 100 příjemců",
     "replyingTo": "Odpověď příjemci {{name}}",
     "forwarding": "Přeposílání",
@@ -422,6 +451,7 @@
     "discardDraftConfirm": "Zahodit tento koncept? Smaže se i z e-mailového účtu."
   },
   "comments": {
+    "automation": "Automatizace",
     "title": "Týmové komentáře",
     "internalHint": "Toto vidí pouze váš tým. Odesílateli se to neodešle.",
     "hint": "Komentáře čtou pouze kolegové, kteří mají přístup ke konverzaci. Odesílateli se nikdy neodesílají.",
@@ -508,6 +538,8 @@
   "accounts": {
     "title": "E-mailové účty",
     "description": "Vaše vlastní e-mailové účty, jejichž poštu čtete a vyřizujete v opendesk jako v poštovním klientovi. Každá změna se projeví i u poskytovatele.",
+    "otherKind": "Aby se pošta na adresu měnila v tikety, přidejte ji do <page>Schránky pro tikety</page>.",
+    "alsoTicketMailbox": "Je také schránkou pro tikety",
     "connect": "Připojit účet",
     "yours": "Vaše",
     "sharedWithYou": "Sdílené s vámi",

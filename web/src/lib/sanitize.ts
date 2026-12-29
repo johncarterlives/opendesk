@@ -10,12 +10,12 @@ const ALLOWED_TAGS = [
   "ul", "ol", "li", "blockquote", "pre", "code", "h1", "h2", "h3", "h4", "h5", "h6",
   "table", "thead", "tbody", "tfoot", "tr", "th", "td", "img", "figure", "figcaption", "sub", "sup", "small", "mark",
 ];
-const ALLOWED_ATTR = ["href", "title", "alt", "src", "width", "height", "colspan", "rowspan", "class", "data-id", "target", "rel"];
+const ALLOWED_ATTR = ["href", "title", "alt", "src", "width", "height", "colspan", "rowspan", "class", "data-id", "target", "rel", "dir"];
 
 // A designed email (sanitizeEmailHtml) keeps its styles, layout attributes and classes;
 // it renders only in its own frame (EmailFrame), so none of it reaches the app.
 const EMAIL_TAGS = [...ALLOWED_TAGS, "style", "center", "font", "caption", "col", "colgroup", "section", "article", "header", "footer", "abbr", "cite", "q", "tt", "big", "wbr", "dl", "dt", "dd"];
-const EMAIL_ATTR = [...ALLOWED_ATTR, "style", "align", "valign", "bgcolor", "cellpadding", "cellspacing", "border", "color", "face", "size", "dir", "lang", "nowrap", "span", "scope"];
+const EMAIL_ATTR = [...ALLOWED_ATTR, "style", "align", "valign", "bgcolor", "cellpadding", "cellspacing", "border", "color", "face", "size", "lang", "nowrap", "span", "scope"];
 
 // In the app's own DOM a class could pick up the app's styles; only mentions keep theirs.
 const APP_CLASSES = new Set(["mention"]);
@@ -95,6 +95,8 @@ function ensureHook() {
       }
     }
     const display = pass?.display !== false;
+    // A list in the app reads one way, as its first item does, so its markers stay on one side.
+    if (display && !pass.keepClasses && (node.tagName === "UL" || node.tagName === "OL") && !node.closest("[dir]")) node.setAttribute("dir", "auto");
     if (node.tagName === "A") {
       const href = node.getAttribute("href") ?? "";
       if (/^\s*(javascript|data|vbscript):/i.test(href)) node.removeAttribute("href");

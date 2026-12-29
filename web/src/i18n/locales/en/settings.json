@@ -195,6 +195,12 @@
       "actions": "Actions for the invitation to {{email}}"
     },
     "inviteDialog": {
+      "setup": "Set up like a teammate",
+      "defaultSetup": "Use workspace defaults",
+      "findTeammate": "Find a teammate",
+      "sidebar": "Sidebar layout and shared favorites",
+      "limit": "Ticket assignment limit of {{limit}}",
+      "setupHint": "Selected teams include their shared mail and views. Private teams, personal mail, signatures and permissions stay with the original teammate.",
       "description": "They get an email with a link to join. You can also copy the link from the pending invitations. Links expire after 7 days.",
       "send": "Send invitations",
       "emails": "Email addresses",

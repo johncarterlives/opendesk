@@ -150,10 +150,12 @@ func canGrant(actor, role auth.Role) bool {
 func (s *svc) registerMembers(api huma.API) {
 	tags := []string{"Members"}
 
+	s.registerAddMember(api)
+
 	register(s, api, huma.Operation{OperationID: "list-members", Method: http.MethodGet, Path: "/v1/members",
 		Summary: "List workspace members", Tags: tags},
 		func(ctx context.Context, in *struct{ httpx.ListParams }) (*struct{ Body httpx.Page[CoreMember] }, error) {
-			p, err := auth.RequireWorkspace(ctx, auth.RoleViewer, auth.ScopeSettingsRead)
+			p, err := requireAnyScope(ctx, auth.RoleViewer, auth.ScopeSettingsRead, auth.ScopeMembersWrite)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
@@ -184,14 +186,15 @@ func (s *svc) registerMembers(api huma.API) {
 		})
 
 	register(s, api, huma.Operation{OperationID: "update-member", Method: http.MethodPatch, Path: "/v1/members/{user_id}",
-		Summary: "Change a member's role", Tags: tags},
+		Summary: "Change a member's role", Tags: tags,
+		Description: "The owner changes anyone's but their own; admins, and API keys with members:write, change agents and viewers."},
 		func(ctx context.Context, in *struct {
 			UserID string `path:"user_id"`
 			Body   struct {
 				Role string `json:"role" enum:"admin,agent,viewer"`
 			}
 		}) (*struct{ Body CoreMember }, error) {
-			p, err := requireUserWorkspace(ctx, auth.RoleAdmin)
+			p, err := requireAnyScope(ctx, auth.RoleAdmin, auth.ScopeMembersWrite)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
@@ -199,7 +202,7 @@ func (s *svc) registerMembers(api huma.API) {
 			if err != nil {
 				return nil, err
 			}
-			if uid == p.UserID {
+			if p.Kind == auth.KindUser && uid == p.UserID {
 				return nil, httpx.E(403, "forbidden", "You cannot change your own role.")
 			}
 			next := auth.Role(in.Body.Role)
@@ -212,7 +215,7 @@ func (s *svc) registerMembers(api huma.API) {
 					}
 					return err
 				}
-				if !canManage(p.Role, auth.Role(cur)) || !canGrant(p.Role, next) {
+				if !canManage(managerRole(p), auth.Role(cur)) || !canGrant(managerRole(p), next) {
 					return httpx.Forbidden()
 				}
 				if cur == string(next) {
@@ -330,11 +333,12 @@ func (s *svc) registerMembers(api huma.API) {
 		})
 
 	register(s, api, huma.Operation{OperationID: "remove-member", Method: http.MethodDelete, Path: "/v1/members/{user_id}",
-		Summary: "Remove a member (or leave the workspace)", Tags: tags, DefaultStatus: http.StatusNoContent},
+		Summary: "Remove a member (or leave the workspace)", Tags: tags, DefaultStatus: http.StatusNoContent,
+		Description: "The owner removes anyone else; admins, and API keys with members:write, remove agents and viewers. Their access to the workspace ends at once; their account stays."},
 		func(ctx context.Context, in *struct {
 			UserID string `path:"user_id"`
 		}) (*struct{}, error) {
-			p, err := requireUserWorkspace(ctx, auth.RoleViewer)
+			p, err := requireAnyScope(ctx, auth.RoleViewer, auth.ScopeMembersWrite)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
@@ -351,11 +355,11 @@ func (s *svc) registerMembers(api huma.API) {
 					}
 					return err
 				}
-				self := uid == p.UserID
+				self := p.Kind == auth.KindUser && uid == p.UserID
 				switch {
 				case self && cur == string(auth.RoleOwner):
 					return httpx.E(409, "owner_cannot_leave", "Transfer ownership before leaving the workspace.")
-				case !self && !canManage(p.Role, auth.Role(cur)):
+				case !self && !canManage(managerRole(p), auth.Role(cur)):
 					return httpx.Forbidden()
 				}
 				var err error

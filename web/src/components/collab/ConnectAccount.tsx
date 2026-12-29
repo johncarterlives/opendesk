@@ -82,7 +82,7 @@ function ProviderCard({ provider, onPick }: { provider: MailProvider; onPick: ()
     <button
       type="button"
       onClick={onPick}
-      className="flex w-full items-center gap-3 rounded-lg border border-line bg-surface px-3.5 py-3 text-left outline-none transition-[border-color,transform] duration-150 hover:border-line-strong focus-visible:shadow-[0_0_0_3px_var(--focus)] active:scale-[0.995] motion-reduce:active:scale-100"
+      className="flex w-full items-center gap-3 rounded-lg border border-line bg-surface px-3.5 py-3 text-start outline-none transition-[border-color,transform] duration-150 hover:border-line-strong focus-visible:shadow-[0_0_0_3px_var(--focus)] active:scale-[0.995] motion-reduce:active:scale-100"
     >
       <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface">{icon}</span>
       <span className="min-w-0 flex-1">
@@ -318,13 +318,13 @@ export function ConnectAccountDialog({ open, onOpenChange, status }: { open: boo
   const footer =
     step === "provider" || step === "method" ? (
       step === "method" ? (
-        <Button variant="ghost" className="mr-auto" icon={<ArrowLeft />} onClick={back}>
+        <Button variant="ghost" className="me-auto" icon={<ArrowLeft className="rtl:-scale-x-100" />} onClick={back}>
           {t("connect.back")}
         </Button>
       ) : undefined
     ) : (
       <>
-        <Button variant="ghost" className="mr-auto" icon={<ArrowLeft />} onClick={back}>
+        <Button variant="ghost" className="me-auto" icon={<ArrowLeft className="rtl:-scale-x-100" />} onClick={back}>
           {t("connect.back")}
         </Button>
         {step === "audience" && provider && provider !== "imap" && !appPassword && (
@@ -472,7 +472,7 @@ function MethodCard({ icon, title, hint, badge, onPick }: { icon: ReactNode; tit
     <button
       type="button"
       onClick={onPick}
-      className="flex w-full items-start gap-3 rounded-lg border border-line bg-surface px-3.5 py-3 text-left outline-none transition-[border-color,transform] duration-150 hover:border-line-strong focus-visible:shadow-[0_0_0_3px_var(--focus)] active:scale-[0.995] motion-reduce:active:scale-100"
+      className="flex w-full items-start gap-3 rounded-lg border border-line bg-surface px-3.5 py-3 text-start outline-none transition-[border-color,transform] duration-150 hover:border-line-strong focus-visible:shadow-[0_0_0_3px_var(--focus)] active:scale-[0.995] motion-reduce:active:scale-100"
     >
       <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface">{icon}</span>
       <span className="min-w-0 flex-1">

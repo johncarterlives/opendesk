@@ -164,10 +164,11 @@
       "save": "Enregistrer",
       "error": "Impossible de changer le bot de la clé"
     },
+    "notes": "Ajouter des notes",
     "organize": {
       "label": "Trier les e-mails",
       "accounts": "Comptes de messagerie",
-      "hint": "Choisissez les comptes dans lesquels cette clé peut archiver les conversations et les déplacer vers des dossiers existants.",
+      "hint": "Choisissez les comptes où la clé peut ajouter des notes ou trier les e-mails. Le droit d’ajouter des notes seul ne permet ni de lire ni d’envoyer des e-mails.",
       "required": "Choisissez au moins un compte de messagerie.",
       "noAccounts": "Aucun compte de messagerie disponible.",
       "loadError": "Impossible de charger les comptes de messagerie.",
@@ -189,6 +190,7 @@
         "changelog": "Changelog",
         "wiki": "Wiki",
         "settings": "Réglages",
+        "members": "Membres",
         "realtime": "Temps réel",
         "collab": "Collab"
       },
@@ -200,12 +202,14 @@
         "subscribe": "événements en direct (abonnement)",
         "draft": "brouillons en votre nom",
         "organize": "trie les e-mails",
+        "notes": "ajoute des notes internes",
         "draftOrganize": "rédige des brouillons et trie les e-mails"
       },
       "word": {
         "subscribe": "abonnement",
         "draft": "brouillons",
         "organize": "tri",
+        "notes": "ajout de notes",
         "draftOrganize": "brouillons et tri"
       },
       "full": "Accès complet",
@@ -697,6 +701,22 @@
     "nameHint": "Les tickets l’affichent au-dessus de ce que le panneau répond.",
     "nameRequired": "Indiquez un nom.",
     "renamed": "Renommé en {{name}}",
+    "nameAndIcon": "Nom et icône",
+    "nameAndIconTitle": "Nom et icône de {{name}}",
+    "saved": "{{name}} enregistré",
+    "icon": {
+      "label": "Icône",
+      "hint": "Les tickets l’affichent à côté du nom du panneau.",
+      "change": "Changer",
+      "default": "Par défaut",
+      "searchEmoji": "Rechercher un emoji",
+      "searchIcon": "Rechercher une icône",
+      "noMatch": "Aucun résultat.",
+      "tabs": {
+        "emoji": "Emoji",
+        "icon": "Icône"
+      }
+    },
     "rotateSecret": "Nouveau secret de signature",
     "remove": "Supprimer",
     "removeTitle": "Supprimer {{name}} ?",

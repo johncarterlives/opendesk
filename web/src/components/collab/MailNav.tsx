@@ -1,6 +1,6 @@
 // The sidebar with Collab on: the member's sections in their order, with Favorites
 // (pinned boxes, folders, accounts, views, view sections and teams) and Mail, kept short: All inboxes,
-// Shared with me and Assigned to me while they hold something (the work queues always once
+// Drafts, Shared with me and Assigned to me while they hold something (the work queues always once
 // an account has Handling on), then one row per account
 // (its folders unfold on request) with its own Assigned to me under it while it has some. Unread counts come from GET /v1/collab/counts, kept
 // fresh by collab.changed events.
@@ -78,7 +78,7 @@ function MailRow({
   depth?: number;
   title?: string;
   end?: ReactNode;
-  /** Beside the label, before the count (the Away pill, the addresses pill). */
+  /** Beside the label, before the count (the Away pill, the address indicator). */
   tag?: ReactNode;
   prefs: SidebarPrefs;
   menu?: Menu;
@@ -117,7 +117,7 @@ function MailRow({
         aria-current={active ? "page" : undefined}
         aria-label={rail ? label : undefined}
         title={rail ? undefined : title}
-        style={!rail && depth ? { paddingLeft: `${8 + depth * 14}px` } : undefined}
+        style={!rail && depth ? { paddingInlineStart: `${8 + depth * 14}px` } : undefined}
       >
         {lit && <ActivePill />}
         {glyph ? <RowEmoji emoji={glyph} /> : icon}
@@ -125,7 +125,7 @@ function MailRow({
         {!rail && tag}
         {end}
         {!end && count !== undefined && count > 0 && <Count n={count} rail={rail} />}
-        {rail && shown?.dot && <span className="absolute right-1 top-1 size-1.5 rounded-full bg-fg ring-2 ring-chrome" />}
+        {rail && shown?.dot && <span className="absolute end-1 top-1 size-1.5 rounded-full bg-fg ring-2 ring-chrome" />}
       </Link>
       </RowMenu>
     </NavTip>
@@ -146,7 +146,7 @@ function AccountAlert({ account }: { account: MailAccount }) {
   return (
     <Tooltip content={`${sentence} ${t("nav.fixHint")}`}>
       <span
-        className="ml-auto flex cursor-pointer rounded-full text-tone-red transition-transform hover:scale-110 motion-reduce:transition-none"
+        className="ms-auto flex cursor-pointer rounded-full text-tone-red transition-transform hover:scale-110 motion-reduce:transition-none"
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -269,11 +269,11 @@ function AccountGroup({
             aria-label={toggleLabel}
             onClick={() => save.mutate(toggleExpanded(prefs, account.id))}
             className={cn(
-              "absolute left-[15px] top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded text-fg-3 outline-none transition-[opacity,color,background-color] hover:bg-chrome-hover hover:text-fg focus-visible:opacity-100 focus-visible:shadow-[0_0_0_2px_var(--focus)]",
+              "absolute start-[15px] top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded text-fg-3 outline-none transition-[opacity,color,background-color] hover:bg-chrome-hover hover:text-fg focus-visible:opacity-100 focus-visible:shadow-[0_0_0_2px_var(--focus)]",
               expanded ? "opacity-100" : "opacity-0 group-hover/account:opacity-100",
             )}
           >
-            <ChevronRight className={cn("size-3 transition-transform duration-150 motion-reduce:transition-none", expanded && "rotate-90")} />
+            <ChevronRight className={cn("size-3 transition-transform duration-150 motion-reduce:transition-none", expanded ? "rotate-90" : "rtl:rotate-180")} />
           </button>
         </Tooltip>
       </div>
@@ -333,7 +333,7 @@ function AccountGroup({
                 }}
               />
             ) : (
-              <div key={node.key} className={cn(rowBase, rowShape(false), "text-fg-3")} style={{ paddingLeft: `${8 + (1 + depth) * 14}px` }}>
+              <div key={node.key} className={cn(rowBase, rowShape(false), "text-fg-3")} style={{ paddingInlineStart: `${8 + (1 + depth) * 14}px` }}>
                 <FolderGlyph folder={null} className="text-fg-4" />
                 <span className="min-w-0 flex-1 truncate">{node.name}</span>
               </div>
@@ -437,6 +437,18 @@ export function MailSection({ prefs, shown: view = prefs, rail, first }: { prefs
           rail={rail}
           prefs={prefs}
           menu={{ badge: { key: "box:mentions", kind: "mail", sections: ["mail"] }, pin: { kind: "box", id: "mentions" }, hideId: hid.box("mentions") }}
+        />
+      )}
+      {!hidden.has(hid.box("drafts")) && (
+        <MailRow
+          link={{ box: "drafts" }}
+          active={here.box === "drafts" && !here.account}
+          icon={boxIcon.drafts}
+          label={t("box.drafts")}
+          shown={mailShown(prefs, "box:drafts", ["mail"], listBoxNumbers("drafts", counts))}
+          rail={rail}
+          prefs={prefs}
+          menu={{ badge: { key: "box:drafts", kind: "mail", sections: ["mail"] }, pin: { kind: "box", id: "drafts" }, hideId: hid.box("drafts") }}
         />
       )}
       {/* AI drafts waiting for a person to send, edit or discard (contracts/collab.md "AI queue"). */}

@@ -1,9 +1,9 @@
 // i18n: i18next with one JSON catalog per namespace and language under
 // ./locales/<lng>/<ns>.json, as in the agent app (web/src/i18n). The panel
-// ships English, French and German, and follows the browser's language like the
+// ships English, French, German and Hebrew, and follows the browser's language like the
 // agent app does; any other language gets English. A key a
 // translation does not have yet falls back to English (fallbackLng), so a new
-// English string never shows a raw key. The three languages are bundled: the
+// English string never shows a raw key. The four languages are bundled: the
 // panel is small, and loading its language before the first paint keeps the
 // strings read outside React (route titles, toasts) translated.
 
@@ -11,7 +11,7 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { NAMESPACES, resources } from "./resources";
 
-export const LOCALES = ["en", "fr", "de"] as const;
+export const LOCALES = ["en", "fr", "de", "he"] as const;
 export type Locale = (typeof LOCALES)[number];
 
 /** Map a BCP 47 tag onto a panel language, or null. */
@@ -42,10 +42,10 @@ export function intlLocale(): string {
 
 /**
  * A label (a job state, a kind of sample data) placed inside a sentence.
- * English and French lowercase it; German keeps its capital, which its nouns need.
+ * English and French lowercase it; German and Hebrew preserve the original label.
  */
 export function inSentence(label: string): string {
-  return i18n.resolvedLanguage === "de" ? label : label.toLowerCase();
+  return i18n.resolvedLanguage === "de" || i18n.resolvedLanguage === "he" ? label : label.toLowerCase();
 }
 
 /** "a, b and c" in the panel's language. */
@@ -66,9 +66,13 @@ void i18n.use(initReactI18next).init({
   react: { useSuspense: false },
 });
 
-if (typeof document !== "undefined") document.documentElement.lang = i18n.language;
-i18n.on("languageChanged", (lng) => {
-  if (typeof document !== "undefined") document.documentElement.lang = lng;
-});
+function setDocumentLocale(lng: string) {
+  if (typeof document === "undefined") return;
+  document.documentElement.lang = lng;
+  document.documentElement.dir = i18n.dir(lng);
+}
+
+setDocumentLocale(i18n.language);
+i18n.on("languageChanged", setDocumentLocale);
 
 export { i18n };

@@ -53,6 +53,8 @@
   "list": {
     "title": "Ticket-Postfächer",
     "description": "E-Mail-Adressen, deren E-Mails zu Tickets werden. Antworten werden von derselben Adresse gesendet.",
+    "otherKind": "Um deine eigenen E-Mails in opendesk zu lesen und zu beantworten, verbinde sie unter <page>Mailkonten</page>.",
+    "alsoMailAccount": "Auch ein Mailkonto",
     "add": "Postfach hinzufügen",
     "addFirst": "Postfach hinzufügen",
     "count_one": "{{count}} Postfach",

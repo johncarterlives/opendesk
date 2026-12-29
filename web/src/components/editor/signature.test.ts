@@ -56,6 +56,55 @@ describe("signature block", () => {
   });
 });
 
+describe("writing over the signature", () => {
+  // The empty paragraph StarterKit keeps after a last block that is not one.
+  const TRAILING = "<p></p>";
+  const sigPos = (e: Editor) => {
+    let at = -1;
+    e.state.doc.forEach((n, pos) => {
+      if (n.type.name === "signatureBlock") at = pos;
+    });
+    return at;
+  };
+  const click = (e: Editor) => {
+    const at = sigPos(e);
+    const node = e.state.doc.nodeAt(at)!;
+    return e.view.someProp("handleClickOn", (f) => f(e.view, at + 1, node, at, new MouseEvent("click"), true));
+  };
+  const type = (e: Editor, text: string) => {
+    const { from, to } = e.state.selection;
+    if (!e.view.someProp("handleTextInput", (f) => f(e.view, from, to, text, () => e.state.tr.insertText(text, from, to)))) e.commands.insertContent(text);
+  };
+
+  it("puts a click on a fresh message's signature on its top line", () => {
+    const e = editor(`<p></p><p></p>${signatureBlockHtml(GMAIL)}`);
+    expect(click(e)).toBe(true);
+    type(e, "Hi");
+    expect(e.getHTML()).toBe(`<p>Hi</p><p></p><div class="od-signature">${GMAIL}</div>${TRAILING}`);
+  });
+
+  it("puts a click on the signature after what is written above it", () => {
+    const e = editor(`<p>Hello</p><p>See you</p><p></p>${signatureBlockHtml(GMAIL)}`);
+    click(e);
+    type(e, "!");
+    expect(e.getHTML()).toBe(`<p>Hello</p><p>See you!</p><p></p><div class="od-signature">${GMAIL}</div>${TRAILING}`);
+  });
+
+  it("keeps a selected signature when a key is typed", () => {
+    const e = editor(`<p></p><p></p>${signatureBlockHtml(GMAIL)}`);
+    e.commands.setNodeSelection(sigPos(e));
+    type(e, "x");
+    expect(e.getHTML()).toBe(`<p>x</p><p></p><div class="od-signature">${GMAIL}</div>${TRAILING}`);
+  });
+
+  it("still takes a selected signature out with Delete", () => {
+    const e = editor(`<p>Hi</p>${signatureBlockHtml(GMAIL)}`);
+    e.commands.setNodeSelection(sigPos(e));
+    e.commands.deleteSelection();
+    expect(e.getHTML()).not.toContain("od-signature");
+  });
+});
+
 describe("replaceSignature", () => {
   const body = `<p>Hello</p><div class="od-signature"><p>Old</p></div><blockquote><div class="od-signature"><p>Quoted</p></div></blockquote>`;
 

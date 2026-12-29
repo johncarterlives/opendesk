@@ -52,7 +52,7 @@ export function ReorderButtons({
 /** A small rounded scope/event chip in mono. */
 export function MonoChip({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <span className={cn("mono inline-flex h-[18px] shrink-0 items-center rounded-sm border border-line px-1.5 text-[10.5px] text-fg-2", className)}>
+    <span dir="ltr" className={cn("mono inline-flex h-[18px] shrink-0 items-center rounded-sm border border-line px-1.5 text-[10.5px] text-fg-2", className)}>
       {children}
     </span>
   );
@@ -65,7 +65,7 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="flex h-12 items-center gap-3 border-b border-line-soft px-4 last:border-0">
           <div className="skeleton h-2.5" style={{ width: `${28 + ((i * 13) % 25)}%` }} />
-          <div className="skeleton ml-auto h-2.5 w-16" />
+          <div className="skeleton ms-auto h-2.5 w-16" />
         </div>
       ))}
     </div>
@@ -143,7 +143,7 @@ export function SummaryStrip({
       )}
     >
       {items.map((it, i) => (
-        <div key={i} className="min-w-0 border-line px-4 py-3 max-md:odd:border-r max-md:[&:nth-child(n+3)]:border-t md:[&:not(:last-child)]:border-r">
+        <div key={i} className="min-w-0 border-line px-4 py-3 max-md:odd:border-e max-md:[&:nth-child(n+3)]:border-t md:[&:not(:last-child)]:border-e">
           <div className="flex items-center gap-1.5">
             {it.tone && <span className={cn("size-1.5 shrink-0 rounded-full", tones[it.tone].solid)} aria-hidden />}
             <span className="label-caps truncate">{it.label}</span>

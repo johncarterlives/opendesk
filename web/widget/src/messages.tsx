@@ -102,7 +102,7 @@ export function Bubble({ m, me, grouped, onRetry }: { m: UiMessage; me: boolean;
             {m.body_text}
           </div>
         ) : (
-          <div class="msg" dangerouslySetInnerHTML={{ __html: shortLinks(safeHtml(m.body_html)) }} />
+          <div class="msg" dir="auto" dangerouslySetInnerHTML={{ __html: shortLinks(safeHtml(m.body_html)) }} />
         ))}
       {m.attachments.length > 0 && (
         <div class="files">
@@ -176,7 +176,7 @@ export function AiMessage({
   return (
     <div class={`row them gap ai${swapped ? " no-enter" : ""}`} data-bot-state={landed ? "happy" : undefined}>
       <BotHead bot={botShown(seen, bot)} />
-      {body ? <div class="msg" dangerouslySetInnerHTML={{ __html: body.html }} /> : <div class="msg" dir="auto">{m.body_text}</div>}
+      {body ? <div class="msg" dir="auto" dangerouslySetInnerHTML={{ __html: body.html }} /> : <div class="msg" dir="auto">{m.body_text}</div>}
       {body && body.sources.length > 0 && (
         <div class="sources" aria-label={t("sources")}>
           {body.sources.map((s, i) => (

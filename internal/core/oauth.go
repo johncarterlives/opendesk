@@ -614,6 +614,9 @@ func (s *svc) resolveIdentity(ctx context.Context, id *fedIdentity, redirectTo, 
 			return err
 		case err == nil:
 			// A passwordless account whose address the provider verified.
+			if _, err := tx.Exec(ctx, `UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1`, uid); err != nil {
+				return err
+			}
 			if err := s.insertIdentity(ctx, tx, uid, id); err != nil {
 				return err
 			}

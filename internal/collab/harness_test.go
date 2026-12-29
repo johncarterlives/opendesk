@@ -267,6 +267,7 @@ func (w *world) api(p *auth.Principal) *httptest.Server {
 	s.registerOrganizationRoutes(api)
 	s.registerThreadRoutes(api)
 	s.registerPeopleRoutes(api)
+	s.registerRecipientRoutes(api)
 	s.registerSendRoutes(api)
 	s.registerDraftRoutes(api)
 	s.registerQueueRoutes(api)

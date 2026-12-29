@@ -43,7 +43,7 @@ export function PagesButton() {
       </Button>
       <Tooltip content={label}>
         <Button square variant="ghost" size="sm" className="hidden md:inline-flex" aria-label={label} aria-pressed={column} onClick={toggleColumn}>
-          {column ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}
+          {column ? <PanelLeftClose className="size-4 rtl:-scale-x-100" /> : <PanelLeftOpen className="size-4 rtl:-scale-x-100" />}
         </Button>
       </Tooltip>
     </>
@@ -82,7 +82,7 @@ export function AreaFrame() {
     <FrameCtx.Provider value={{ openSheet: () => setSheet(true), column, toggleColumn }}>
       <div className="flex h-full min-h-0">
         {column && (
-          <aside aria-label={t("tree.label")} className="hidden w-[264px] shrink-0 border-r border-line md:block">
+          <aside aria-label={t("tree.label")} className="hidden w-[264px] shrink-0 border-e border-line md:block">
             <WikiTree />
           </aside>
         )}

@@ -161,6 +161,7 @@ struct ChangelogEntryScreen: View {
                     .tracking(-0.7)
                     .foregroundStyle(Theme.fg)
                     .fixedSize(horizontal: false, vertical: true)
+                    .readingDirection(of: entry.displayTitle)
                 if !entry.excerpt.isEmpty {
                     Text(entry.excerpt)
                         .font(ODFont.sans(16.5, relativeTo: .title3))
@@ -168,6 +169,7 @@ struct ChangelogEntryScreen: View {
                         .lineSpacing(2)
                         .padding(.top, 8)
                         .fixedSize(horizontal: false, vertical: true)
+                        .readingDirection(of: entry.excerpt)
                 }
 
                 meta(entry)

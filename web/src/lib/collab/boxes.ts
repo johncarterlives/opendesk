@@ -6,6 +6,11 @@ import type { MailAccount, MailBox, MailFolder, MailFolderRole } from "../api/ty
 
 export const MAIL_BOXES: readonly MailBox[] = ["inbox", "unread", "starred", "sent", "drafts", "archive", "trash", "spam", "all", "shared", "assigned", "mentions", "needs_action", "snoozed", "ai_review"];
 
+/** Only accounts in the viewer's Mail list that name the team in their audience. */
+export function accountsForTeam<T extends Pick<MailAccount, "visibility" | "shared_with">>(accounts: readonly T[], teamId: string, mine: ReadonlySet<string>): T[] {
+  return accounts.filter((a) => a.visibility === "shared" && a.shared_with.team_ids.some((id) => teamId === "mine" ? mine.has(id) : id === teamId));
+}
+
 /** The route's box: a box, or "folder" when the `folder` search names one. */
 export type MailRouteBox = MailBox | "folder";
 
@@ -39,11 +44,12 @@ export function boxForRole(role: MailFolderRole | null): AccountBox | null {
 
 /** `to`: only conversations with this one of the person's addresses on them (an alias). */
 /** `category`: one tab of the inbox (contracts/collab.md "Categories"). */
-export type MailSearch = { account?: string; folder?: string; q?: string; to?: string; with?: string; category?: string };
+/** `assignee`: me, none or a user id. `show`: "all" lists finished work in Assigned to me too (contracts/collab.md "Assigned work"). */
+export type MailSearch = { account?: string; folder?: string; q?: string; to?: string; with?: string; category?: string; assignee?: string; show?: "all" };
 
 export function parseMailSearch(raw: Record<string, unknown>): MailSearch {
   const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
-  return { account: str(raw.account), folder: str(raw.folder), q: str(raw.q), to: str(raw.to), with: str(raw.with), category: str(raw.category) };
+  return { account: str(raw.account), folder: str(raw.folder), q: str(raw.q), to: str(raw.to), with: str(raw.with), category: str(raw.category), assignee: str(raw.assignee), show: raw.show === "all" ? "all" : undefined };
 }
 
 /**
@@ -54,8 +60,9 @@ export function parseMailSearch(raw: Record<string, unknown>): MailSearch {
 const SEARCH_ALL_FROM: readonly MailBox[] = ["inbox", "unread", "needs_action", "snoozed", "ai_review"];
 
 /** The thread list query for a route: a folder replaces the box. */
-export function mailListQuery(box: string, s: MailSearch): CollabThreadQuery {
+export function mailListQuery(box: string, s: MailSearch, teamId?: string): CollabThreadQuery {
   const q: CollabThreadQuery = {};
+  if (teamId) q.team_id = teamId;
   if (s.folder) q.folder_id = s.folder;
   else {
     q.box = isMailBox(box) ? box : "inbox";
@@ -66,6 +73,9 @@ export function mailListQuery(box: string, s: MailSearch): CollabThreadQuery {
   if (s.q) q.q = s.q;
   if (s.to) q.to = s.to;
   if (s.with) q.with = s.with;
+  if (s.assignee) q.assignee = s.assignee;
+  // Assigned to me lists what its badge counts, open work; a search there finds finished work too.
+  if (q.box === "assigned" && s.show !== "all" && !s.q) q.open = true;
   // A tab splits the inbox alone; a search spans every tab.
   if (s.category && q.box === "inbox" && !s.q) q.category = s.category;
   return q;

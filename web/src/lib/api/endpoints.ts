@@ -427,7 +427,7 @@ export const api = {
   },
   invitations: {
     list: (q?: ListQuery) => http.get<T.Page<T.Invitation>>("/v1/invitations", { query: q }),
-    create: (b: { email: string; role: T.Role }) => http.create<T.Invitation>("/v1/invitations", b),
+    create: (b: { email: string; role: T.Role; setup?: T.InvitationSetup }) => http.create<T.Invitation>("/v1/invitations", b),
     revoke: (id: string) => http.del(`/v1/invitations/${id}`),
     link: (id: string) => http.post<{ url: string; expires_at: string }>(`/v1/invitations/${id}/link`),
     resend: (id: string) => http.post<T.Invitation>(`/v1/invitations/${id}/resend`),
@@ -588,6 +588,7 @@ export const api = {
       fields?: T.ShopifyField[];
       orders_shown?: number;
       reference_pattern?: string;
+      icon?: string;
     }) =>
       http.create<{ panel: T.TicketPanel; secret?: string }>("/v1/ticket-panels", b),
     update: (
@@ -603,6 +604,7 @@ export const api = {
         fields?: T.ShopifyField[];
         orders_shown?: number;
         reference_pattern?: string;
+        icon?: string;
       },
     ) =>
       http.patch<T.TicketPanel>(`/v1/ticket-panels/${id}`, b),
@@ -698,7 +700,7 @@ export const api = {
     merge: (id: string, into_id: string) => http.post<T.Ticket>(`/v1/tickets/${id}/merge`, { into_id }),
     messages: (id: string) => http.get<T.Page<T.Message>>(`/v1/tickets/${id}/messages`),
     /** `opts` pins the account and workspace a held reply started in, and lets it outlive the page. */
-    send: (id: string, b: SendMessageBody, opts?: { keepalive?: boolean; as?: string; workspace?: string }) =>
+    send: (id: string, b: SendMessageBody | { kind: "note"; body_markdown: string }, opts?: { keepalive?: boolean; as?: string; workspace?: string }) =>
       http.create<T.Message>(`/v1/tickets/${id}/messages`, b, opts),
     editMessage: (id: string, messageId: string, b: { body_html: string }) => http.patch<T.Message>(`/v1/tickets/${id}/messages/${messageId}`, b),
     deleteMessage: (id: string, messageId: string) => http.del(`/v1/tickets/${id}/messages/${messageId}`),
@@ -1129,13 +1131,14 @@ export const api = {
     },
     threads: {
       list: (q: CollabThreadQuery) => http.get<T.Page<T.MailThread>>("/v1/collab/threads", { query: q }),
+      typing: (id: string, active: boolean) => http.post<void>(`/v1/collab/threads/${id}/typing`, { active }),
       get: (id: string) => http.get<T.MailThreadDetail>(`/v1/collab/threads/${id}`),
       /** All or nothing: a thread the caller cannot act on is 404. */
       action: (b: { thread_ids: string[]; action: T.MailThreadAction; folder_id?: string; category?: string; until?: string }) =>
         http.post<{ threads: T.MailThread[] }>("/v1/collab/threads/actions", b),
       share: (id: string, shares: T.MailAudience) => http.put<T.MailThreadDetail>(`/v1/collab/threads/${id}/shares`, { shares }),
       assign: (id: string, user_ids: string[]) => http.put<T.MailThreadDetail>(`/v1/collab/threads/${id}/assignees`, { user_ids }),
-      comment: (id: string, b: { body_html: string; mentions?: string[]; reply_to?: string }) => http.create<T.MailComment>(`/v1/collab/threads/${id}/comments`, b),
+      comment: (id: string, b: ({ body_html: string } | { body_markdown: string }) & { mentions?: string[]; reply_to?: string }) => http.create<T.MailComment>(`/v1/collab/threads/${id}/comments`, b),
       /** In or out of your Mentions box (contracts/collab.md "Mentions"). */
       follow: (id: string) => http.put<void>(`/v1/collab/threads/${id}/follow`),
       unfollow: (id: string) => http.del(`/v1/collab/threads/${id}/follow`),
@@ -1146,6 +1149,11 @@ export const api = {
     },
     /** One address across the conversations you see; exclude: the open one, left out of threads. */
     person: (q: { email: string; exclude?: string; limit?: number }) => http.get<T.MailPerson>("/v1/collab/person", { query: q }),
+    /** Addresses you have sent mail to, matching what was typed in To, Cc or Bcc. */
+    recipients: (q: { q: string; limit?: number }) => http.get<{ data: T.MailRecipient[] }>("/v1/collab/recipients", { query: q }),
+    /** Remove an address from your own recipient suggestions, or suggest it again. */
+    hideRecipient: (email: string) => http.put<void>(`/v1/collab/recipients/hidden/${encodeURIComponent(email)}`),
+    unhideRecipient: (email: string) => http.del(`/v1/collab/recipients/hidden/${encodeURIComponent(email)}`),
     counts: () => http.get<T.MailCounts>("/v1/collab/counts"),
     /** Inbox categories (contracts/collab.md "Categories"). */
     categories: {
@@ -1164,7 +1172,7 @@ export const api = {
       removeRule: (id: string, ruleId: string) => http.del(`/v1/collab/accounts/${id}/category-rules/${ruleId}`),
     },
     /** Sent through the provider within the request (502 send_failed, nothing stored). */
-    send: (b: CollabSendBody, query?: CollabSendQuery) => http.create<T.MailMessage>("/v1/collab/messages", b, { query }),
+    send: (b: CollabSendBody, query?: CollabSendQuery, opts?: OutboxOptions) => http.create<T.MailMessage>("/v1/collab/messages", b, { ...opts, query }),
     /** Your follow-up texts and follow-ups (contracts/collab.md "Follow-ups"). */
     followUps: {
       settings: () => http.get<T.MailFollowUpSettings>("/v1/collab/follow-up-settings"),
@@ -1179,13 +1187,13 @@ export const api = {
     messageSourceFile: (id: string) => download(`/v1/collab/messages/${id}/source.eml`),
     /** Drafts, kept at the provider (contracts/collab.md "Drafts"). */
     drafts: {
-      create: (b: CollabSendBody) => http.create<T.MailMessage>("/v1/collab/drafts", b),
+      create: (b: CollabSendBody, opts?: OutboxOptions) => http.create<T.MailMessage>("/v1/collab/drafts", b, opts),
       /** Saves again under the same id; 404 when it is no longer a draft. */
-      update: (id: string, b: CollabDraftBody) => http.put<T.MailMessage>(`/v1/collab/drafts/${id}`, b),
-      remove: (id: string) => http.del(`/v1/collab/drafts/${id}`),
+      update: (id: string, b: CollabDraftBody, version?: string, opts?: OutboxOptions) => http.put<T.MailMessage>(`/v1/collab/drafts/${id}`, b, { ...opts, query: { draft_version: version } }),
+      remove: (id: string, version?: string) => http.del(`/v1/collab/drafts/${id}`, undefined, { query: { draft_version: version } }),
       /** With a body the draft is saved with it first. `opts` pins the account and workspace a
        * held send started in (components/collab/outbox.ts), and lets it outlive the page. */
-      send: (id: string, b?: CollabDraftBody, opts?: { keepalive?: boolean; as?: string; workspace?: string; query?: CollabSendQuery }) =>
+      send: (id: string, b?: CollabDraftBody, opts?: OutboxOptions & { query?: CollabSendQuery }) =>
         http.post<T.MailMessage>(`/v1/collab/drafts/${id}/send`, b, opts),
     },
     /** A person's feedback on an AI draft, for the key that wrote it (contracts/collab.md "AI draft outcomes"). */
@@ -1227,6 +1235,8 @@ export function rows<R>(r: R[] | T.Page<R> | { data: R[] } | undefined | null): 
 export type CollabThreadQuery = {
   box?: T.MailBox;
   account_id?: string;
+  /** Accounts shared with this team, or "mine" for my teams. */
+  team_id?: string;
   /** Replaces box. */
   folder_id?: string;
   q?: string;
@@ -1234,6 +1244,10 @@ export type CollabThreadQuery = {
   to?: string;
   /** Only conversations with this person on them; without account_id, every conversation you see. */
   with?: string;
+  /** me, none or a user id: only conversations assigned to them, or to nobody. */
+  assignee?: string;
+  /** Only open work: Needs action with Handling on, what is in an inbox without. */
+  open?: boolean;
   /** One tab of the inbox (box inbox): a category key. */
   category?: string;
   limit?: number;
@@ -1314,7 +1328,11 @@ export type CollabDraftBody = {
 };
 
 /** What a send asks of its conversation besides sending (contracts/collab.md "Snooze", "Follow-ups"). */
+/** What the mail outbox pins on its requests: the account and workspace the mail was written in, and one key for every try. */
+export type OutboxOptions = { keepalive?: boolean; as?: string; workspace?: string; idempotencyKey?: string };
 export type CollabSendQuery = {
+  draft_version?: string;
+  reply_after?: string;
   /** Send and snooze: RFC3339, a shared account with Handling on. */
   snooze_until?: string;
   /** Send my follow-up text this many hours later when nobody has written since. */

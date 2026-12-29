@@ -8,6 +8,7 @@ import { api, rows } from "@/lib/api/endpoints";
 import type { MailThread } from "@/lib/api/types";
 import { installMock } from "@/mock";
 import { db } from "@/mock/db";
+import { mailTypingKey, noteTyping } from "@/lib/realtime/store";
 import { ThreadRow } from "./ThreadRow";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -128,4 +129,17 @@ it("leaves link addresses and rules drawn with punctuation out of the preview", 
   const text = host.textContent ?? "";
   expect(text).toContain("New device login Sentry weekly report");
   expect(text).not.toContain("https://");
+});
+
+it("shows a teammate writing, then the saved draft author in both list layouts", async () => {
+  thread = { ...thread, draft: { draft_id: "d", drafted_by: "Bea", saved_at: "2026-12-16T10:00:00Z" } };
+  const writer = { user_id: "who", name: "Harry" };
+  for (const compact of [false, true]) {
+    await render(false, undefined, compact);
+    expect(host.textContent).toContain("Draft by Bea");
+    await act(async () => noteTyping(mailTypingKey(thread.id), writer));
+    expect(host.textContent).toContain("Harry is writing a reply");
+    await act(async () => noteTyping(mailTypingKey(thread.id), writer, false));
+    expect(host.textContent).toContain("Draft by Bea");
+  }
 });

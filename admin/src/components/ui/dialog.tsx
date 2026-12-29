@@ -52,7 +52,7 @@ export function Dialog({
             </div>
             <D.Close
               aria-label={i18n.t("actions.close")}
-              className="-mr-2 -mt-1 flex size-7 shrink-0 items-center justify-center rounded-md text-fg-4 transition-colors hover:bg-hover hover:text-fg"
+              className="-me-2 -mt-1 flex size-7 shrink-0 items-center justify-center rounded-md text-fg-4 transition-colors hover:bg-hover hover:text-fg"
             >
               <X className="size-4" />
             </D.Close>
@@ -65,7 +65,7 @@ export function Dialog({
   );
 }
 
-/** Side sheet for record details: slides in from the right, Escape and backdrop close it. */
+/** Side sheet for record details: slides in from the inline end, Escape and backdrop close it. */
 export function Drawer({
   open,
   onOpenChange,
@@ -100,7 +100,7 @@ export function Drawer({
             (el?.querySelector<HTMLElement>("[data-autofocus]") ?? el)?.focus({ preventScroll: true });
           }}
           tabIndex={-1}
-          className="fixed inset-y-2 right-2 z-40 flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-float outline-none data-[state=open]:animate-slide-in-right data-[state=closed]:animate-slide-out-right max-sm:inset-0 max-sm:rounded-none"
+          className="fixed inset-y-2 end-2 z-40 flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-float outline-none data-[state=open]:animate-slide-in-end data-[state=closed]:animate-slide-out-end max-sm:inset-0 max-sm:rounded-none"
         >
           <D.Title className="sr-only">{title}</D.Title>
           <D.Description className="sr-only">{title}</D.Description>

@@ -15,6 +15,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/ids"
+	"github.com/useopendesk/opendesk/internal/textdir"
 )
 
 // Composing a message from the composer's fields (contracts/collab.md "POST
@@ -49,6 +50,7 @@ type composeIn struct {
 // composed is a message ready for the provider.
 type composed struct {
 	Raw        []byte // Bcc included: Gmail and Graph read recipients from it
+	Message    *email.OutMessage
 	Recipients []string
 	To, Cc     []string
 	Bcc        []string
@@ -207,7 +209,7 @@ func (s *service) compose(ctx context.Context, p *auth.Principal, t target, in c
 	// Images of uploads may be linked relative to the API; they are made absolute first so
 	// they survive cleaning and are then sent as cid: parts.
 	api := strings.TrimRight(s.d.Cfg.APIURL, "/")
-	body := email.SanitizeHTML(strings.ReplaceAll(in.BodyHTML, `src="/v1/attachments/`, `src="`+api+`/v1/attachments/`))
+	body := textdir.Mark(email.SanitizeHTML(strings.ReplaceAll(in.BodyHTML, `src="/v1/attachments/`, `src="`+api+`/v1/attachments/`)))
 
 	// Files of stored messages: a draft's own first (their order, and so the links to
 	// them, stay put across saves), then the caller's uploads, then the original's and any
@@ -364,7 +366,7 @@ func (s *service) compose(ctx context.Context, p *auth.Principal, t target, in c
 	if err != nil {
 		return nil, httpx.Wrap(err)
 	}
-	return &composed{Raw: raw, Recipients: slices.Concat(to, cc, bcc), To: to, Cc: cc, Bcc: bcc, Subject: subject, HTML: body,
+	return &composed{Raw: raw, Message: msg, Recipients: slices.Concat(to, cc, bcc), To: to, Cc: cc, Bcc: bcc, Subject: subject, HTML: body,
 		MessageID: msgID, HasFiles: len(files) > 0, From: from.Email}, nil
 }
 

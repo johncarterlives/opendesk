@@ -1,9 +1,8 @@
 // A conversation: its subject, folders and labels, who it is shared with and
 // assigned to, the actions (each mirrored at the provider), the messages oldest
 // first with the older ones folded, the team's comments, and the reply composer.
-// Writing a comment and the reply buttons are pinned under it, whatever its length; while a
-// reply is written the reply buttons step aside for it, and the comment entry and count stay,
-// with feedback on the AI draft being written beside them.
+// The reply and comment editors share the pinned footer, with the comment count
+// and feedback on the AI draft being written beside the mode switch.
 // Beside it, who it is with: the people panel (] shows and hides it). On the other side, the
 // list ([ shows and hides it, so the conversation can take the full width).
 
@@ -81,9 +80,10 @@ import { AccountDot, LabelPill } from "./bits";
 import { CommentBar, Comments, Count, type CommentBarHandle } from "./Comments";
 import { DraftRow } from "./DraftRow";
 import { FollowUpNotice } from "./FollowUps";
-import { draftFromMessage, MailComposer, startDraft, useMessageQuote } from "./MailComposer";
+import { mailTypingKey, useRealtime } from "@/lib/realtime/store";
+import { draftFromMessage, MailComposer, startDraft, unsentAnswers, useMessageQuote, type MailComposerHandle } from "./MailComposer";
 import { MailMessageItem } from "./MailMessageItem";
-import { useHeldSends, useUndoneSends } from "./outbox";
+import { openUnsaved, useHeldSends, useUndoneSends, useUnsavedSends } from "./outbox";
 import { PersonPanel } from "./PersonPanel";
 import { useMemberPictures } from "@/lib/collab/pictures";
 import { AssignPicker, LabelsPicker, MovePicker, type MoveTarget } from "./pickers";
@@ -141,10 +141,17 @@ function useWide() {
   );
 }
 
-function HeaderButton({ label, shortcut, onClick, children, pressed, active, disabled, text }: { label: string; shortcut?: string; onClick?: () => void; children: ReactNode; pressed?: boolean; active?: boolean; disabled?: boolean; /** The everyday actions say their name beside the icon, where the bar has room. */ text?: string }) {
+type HeaderButtonProps = { label: string; shortcut?: string; onClick?: () => void; children: ReactNode; pressed?: boolean; active?: boolean; disabled?: boolean; /** The everyday actions say their name beside the icon, where the bar has room. */ text?: string };
+
+// Forwards its ref and the rest of its props to the button (through Tooltip), so it can be a menu's
+// trigger itself: the button then carries the menu's open state (aria-expanded, data-state).
+const HeaderButton = forwardRef<HTMLElement, HeaderButtonProps & Omit<React.HTMLAttributes<HTMLElement>, keyof HeaderButtonProps>>(function HeaderButton(
+  { label, shortcut, onClick, children, pressed, active, disabled, text, ...rest },
+  ref,
+) {
   const named = !!text;
   return (
-    <Tooltip content={label} shortcut={shortcut}>
+    <Tooltip content={label} shortcut={shortcut} ref={ref} {...rest}>
       <button
         type="button"
         aria-label={label}
@@ -153,7 +160,7 @@ function HeaderButton({ label, shortcut, onClick, children, pressed, active, dis
         onClick={onClick}
         className={cn(
           "flex h-7 items-center justify-center rounded-md outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)] disabled:pointer-events-none disabled:opacity-40 data-[state=open]:bg-hover data-[state=open]:text-fg [&_svg]:size-[15px] [&_svg]:shrink-0",
-          named ? "min-w-7 gap-1.5 px-1.5 text-[12.5px] font-medium text-fg-2 @[44rem]:px-2 [&_svg]:text-fg-3 hover:[&_svg]:text-fg" : "w-7 text-fg-3",
+          named ? "min-w-7 gap-1.5 px-1.5 text-[13px] font-medium text-fg-2 @[44rem]:px-2 [&_svg]:text-fg-3 hover:[&_svg]:text-fg" : "w-7 text-fg-3",
           pressed && "text-tone-amber hover:text-tone-amber",
           active && "bg-hover text-fg",
         )}
@@ -163,7 +170,7 @@ function HeaderButton({ label, shortcut, onClick, children, pressed, active, dis
       </button>
     </Tooltip>
   );
-}
+});
 
 function ThreadSkeleton() {
   return (
@@ -203,13 +210,15 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
   const { data: members } = useQuery(q.members());
   const [composer, setComposer] = useState<ComposeMode | null>(null);
   const [composerKey, setComposerKey] = useState(0);
+  // The message being answered or forwarded, kept while more mail arrives.
+  const [answering, setAnswering] = useState<string | null>(null);
   const [commentThread, setCommentThread] = useState<string | null>(null);
   // The stored draft the composer continues, and the draft it saves to (hidden from the conversation while open).
   const [editing, setEditing] = useState<MailMessage | null>(null);
   // An AI draft just discarded: feedback on it, asked at once, never required.
   const [discardedAI, setDiscardedAI] = useState<AIDraftRef | null>(null);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  // Feedback on the AI draft open in the composer, from the bar under it.
+  // Feedback on the AI draft open in the composer, beside the mode switch.
   const [composerFeedback, setComposerFeedback] = useState(false);
   const [composerDraftId, setComposerDraftId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -220,7 +229,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
   const [moveOpen, setMoveOpen] = useState(false);
   const [labelOpen, setLabelOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
-  const composerRef = useRef<HTMLDivElement>(null);
+  const composerRef = useRef<MailComposerHandle>(null);
   const commentsRef = useRef<HTMLDivElement>(null);
   const commentBar = useRef<CommentBarHandle>(null);
   const commentMode = commentThread === threadId;
@@ -295,6 +304,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
   const all = useMemo(() => detail?.messages ?? [], [detail]);
   const messages = useMemo(() => all.filter((m) => !m.draft), [all]);
   // A draft on hold to send (Undo send) is not shown as a draft meanwhile.
+  const writer = useRealtime((s) => s.typing[mailTypingKey(threadId)]?.[0]?.name);
   const heldSends = useHeldSends();
   const drafts = useMemo(
     () => all.filter((m) => m.draft && m.id !== composerDraftId && m.id !== editing?.id && !heldSends[m.draft_id ?? m.id] && !heldSends[m.id]),
@@ -304,8 +314,9 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
   // Every address of the account (its own and its aliases): never a reply-all recipient.
   const ownEmail = useMemo(() => (detail ? ownEmails(detail.account) : []), [detail]);
   // A reply goes out from the address the answered message was written to.
-  const replyFrom = detail ? replyIdentity(detail.account, composer === "new" ? undefined : target) : undefined;
-  const quote = useMessageQuote(composer, target);
+  const answered = all.find((m) => m.id === answering) ?? target;
+  const replyFrom = detail ? replyIdentity(detail.account, composer === "new" ? undefined : answered) : undefined;
+  const quote = useMessageQuote(composer, answered);
   const gmail = detail?.account.provider === "google";
   // Gmail labels and Outlook categories; IMAP has folders only.
   const hasLabels = !!detail && detail.account.provider !== "imap";
@@ -313,17 +324,20 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
   // Moving to a label is Gmail's; an Outlook category is not a place to move to.
   const moveFolders = gmail ? (folders ?? []) : (folders ?? []).filter((f) => f.kind !== "label");
 
-  // Once the composer has laid out, so all of it comes into view. Not smooth: the editor
-  // focusing itself meanwhile would stop a smooth scroll partway.
-  const showComposer = () => requestAnimationFrame(() => requestAnimationFrame(() => composerRef.current?.scrollIntoView({ block: "nearest" })));
-  const openComposer = (mode: ComposeMode) => {
+  /** Answers one message, or without one what was left unsent here, else the newest message. */
+  const openComposer = (mode: ComposeMode, messageId?: string, again = false) => {
     if (!detail?.can_act) return;
     setCommentThread(null);
+    // Already writing that answer: go on with it, unless what was sent comes back in its place.
+    if (!again && !editing && composer === mode && (!messageId || messageId === answered?.id)) {
+      requestAnimationFrame(() => composerRef.current?.focus());
+      return;
+    }
+    setAnswering(messageId ?? unsentAnswers(threadId, mode) ?? target?.id ?? null);
     setEditing(null);
     setComposerDraftId(null);
     setComposer(mode);
     setComposerKey((k) => k + 1);
-    showComposer();
   };
   /** Continues a draft: under its conversation, or new mail in the floating composer. */
   const editDraft = (m: MailMessage) => {
@@ -338,10 +352,9 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
     setEditing(m);
     setComposerDraftId(m.id);
     setComposerKey((k) => k + 1);
-    showComposer();
   };
   useImperativeHandle(ref, () => ({
-    reply: openComposer,
+    reply: (mode) => openComposer(mode),
     comment: () => detail?.can_act && setCommentThread(threadId),
     move: () => detail?.can_act && setMoveOpen(true),
     labels: () => detail?.can_act && hasLabels && setLabelOpen(true),
@@ -359,6 +372,17 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
     // editDraft is a fresh closure each render; the taken-back draft is what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [undone, detail?.can_act, threadId]);
+
+  // Mail that could not be sent, nor saved, opens again here as it was written.
+  const unsaved = useUnsavedSends((s) => s[threadId]);
+  useEffect(() => {
+    if (!unsaved || !detail?.can_act) return;
+    useUnsavedSends.setState((s) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== threadId)), true);
+    // The message it answers is gone from the conversation: it opens on its own.
+    if (detail.messages.some((m) => m.id === unsaved.messageId)) openComposer(unsaved.mode, unsaved.messageId, true);
+    else openUnsaved(unsaved, detail.account.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unsaved, detail?.can_act, threadId]);
 
   // A discard that finishes after the conversation changed offers no feedback on it.
   const shownThread = useRef<string | null>(threadId);
@@ -486,7 +510,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
       <div className="flex h-full flex-col">
         <div className="flex h-12 items-center border-b border-line px-3">
           <HeaderButton label={t("thread.back")} onClick={onClose}>
-            <ArrowLeft />
+            <ArrowLeft className="rtl:-scale-x-100" />
           </HeaderButton>
         </div>
         <EmptyState
@@ -556,8 +580,8 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
         if (v === "comment") return setCommentThread(th.id);
         setCommentThread(null);
         if (!composing) return openComposer(replyModes[0] ?? "reply");
-        // The switch clicked goes with the comment field: the reply being written takes the focus.
-        requestAnimationFrame(() => composerRef.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus());
+        // Resume at the selection in the mounted draft.
+        requestAnimationFrame(() => composerRef.current?.focus());
       }}
       options={[
         { value: "reply", label: writeKind.label, icon: writeKind.icon },
@@ -565,8 +589,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
       ]}
     />
   );
-  // An AI draft open in the composer: its row is hidden meanwhile, so its feedback sits in
-  // the bar under it, right of the comment entry. The newest copy says whether feedback was given.
+  // While the draft row is hidden, the footer offers feedback on its newest copy.
   const composingAI = editing ? (all.find((m) => m.id === editing.id)?.ai_draft ?? editing.ai_draft) : undefined;
   const feedbackButton = composingAI && (
     <>
@@ -581,7 +604,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
   const commentsButton = detail.comments.length > 0 && (
     <Tooltip content={t("thread.showComments")}>
       <Button size="md" variant="ghost" icon={<MessageSquare />} aria-label={t("list.comments", { count: detail.comments.length })} onClick={showComments}>
-        <Count n={detail.comments.length} className="text-[11.5px]" />
+        <Count n={detail.comments.length} className="text-[12px]" />
       </Button>
     </Tooltip>
   );
@@ -590,13 +613,13 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
     <div className="flex h-full min-h-0 flex-col">
       <header className="@container flex h-12 shrink-0 items-center gap-0.5 border-b border-line px-3">
         <HeaderButton label={t("thread.back")} shortcut="escape" onClick={onClose}>
-          <ArrowLeft />
+          <ArrowLeft className="rtl:-scale-x-100" />
         </HeaderButton>
         {onToggleList && (
           // Only where the list sits beside the conversation; narrower screens already give it the full width.
           <span className="hidden lg:flex">
             <HeaderButton label={listOpen ? t("thread.hideList") : t("thread.showList")} shortcut="[" active={listOpen} onClick={onToggleList}>
-              <PanelLeft />
+              <PanelLeft className="rtl:-scale-x-100" />
             </HeaderButton>
           </span>
         )}
@@ -626,11 +649,9 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
               onOpenChange={setMoveOpen}
               onMove={move}
               trigger={
-                <span className="flex">
-                  <HeaderButton label={t("action.move")} text={t("action.moveShort")} shortcut="m">
-                    <Folder />
-                  </HeaderButton>
-                </span>
+                <HeaderButton label={t("action.move")} text={t("action.moveShort")} shortcut="m">
+                  <Folder />
+                </HeaderButton>
               }
             />
             {hasLabels && (
@@ -642,11 +663,9 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                 onOpenChange={setLabelOpen}
                 onToggle={(id, on, name) => onAction(on ? "label" : "unlabel", { folderId: id, label: name, silent: true })}
                 trigger={
-                  <span className="flex">
-                    <HeaderButton label={t("action.label")} text={t("action.label")} shortcut="l">
-                      <Tag />
-                    </HeaderButton>
-                  </span>
+                  <HeaderButton label={t("action.label")} text={t("action.label")} shortcut="l">
+                    <Tag />
+                  </HeaderButton>
                 }
               />
             )}
@@ -670,7 +689,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                 />
                 {th.snoozed_until && (
                   // The date when it is a week or more away, so a snooze in February never reads as this week (GH#729).
-                  <span className="mono ml-1 hidden whitespace-nowrap text-[11px] text-fg-4 sm:inline" title={t("thread.snoozedUntil", { when: fullDate(th.snoozed_until) })}>
+                  <span className="mono ms-1 hidden whitespace-nowrap text-[12px] text-fg-4 sm:inline" title={t("thread.snoozedUntil", { when: fullDate(th.snoozed_until) })}>
                     {upcomingTime(th.snoozed_until)}
                   </span>
                 )}
@@ -678,8 +697,8 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
             )}
           </>
         )}
-        <div className="ml-auto flex items-center gap-0.5">
-          {position && <span className="mono mr-1 hidden whitespace-nowrap text-[11px] text-fg-4 sm:inline">{position.index} / {position.total}</span>}
+        <div className="ms-auto flex items-center gap-0.5">
+          {position && <span className="mono me-1 hidden whitespace-nowrap text-[12px] text-fg-4 sm:inline">{position.index} / {position.total}</span>}
           <HeaderButton label={t("action.prev")} shortcut="k" onClick={onPrev} disabled={!onPrev}>
             <ChevronUp />
           </HeaderButton>
@@ -689,7 +708,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
           {canAct && (
             <>
               <span aria-hidden className="mx-1.5 h-4 w-px bg-line" />
-              <Button size="sm" variant="ghost" icon={<Users />} onClick={() => setShare(true)}>
+              <Button size="sm" variant="ghost" className="text-[13px]" icon={<Users />} onClick={() => setShare(true)}>
                 {t("action.share")}
               </Button>
               <AssignPicker
@@ -698,7 +717,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                 open={assignOpen}
                 onOpenChange={setAssignOpen}
                 trigger={
-                  <Button size="sm" variant="ghost" icon={th.assignees.length ? undefined : <UserPlus />} aria-label={t("action.assign")}>
+                  <Button size="sm" variant="ghost" className="text-[13px]" icon={th.assignees.length ? undefined : <UserPlus />} aria-label={t("action.assign")}>
                     {th.assignees.length ? <AvatarStack size="xs" max={3} people={th.assignees.map((a) => ({ id: a.id, name: a.name, avatar: a.avatar_url }))} /> : t("action.assign")}
                   </Button>
                 }
@@ -776,7 +795,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
           <span aria-hidden className="mx-1 h-4 w-px bg-line" />
           <span data-people-toggle className="flex">
             <HeaderButton label={panelOpen ? t("people.hide") : t("people.show")} shortcut="]" active={panelOpen} onClick={togglePanel}>
-              <PanelRight />
+              <PanelRight className="rtl:-scale-x-100" />
             </HeaderButton>
           </span>
         </div>
@@ -787,11 +806,11 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-[760px] flex-col px-6 pb-14 pt-9 md:px-10">
           <div className="mb-4 flex flex-col gap-3">
-            <h1 className="text-[23px] font-semibold leading-[30px] tracking-[-0.025em]" data-ph-mask>
+            <h1 className="text-start text-[23px] font-semibold leading-[30px] tracking-[-0.025em]" dir="auto" data-ph-mask>
               {subject}
             </h1>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-fg-3">
-              <span className="inline-flex h-[18px] items-center gap-1.5 rounded-sm bg-hover px-1.5 font-medium text-fg-2">
+            <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-fg-3">
+              <span className="inline-flex h-5 items-center gap-1.5 rounded-sm bg-hover px-1.5 font-medium text-fg-2">
                 <AccountDot color={detail.account.color} />
                 {detail.account.name || detail.account.email}
               </span>
@@ -800,7 +819,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                   <button
                     type="button"
                     onClick={() => void navigate({ to: "/mail/$box/{-$threadId}", params: { box: "inbox", threadId: undefined }, search: { account: detail.account.id, to: th.to_address! } })}
-                    className="mono inline-flex h-[18px] items-center gap-1 rounded-sm bg-tone-blue-soft px-1.5 text-[11px] text-tone-blue outline-none hover:brightness-95 focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+                    className="mono inline-flex h-5 items-center gap-1 rounded-sm bg-tone-blue-soft px-1.5 text-[12px] text-tone-blue outline-none hover:brightness-95 focus-visible:shadow-[0_0_0_2px_var(--focus)]"
                   >
                     <AtSign className="size-3" />
                     {t("thread.toAlias", { email: th.to_address })}
@@ -812,7 +831,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                   <Link
                     to="/inbox/$folder/{-$ticketId}"
                     params={{ folder: "open", ticketId: detail.ticket.id }}
-                    className="inline-flex h-[18px] items-center gap-1 rounded-sm bg-hover px-1.5 text-[11px] font-medium text-fg-2 outline-none hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+                    className="inline-flex h-5 items-center gap-1 rounded-sm bg-hover px-1.5 text-[12px] font-medium text-fg-2 outline-none hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
                   >
                     <Ticket className="size-3 text-fg-4" />
                     {t("thread.onTicket", { number: detail.ticket.number })}
@@ -820,16 +839,16 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                 </Tooltip>
               )}
               {pills.map((p) => (
-                <LabelPill key={p.id} name={p.name} color={p.color} />
+                <LabelPill key={p.id} name={p.name} color={p.color} className="h-5 text-[12px]" />
               ))}
               {sharedWith && (
-                <span className="inline-flex items-center gap-1 pl-1">
+                <span className="inline-flex items-center gap-1 ps-1">
                   <Users className="size-3 text-fg-4" />
                   {t("thread.sharedWith", { who: sharedWith })}
                 </span>
               )}
               {th.assignees.length > 0 && (
-                <span className="inline-flex items-center gap-1 pl-1">
+                <span className="inline-flex items-center gap-1 ps-1">
                   <UserPlus className="size-3 text-fg-4" />
                   {t("thread.assignedTo", { who: th.assignees.map((a) => a.name).join(", ") })}
                 </span>
@@ -840,7 +859,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                     type="button"
                     onClick={() => setFollowing(false)}
                     aria-label={t("action.unfollow")}
-                    className="group inline-flex h-[18px] items-center gap-1 rounded-sm pl-1 pr-1 text-fg-3 outline-none hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+                    className="group inline-flex h-[18px] items-center gap-1 rounded-sm ps-1 pe-1 text-fg-3 outline-none hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
                   >
                     <AtSign className="size-3 text-fg-4" />
                     {t("thread.following")}
@@ -861,20 +880,34 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                   key="older"
                   type="button"
                   onClick={() => setShowOlder(true)}
-                  className="relative my-1 flex h-7 items-center justify-center text-[11.5px] text-fg-3 outline-none hover:text-fg focus-visible:text-fg"
+                  className="relative my-1 flex h-7 items-center justify-center text-[12px] text-fg-3 outline-none hover:text-fg focus-visible:text-fg"
                 >
                   <span aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-line" />
                   <span className="relative rounded-full border border-line bg-surface px-2.5 py-0.5">{t("thread.older", { count: hiddenCount })}</span>
                 </button>
               );
             }
-            return <MailMessageItem key={m.id} m={m} picture={pictures.get(normEmail(m.from.email))} open={isOpen(m.id, i)} onToggle={() => (i === last ? setFoldedLast((f) => (f === m.id ? null : m.id)) : toggle(m.id))} />;
+            return (
+              <MailMessageItem
+                key={m.id}
+                m={m}
+                picture={pictures.get(normEmail(m.from.email))}
+                open={isOpen(m.id, i)}
+                onToggle={() => (i === last ? setFoldedLast((f) => (f === m.id ? null : m.id)) : toggle(m.id))}
+                onAnswer={canAct && i !== last ? (mode) => openComposer(mode, m.id) : undefined}
+                replyAll={hasReplyAll(m, ownEmail)}
+              />
+            );
           })}
 
           {/* Its next follow-up, until someone writes (contracts/collab.md "Follow-ups"). It sits right
               under the sent messages it follows, above any drafts, so it never reads as part of a draft. */}
           {detail.follow_up && <FollowUpNotice threadId={th.id} followUp={detail.follow_up} canAct={canAct} />}
 
+          {writer && <p role="status" className="flex items-center gap-2 py-1 text-xs text-fg-3" data-ph-mask>
+            <span className="size-1.5 rounded-full bg-fg-3 motion-safe:animate-pulse" />
+            {t("thread.writing", { name: writer })}
+          </p>}
           {drafts.map((m) => (canAct ? <DraftRow key={m.id} m={m} composing={!!composer || !!editing} onOpen={() => editDraft(m)} /> : <MailMessageItem key={m.id} m={m} open={false} onToggle={() => undefined} />))}
 
           {/* AI keys that looked at it in the queue and handed it back (contracts/collab.md "AI notes"). */}
@@ -882,7 +915,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
             const line = s.reason ? t("comments.aiSkipped", { name: s.client, reason: s.reason }) : t("comments.aiSkippedNoReason", { name: s.client });
             // One line: a long reason is cut short and reads in full on hover.
             return (
-              <p key={`${s.client}-${s.at}`} className={cn("flex min-h-7 min-w-0 items-center gap-1.5 px-1 text-[11.5px]", tone[AI_TONE].text)}>
+              <p key={`${s.client}-${s.at}`} className={cn("flex min-h-7 min-w-0 items-center gap-1.5 px-1 text-[12px]", tone[AI_TONE].text)}>
                 <Sparkles className="size-3 shrink-0" aria-hidden />
                 <Tooltip content={line}>
                   <span data-text className="min-w-0 cursor-text select-text truncate">
@@ -910,15 +943,30 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
               </motion.div>
             )}
           </AnimatePresence>
+        </div>
+      </div>
 
-          {canAct && (editing || composer) && (
-            <div ref={composerRef} className="mt-1 scroll-mb-4" hidden={commentMode}>
-              <div className="mb-1.5">{writeSwitch("reply")}</div>
+      <footer className={cn("@container relative z-10 flex max-h-[70%] shrink-0 flex-col overflow-y-auto border-t border-line bg-surface transition-shadow duration-200 ease-out", below && "shadow-[0_-8px_16px_-12px_rgb(10_10_10/0.18)] dark:shadow-[0_-8px_16px_-12px_rgb(0_0_0/0.6)]")}>
+        <div className="mx-auto flex min-h-0 w-full max-w-[760px] flex-col px-6 py-3 md:px-10">
+          {canAct && (commentMode || composing) && (
+            <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2">
+              {writeSwitch(commentMode ? "comment" : "reply")}
+              <span className="flex items-center gap-1">
+                {commentsButton}
+                {feedbackButton}
+              </span>
+            </div>
+          )}
+          {/* Keep the draft and its selection mounted while writing a comment. */}
+          {canAct && composing && (
+            <div className="flex min-h-0 flex-col" hidden={commentMode}>
               {editing ? (
                 <MailComposer
+                  ref={composerRef}
                   key={`draft-${editing.id}-${composerKey}`}
                   variant="inline"
                   threadId={th.id}
+                  lastSentId={th.last_sent_id}
                   accounts={composerAccounts}
                   accountId={detail.account.id}
                   message={all.find((m) => m.id === editing.in_reply_to_id) ?? target}
@@ -947,13 +995,15 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                 />
               ) : composer ? (
                 <MailComposer
+                  ref={composerRef}
                   key={`${composer}-${composerKey}`}
                   variant="inline"
                   threadId={th.id}
+                  lastSentId={th.last_sent_id}
                   accounts={composerAccounts}
                   accountId={detail.account.id}
-                  message={target}
-                  initial={startDraft(composer, { message: target, ownEmail, signature: replyFrom ? identitySignature(replyFrom) : detail.account.signature_html, from: replyFrom?.email, quote })}
+                  message={answered}
+                  initial={startDraft(composer, { message: answered, ownEmail, signature: replyFrom ? identitySignature(replyFrom) : detail.account.signature_html, from: replyFrom?.email, quote })}
                   suggestions={participants}
                   autoFocus
                   onDraftId={setComposerDraftId}
@@ -971,67 +1021,48 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
               ) : null}
             </div>
           )}
-        </div>
-      </div>
-
-      <footer className={cn("@container relative z-10 shrink-0 border-t border-line bg-surface transition-shadow duration-200 ease-out", below && "shadow-[0_-8px_16px_-12px_rgb(10_10_10/0.18)] dark:shadow-[0_-8px_16px_-12px_rgb(0_0_0/0.6)]")}>
-        <div className="mx-auto w-full max-w-[760px] px-6 py-3 md:px-10">
-          {canAct ? (
-            commentMode ? (
-              <>
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  {writeSwitch("comment")}
-                  <span className="flex items-center gap-1">
-                    {commentsButton}
-                    {feedbackButton}
-                  </span>
-                </div>
-                <p className="mb-1.5 flex items-center gap-1.5 rounded-md bg-note px-2.5 py-1.5 text-[11.5px] text-fg-3">
-                  <Lock aria-hidden className="size-3 shrink-0 text-fg-4" />
-                  {t("comments.internalHint")}
-                </p>
-                <CommentBar ref={commentBar} detail={detail} onPosted={(id) => (posted.current = id)} />
-              </>
-            ) : (
-              // One line until it is used: the account's usual reply as a field to click into, the other
-              // ways to answer beside it. While a reply is written they step aside; the comment entry and count stay.
-              <div className="flex items-center gap-1.5">
-                {!composing && (
-                  <>
-                    <button
-                      type="button"
-                      aria-label={replyKind[replyModes[0]].label}
-                      onClick={() => openComposer(replyModes[0])}
-                      className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-line bg-surface px-3.5 text-left text-[13.5px] text-fg-4 shadow-[var(--shadow-xs)] outline-none transition-[border-color,color] duration-100 hover:border-line-strong hover:text-fg-3 focus-visible:shadow-[0_0_0_2px_var(--focus)] [&_svg]:size-4 [&_svg]:shrink-0"
-                    >
-                      {replyKind[replyModes[0]].icon}
-                      <span className="min-w-0 flex-1 truncate" data-ph-mask>
-                        {replyModes[0] === "reply" && replyTo ? t("thread.replyToName", { name: replyTo }) : replyKind[replyModes[0]].label}
-                      </span>
-                      <Kbd className="hidden @[28rem]:inline-flex">{replyKind[replyModes[0]].shortcut}</Kbd>
-                    </button>
-                    {replyModes.slice(1).map((mode) => (
-                      <Tooltip key={mode} content={replyKind[mode].label} shortcut={replyKind[mode].shortcut}>
-                        <Button size="md" variant="ghost" square icon={replyKind[mode].icon} aria-label={replyKind[mode].label} onClick={() => openComposer(mode)} />
-                      </Tooltip>
-                    ))}
-                    <Tooltip content={t("action.forward")} shortcut="f">
-                      <Button size="md" variant="ghost" square icon={<Forward />} aria-label={t("action.forward")} onClick={() => openComposer("forward")} />
-                    </Tooltip>
-                  </>
-                )}
-                <span className={cn("flex items-center gap-1", composing && "ml-auto")}>
-                  <Tooltip content={t("comments.internalHint")} shortcut="shift c">
-                    <Button size="md" variant="ghost" icon={<MessageSquarePlus />} aria-label={t("comments.add")} onClick={() => setCommentThread(th.id)}>
-                      <span className="hidden @[28rem]:inline">{t("comments.add")}</span>
-                    </Button>
-                  </Tooltip>
-                  {commentsButton}
-                  {feedbackButton}
+          {canAct && commentMode && (
+            <>
+              <p className="mb-1.5 flex items-center gap-1.5 rounded-md bg-note px-2.5 py-1.5 text-[12px] text-fg-3">
+                <Lock aria-hidden className="size-3 shrink-0 text-fg-4" />
+                {t("comments.internalHint")}
+              </p>
+              <CommentBar ref={commentBar} detail={detail} onPosted={(id) => (posted.current = id)} />
+            </>
+          )}
+          {canAct && !commentMode && !composing && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-label={replyKind[replyModes[0]].label}
+                onClick={() => openComposer(replyModes[0])}
+                className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-line bg-surface px-3.5 text-start text-[13.5px] text-fg-4 shadow-[var(--shadow-xs)] outline-none transition-[border-color,color] duration-100 hover:border-line-strong hover:text-fg-3 focus-visible:shadow-[0_0_0_2px_var(--focus)] [&_svg]:size-4 [&_svg]:shrink-0"
+              >
+                {replyKind[replyModes[0]].icon}
+                <span className="min-w-0 flex-1 truncate" data-ph-mask>
+                  {replyModes[0] === "reply" && replyTo ? t("thread.replyToName", { name: replyTo }) : replyKind[replyModes[0]].label}
                 </span>
-              </div>
-            )
-          ) : (
+                <Kbd className="hidden @[28rem]:inline-flex">{replyKind[replyModes[0]].shortcut}</Kbd>
+              </button>
+              {replyModes.slice(1).map((mode) => (
+                <Tooltip key={mode} content={replyKind[mode].label} shortcut={replyKind[mode].shortcut}>
+                  <Button size="md" variant="ghost" square icon={replyKind[mode].icon} aria-label={replyKind[mode].label} onClick={() => openComposer(mode)} />
+                </Tooltip>
+              ))}
+              <Tooltip content={t("action.forward")} shortcut="f">
+                <Button size="md" variant="ghost" square icon={<Forward />} aria-label={t("action.forward")} onClick={() => openComposer("forward")} />
+              </Tooltip>
+              <span className="flex items-center gap-1">
+                <Tooltip content={t("comments.internalHint")} shortcut="shift c">
+                  <Button size="md" variant="ghost" icon={<MessageSquarePlus />} aria-label={t("comments.add")} onClick={() => setCommentThread(th.id)}>
+                    <span className="hidden @[28rem]:inline">{t("comments.add")}</span>
+                  </Button>
+                </Tooltip>
+                {commentsButton}
+              </span>
+            </div>
+          )}
+          {!canAct && (
             <p className="rounded-md bg-sunken px-3 py-2 text-[12px] text-fg-3">{t("thread.readOnly")}</p>
           )}
         </div>
@@ -1047,7 +1078,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
               animate={reduce ? { opacity: 1 } : { width: 300, opacity: 1 }}
               exit={reduce ? { opacity: 0 } : { width: 0, opacity: 0 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="shrink-0 overflow-hidden border-l border-line"
+              className="shrink-0 overflow-hidden border-s border-line"
             >
               <div className="h-full w-[300px] overflow-y-auto">
                 <PersonPanel detail={detail} onOpenThread={(id) => onOpenThread?.(id)} onShowAll={(email) => onShowPerson?.(email)} />
@@ -1062,7 +1093,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
               animate={{ x: 0, opacity: 1 }}
               exit={reduce ? { opacity: 0 } : { x: 24, opacity: 0 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="absolute inset-y-0 right-0 z-20 w-[300px] max-w-full overflow-y-auto border-l border-line bg-surface shadow-[-12px_0_32px_-16px_rgb(10_10_10/0.25)] dark:shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.7)]"
+              className="absolute inset-y-0 end-0 z-20 w-[300px] max-w-full overflow-y-auto border-s border-line bg-surface shadow-[-12px_0_32px_-16px_rgb(10_10_10/0.25)] dark:shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.7)]"
             >
               <PersonPanel
                 detail={detail}

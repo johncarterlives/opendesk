@@ -249,7 +249,7 @@ func threadsOut(ctx context.Context, q db.Querier, list []*threadRow) ([]MailThr
 	if err != nil {
 		return nil, err
 	}
-	aiDrafts, err := threadAIDrafts(ctx, q, tids)
+	activity, err := threadActivity(ctx, q, list[0].WorkspaceID, tids)
 	if err != nil {
 		return nil, err
 	}
@@ -258,7 +258,7 @@ func threadsOut(ctx context.Context, q db.Querier, list []*threadRow) ([]MailThr
 			LastMessageAt: t.LastMessageAt, MessageCount: t.MessageCount, Unread: t.Unread, Starred: t.Starred,
 			HasAttachments: t.HasAttachments, NeedsAction: t.NeedsAction, SnoozedUntil: t.SnoozedUntil, FolderIDs: t.FolderIDs, Shared: slices.Contains(sharedList, t.ID),
 			Assignees: assignees[t.ID], CommentCount: comments[t.ID], Category: effectiveCategory(keys[t.AccountID], t.Category),
-			AIDraft: aiDrafts[t.ID]}
+			AIDraft: activity[t.ID].ai, Draft: activity[t.ID].draft, LastSentID: activity[t.ID].lastSent}
 		if m.Assignees == nil {
 			m.Assignees = []domain.UserRef{}
 		}
@@ -273,28 +273,55 @@ func threadsOut(ctx context.Context, q db.Querier, list []*threadRow) ([]MailThr
 	return out, nil
 }
 
-// threadAIDrafts is each conversation's newest draft an AI client saved and no person has
-// taken over (saving clears ai_api_key_id, "AI drafts"), as aiDraftSQL selects them.
-func threadAIDrafts(ctx context.Context, q db.Querier, tids []uuid.UUID) (map[uuid.UUID]*ThreadAIDraft, error) {
-	rows, err := q.Query(ctx, `SELECT DISTINCT ON (m.thread_id) m.thread_id, m.id, COALESCE(m.ai_client, ''), m.snippet, m.to_addrs, d.id
-		FROM collab_messages m LEFT JOIN collab_ai_drafts d ON d.draft_message_id = m.id
-		WHERE m.thread_id = ANY($1) AND m.draft AND m.ai_api_key_id IS NOT NULL
-		ORDER BY m.thread_id, m.sent_at DESC, m.id DESC`, tids)
+// A save replaces the draft row, keeping its id. The database insertion time changes
+// even when two edits carry the same (second-precision) message Date.
+func draftVersion(created time.Time) string { return strconv.FormatInt(created.UnixMicro(), 10) }
+
+type mailActivity struct {
+	draft    *ThreadDraft
+	ai       *ThreadAIDraft
+	lastSent *uuid.UUID
+}
+
+// Read the newest draft of each kind and the last team reply in one query per page.
+func threadActivity(ctx context.Context, q db.Querier, wid uuid.UUID, tids []uuid.UUID) (map[uuid.UUID]mailActivity, error) {
+	rows, err := q.Query(ctx, `SELECT DISTINCT ON (m.thread_id, m.draft, m.draft AND m.ai_client IS NOT NULL)
+		m.thread_id, m.id, m.created_at, m.draft, m.draft AND m.ai_client IS NOT NULL,
+		COALESCE(m.ai_client, u.name, ''), CASE WHEN m.draft AND m.ai_client IS NOT NULL THEN m.snippet ELSE '' END,
+		CASE WHEN m.draft AND m.ai_client IS NOT NULL THEN m.to_addrs END, d.id
+		FROM collab_messages m
+		LEFT JOIN users u ON u.id = m.sent_by
+		LEFT JOIN collab_ai_drafts d ON d.draft_message_id = m.id
+		WHERE m.workspace_id = $1 AND m.thread_id = ANY($2) AND (m.draft OR m.sent_by IS NOT NULL)
+		ORDER BY m.thread_id, m.draft, m.draft AND m.ai_client IS NOT NULL, m.created_at DESC, m.id DESC`, wid, tids)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	out := map[uuid.UUID]*ThreadAIDraft{}
+	out := map[uuid.UUID]mailActivity{}
 	for rows.Next() {
-		var tid uuid.UUID
-		d := &ThreadAIDraft{}
-		if err := rows.Scan(&tid, &d.DraftID, &d.DraftedBy, &d.Snippet, &d.To, &d.RecordID); err != nil {
+		var tid, id uuid.UUID
+		var saved time.Time
+		var draft, ai bool
+		var name, snippet string
+		var to []Address
+		var record *uuid.UUID
+		if err := rows.Scan(&tid, &id, &saved, &draft, &ai, &name, &snippet, &to, &record); err != nil {
 			return nil, err
 		}
-		if d.To == nil {
-			d.To = []Address{}
+		a := out[tid]
+		switch {
+		case !draft:
+			a.lastSent = &id
+		case ai:
+			if to == nil {
+				to = []Address{}
+			}
+			a.ai = &ThreadAIDraft{DraftID: id, DraftVersion: draftVersion(saved), DraftedBy: name, Snippet: snippet, To: to, RecordID: record}
+		default:
+			a.draft = &ThreadDraft{DraftID: id, DraftedBy: name, SavedAt: saved}
 		}
-		out[tid] = d
+		out[tid] = a
 	}
 	return out, rows.Err()
 }
@@ -378,6 +405,8 @@ func (s *service) messagesOut(ctx context.Context, q db.Querier, a *accountRow, 
 		if m.Draft {
 			id := m.ID
 			mm.DraftID = &id
+			mm.DraftVersion = draftVersion(m.CreatedAt)
+			mm.DraftSavedAt = &m.CreatedAt
 		}
 		if id, ok := replied[m.ThreadID][bare(m.InReplyTo)]; ok && id != m.ID {
 			mm.InReplyToID = &id
@@ -461,23 +490,24 @@ func (s *service) messageOut(a *accountRow, m *messageRow, sentBy *domain.UserRe
 
 // commentRow is a stored comment.
 type commentRow struct {
-	ID        uuid.UUID
-	ThreadID  uuid.UUID
-	AuthorID  *uuid.UUID
-	BodyHTML  string
-	Mentions  []uuid.UUID
-	ReplyTo   *uuid.UUID // the comment it replies to, while that comment is kept
-	Replied   bool       // it was written as a reply, kept when the comment it answered is deleted
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	AIClient  *string
+	ID           uuid.UUID
+	ThreadID     uuid.UUID
+	AuthorID     *uuid.UUID
+	BodyHTML     string
+	Mentions     []uuid.UUID
+	ReplyTo      *uuid.UUID // the comment it replies to, while that comment is kept
+	Replied      bool       // it was written as a reply, kept when the comment it answered is deleted
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	AIClient     *string
+	AutomationBy *string
 }
 
-const commentColumns = `id, thread_id, author_id, body_html, mentions, reply_to, replied, created_at, updated_at, ai_client`
+const commentColumns = `id, thread_id, author_id, body_html, mentions, reply_to, replied, created_at, updated_at, ai_client, automation_by`
 
 func scanComment(row pgx.Row) (*commentRow, error) {
 	var c commentRow
-	if err := row.Scan(&c.ID, &c.ThreadID, &c.AuthorID, &c.BodyHTML, &c.Mentions, &c.ReplyTo, &c.Replied, &c.CreatedAt, &c.UpdatedAt, &c.AIClient); err != nil {
+	if err := row.Scan(&c.ID, &c.ThreadID, &c.AuthorID, &c.BodyHTML, &c.Mentions, &c.ReplyTo, &c.Replied, &c.CreatedAt, &c.UpdatedAt, &c.AIClient, &c.AutomationBy); err != nil {
 		return nil, err
 	}
 	if c.Mentions == nil {
@@ -526,11 +556,11 @@ func commentsOut(ctx context.Context, q db.Querier, list []*commentRow) ([]MailC
 	out := make([]MailComment, 0, len(list))
 	for _, c := range list {
 		m := MailComment{ID: c.ID, ThreadID: c.ThreadID, Author: refOf(refs, c.AuthorID), BodyHTML: c.BodyHTML,
-			Mentions: c.Mentions, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt, AINoteBy: c.AIClient}
+			Mentions: c.Mentions, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt, AINoteBy: c.AIClient, AutomationBy: c.AutomationBy}
 		if c.ReplyTo != nil {
 			if p := parents[*c.ReplyTo]; p != nil && p.ThreadID == c.ThreadID {
 				m.ReplyTo = &p.ID
-				m.Parent = &CommentQuote{Author: refOf(refs, p.AuthorID), Excerpt: firstLine(p.BodyHTML), AINoteBy: p.AIClient}
+				m.Parent = &CommentQuote{Author: refOf(refs, p.AuthorID), Excerpt: firstLine(p.BodyHTML), AINoteBy: p.AIClient, AutomationBy: p.AutomationBy}
 			}
 		}
 		m.ParentDeleted = c.Replied && m.ReplyTo == nil

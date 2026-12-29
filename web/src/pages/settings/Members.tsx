@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { SettingsPage, Section, ListRow } from "@/components/layout";
 import { ListSkeleton, RolePill, roleTone, StatePill, SummaryStrip } from "@/components/settings2/bits";
 import { MemberProfileFields, profileChanges, profileDirty, profileOf, useSaveProfile } from "@/components/settings2/MemberProfileFields";
+import { InvitationSetupField, reviewedSetup, type SetupChoice } from "@/components/settings2/InvitationSetup";
 import { MemberTeams } from "@/components/settings2/memberTeams";
 import { MemberFilterBar, useMemberFilters } from "@/components/settings2/MemberFilterBar";
 import { useTeams } from "@/components/settings2/teams";
@@ -442,6 +443,7 @@ function Invitations() {
   const { t } = useTranslation("settings");
   const qc = useQueryClient();
   const confirm = useConfirm();
+  const role = useRole();
   const { data, isLoading } = useQuery(q.invitations());
 
   const revoke = async (inv: Invitation) => {
@@ -502,33 +504,36 @@ function Invitations() {
                 <span className="w-[72px]">
                   <RolePill role={inv.role} />
                 </span>
-                <Button size="sm" variant="ghost" icon={<Link2 />} onClick={() => void copyLink(inv)}>
-                  {t("members.invites.copyLink")}
-                </Button>
-                <Menu>
-                  <MenuTrigger asChild>
-                    <Button size="sm" variant="ghost" square aria-label={t("members.invites.actions", { email: inv.email })}>
-                      <MoreHorizontal className="size-4" />
-                    </Button>
-                  </MenuTrigger>
-                  <MenuContent>
-                    <MenuItem icon={<Send />} onSelect={() => void resend(inv)}>
-                      {t("members.invites.resend")}
-                    </MenuItem>
-                    <MenuItem
-                      danger
-                      icon={<X />}
-                      onSelect={() =>
-                        confirm.show(t("members.invites.revokeBody", { email: inv.email }), () => revoke(inv), {
-                          title: t("members.invites.revokeTitle"),
-                          confirmLabel: t("members.invites.revoke"),
-                        })
-                      }
-                    >
-                      {t("members.invites.revoke")}
-                    </MenuItem>
-                  </MenuContent>
-                </Menu>
+                {/* An admin's invitation is the owner's alone; the space keeps the columns in line. */}
+                <div className={cn("flex items-center gap-3", !grantable(role).some((r) => r === inv.role) && "invisible")}>
+                  <Button size="sm" variant="ghost" icon={<Link2 />} onClick={() => void copyLink(inv)}>
+                    {t("members.invites.copyLink")}
+                  </Button>
+                  <Menu>
+                    <MenuTrigger asChild>
+                      <Button size="sm" variant="ghost" square aria-label={t("members.invites.actions", { email: inv.email })}>
+                        <MoreHorizontal className="size-4" />
+                      </Button>
+                    </MenuTrigger>
+                    <MenuContent>
+                      <MenuItem icon={<Send />} onSelect={() => void resend(inv)}>
+                        {t("members.invites.resend")}
+                      </MenuItem>
+                      <MenuItem
+                        danger
+                        icon={<X />}
+                        onSelect={() =>
+                          confirm.show(t("members.invites.revokeBody", { email: inv.email }), () => revoke(inv), {
+                            title: t("members.invites.revokeTitle"),
+                            confirmLabel: t("members.invites.revoke"),
+                          })
+                        }
+                      >
+                        {t("members.invites.revoke")}
+                      </MenuItem>
+                    </MenuContent>
+                  </Menu>
+                </div>
               </ListRow>
             </MotionRow>
           );
@@ -545,6 +550,9 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const role = useRole();
   const options = grantable(role);
+  const { data: members = [] } = useQuery(q.members());
+  const { data: teams } = useQuery(q.teams());
+  const [choice, setChoice] = useState<SetupChoice>();
   const [emails, setEmails] = useState<string[]>([]);
   const [text, setText] = useState("");
   const [inviteRole, setInviteRole] = useState<Exclude<Role, "owner">>("agent");
@@ -565,11 +573,12 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
     if (!pending.length) return setError("Add at least one email address.");
     setBusy(true);
     setError(null);
+    const setup = reviewedSetup(choice, members, teams ?? [], inviteRole);
     const failed: string[] = [];
     let lastError: unknown = null;
     for (const email of pending) {
       try {
-        await api.invitations.create({ email, role: inviteRole });
+        await api.invitations.create({ email, role: inviteRole, setup });
       } catch (e) {
         failed.push(email);
         lastError = e;
@@ -616,7 +625,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
               onClick={() => document.getElementById(id)?.focus()}
             >
               {emails.map((e) => (
-                <span key={e} className="mono inline-flex h-6 items-center gap-1 rounded-sm border border-line bg-hover pl-2 pr-0.5 text-xs">
+                <span key={e} className="mono inline-flex h-6 items-center gap-1 rounded-sm border border-line bg-hover ps-2 pe-0.5 text-xs">
                   {e}
                   <button
                     type="button"
@@ -665,7 +674,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
                 aria-checked={inviteRole === r}
                 onClick={() => setInviteRole(r)}
                 className={cn(
-                  "flex items-center gap-3 rounded-md border px-3 py-2 text-left transition-colors",
+                  "flex items-center gap-3 rounded-md border px-3 py-2 text-start transition-colors",
                   inviteRole === r ? "border-fg-3 bg-hover" : "border-line hover:border-line-strong",
                 )}
               >
@@ -683,6 +692,9 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         </div>
+        {teams && members.length > 0 && (
+          <InvitationSetupField members={members} teams={teams} role={inviteRole} value={choice} onChange={setChoice} />
+        )}
       </div>
     </Dialog>
   );

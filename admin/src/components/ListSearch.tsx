@@ -28,7 +28,7 @@ export function ListSearch({ value, onCommit, placeholder, delay = 250 }: { valu
     <div className="relative w-full max-w-[340px]">
       <SearchInput pageSearch value={text} onChange={setText} placeholder={placeholder} className="w-full" />
       {!text && (
-        <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2">
+        <span className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2">
           <Kbd>/</Kbd>
         </span>
       )}

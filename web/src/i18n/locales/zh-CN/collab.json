@@ -98,6 +98,9 @@
     }
   },
   "list": {
+    "teamMailTitle": "与 {{team}} 共享的邮件",
+    "noTeamMail": "暂无共享邮箱",
+    "noTeamMailHint": "与此团队共享的邮箱将显示在这里。",
     "label": "会话",
     "search": "搜索邮件",
     "searchIn": "搜索{{place}}",
@@ -140,6 +143,9 @@
       "sharedHint": "同事与你共享会话或账户后，会显示在这里。",
       "assigned": "没有分配给你的内容",
       "assignedHint": "同事分配给你的会话会显示在这里。",
+      "assignedOpen": "没有待办事项",
+      "assignedOpenHint": "分配给你的未完成会话会显示在这里。已完成的会话在“全部”中。",
+      "assigneeHint": "在“分配给”中选择“任何人”即可查看其他会话。",
       "mentions": "没有提及",
       "mentionsHint": "队友提及你或回复你评论的会话会显示在这里，直到你将其移除。",
       "aiReview": "没有待审核的 AI 草稿",
@@ -175,7 +181,16 @@
     "folderSelectedMatching_other": "与搜索匹配的全部 {{count}} 个会话已选中。",
     "firstSelectedMatching_other": "已选择与搜索匹配的前 {{count}} 个会话。",
     "unreadCount": "{{n}} 封未读",
-    "nothingUnread": "没有未读邮件"
+    "nothingUnread": "没有未读邮件",
+    "assignee": {
+      "label": "分配给：{{name}}",
+      "anyone": "任何人",
+      "me": "我",
+      "none": "未分配",
+      "show": "显示哪些已分配的会话",
+      "open": "未完成",
+      "all": "全部"
+    }
   },
   "action": {
     "archive": "归档",
@@ -254,6 +269,8 @@
     "aiFeedbackSaved": "反馈已保存"
   },
   "thread": {
+    "draftBy": "{{name}} 的草稿",
+    "writing": "{{name}} 正在撰写回复…",
     "label": "会话",
     "loading": "正在加载会话",
     "notFound": "这个会话已不存在",
@@ -299,6 +316,11 @@
     "replyToName": "回复 {{name}}"
   },
   "composer": {
+    "draftChanged": "草稿已更改或删除。请先复制你的修改，再关闭并重新打开会话。",
+    "discardEdits": "放弃我的修改",
+    "discardEditsConfirm": "放弃未保存的修改？团队已保存的草稿将保持不变。",
+    "replyChanged": "在你撰写期间已有其他人回复。发送前请先查看对方的回复。",
+    "reviewed": "我已查看回复",
     "to": "收件人",
     "cc": "抄送",
     "bcc": "密送",
@@ -319,6 +341,10 @@
     "failed": "失败",
     "remove": "移除 {{name}}",
     "removeRecipient": "移除 {{email}}",
+    "editRecipient": "编辑 {{email}}",
+    "hideSuggestion": "从建议中移除 {{email}}",
+    "hideSuggestionTip": "从建议中移除",
+    "suggestionHidden": "不再建议 {{email}}",
     "invalid": "{{value}} 不是有效的邮箱地址",
     "needRecipient": "至少添加一个收件人",
     "emptyTitle": "不写内容就发送？",
@@ -328,6 +354,9 @@
     "undo": "撤销",
     "sendNow": "立即发送",
     "unsent": "未发送。邮件已回到你撰写的位置，并保存为草稿。",
+    "savingToSend": "正在保存，随后发送…",
+    "openWhenSaved": "不会发送。保存完成后将重新打开。",
+    "openDraft": "打开草稿",
     "tooMany": "最多 100 个收件人",
     "replyingTo": "正在回复 {{name}}",
     "forwarding": "正在转发",
@@ -356,6 +385,7 @@
     "discardDraftConfirm": "要放弃这个草稿吗？邮件账户里的草稿也会被删除。"
   },
   "comments": {
+    "automation": "自动化",
     "title": "团队评论",
     "internalHint": "只有你的团队能看到，不会发送给发件人。",
     "hint": "只有能看到此会话的同事能读到评论，评论绝不会发送给发件人。",
@@ -433,6 +463,8 @@
   "accounts": {
     "title": "邮件账户",
     "description": "你自己的邮件账户，在 opendesk 里像邮件客户端一样阅读和回复。每次改动也会同步到你的服务商。",
+    "otherKind": "要让某个地址的邮件变成工单，请在<page>工单邮箱</page>中添加。",
+    "alsoTicketMailbox": "也是工单邮箱",
     "connect": "连接账户",
     "yours": "你的",
     "sharedWithYou": "共享给你的",

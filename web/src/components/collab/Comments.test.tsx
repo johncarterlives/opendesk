@@ -174,3 +174,19 @@ it("shows an AI note as the key's, in the AI tone, never with the face of the me
   const skip = [...host!.querySelectorAll("p")].find((p) => p.textContent === "Support drafter looked at this and did not draft: Refund outside the 30-day window");
   expect(skip?.className).toContain("text-tone-violet");
 });
+
+it("labels automation notes and their quotes with the key name", async () => {
+  const tid = detail.thread.id;
+  const author = { ...bea, avatar_url: "https://example.com/bea.png" };
+  detail.comments = [
+    { ...comment("n1", "<p>Subscription ended</p>", { author, automation_by: "PAYG check" }), thread_id: tid },
+    { ...comment("n2", "<p>Thanks.</p>", { reply_to: "n1", parent: { author, excerpt: "Subscription ended", automation_by: "PAYG check" } }), thread_id: tid },
+  ];
+  qc.setQueryData(qk.mailThread(tid), detail);
+  await mount();
+  const note = host!.querySelector<HTMLElement>("#comment-n1")!;
+  expect(note.textContent).toContain("PAYG check");
+  expect(note.textContent).toContain("Automation");
+  expect(note.querySelector("img, [data-ai-mark]")).toBeNull();
+  expect(host!.querySelector("#comment-n2 button[aria-label='Go to the original comment by PAYG check']")).not.toBeNull();
+});

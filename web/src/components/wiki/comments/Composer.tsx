@@ -106,7 +106,7 @@ export const Composer = forwardRef<
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
       }}
     >
-      <div className="flex items-start gap-2 pl-2">
+      <div className="flex items-start gap-2 ps-2">
         {leading && <span className="mt-[5px] shrink-0">{leading}</span>}
         <RichEditor
           ref={editor}
@@ -118,7 +118,7 @@ export const Composer = forwardRef<
           placeholder={placeholder}
           ariaLabel={placeholder}
           className="max-h-[40vh] min-w-0 flex-1"
-          contentClassName={cn("min-h-0 py-[6px] pl-0 pr-2 text-[12.5px] leading-5", writing && "min-h-[40px]")}
+          contentClassName={cn("min-h-0 py-[6px] ps-0 pe-2 text-[12.5px] leading-5", writing && "min-h-[40px]")}
           onFocus={() => setFocused(true)}
           onKeyDown={(e) => {
             // Escape steps out (a mention list open closes first); an empty new thread goes with it.

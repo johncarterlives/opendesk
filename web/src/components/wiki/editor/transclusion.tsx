@@ -104,7 +104,7 @@ function Synced({ id, block, chain, editable, ring, onSection }: { id: string; b
             <span className="truncate">{heading?.text || t("editor.synced.block")}</span>
           </span>
         )}
-        <span className="ml-auto flex shrink-0 items-center gap-0.5" data-print="hide">
+        <span className="ms-auto flex shrink-0 items-center gap-0.5" data-print="hide">
           {editable && (outline.length > 0 || block) && (
             <Popover
               open={choosing}
@@ -175,7 +175,7 @@ function EmbedBody({ html }: { html: string }) {
 function OutlineList({ outline, current, onPick, autoFocus }: { outline: OutlineEntry[]; current: string; onPick: (block: string) => void; autoFocus?: boolean }) {
   const { t } = useTranslation("wiki");
   const min = Math.min(3, ...outline.map((o) => o.level));
-  const row = "flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-[12.5px] text-fg-2 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:bg-hover";
+  const row = "flex h-7 w-full items-center gap-2 rounded-md px-2 text-start text-[12.5px] text-fg-2 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:bg-hover";
   return (
     <div
       role="listbox"
@@ -202,7 +202,7 @@ function OutlineList({ outline, current, onPick, autoFocus }: { outline: Outline
           role="option"
           aria-selected={current === o.id}
           className={cn(row, current === o.id && "font-medium text-fg")}
-          style={{ paddingLeft: 8 + (o.level - min) * 14 }}
+          style={{ paddingInlineStart: 8 + (o.level - min) * 14 }}
           onClick={() => onPick(o.id)}
         >
           <Hash className="size-3.5 shrink-0 text-fg-4" />
@@ -289,7 +289,7 @@ function EmbedPicker({ exclude, onPick }: { exclude: string; onPick: (page: stri
               aria-selected={i === index}
               onMouseMove={() => i !== index && setIndex(i)}
               onClick={() => setPage(n)}
-              className={cn("flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] text-fg-2", i === index && "bg-hover text-fg")}
+              className={cn("flex h-8 w-full items-center gap-2 rounded-md px-2 text-start text-[13px] text-fg-2", i === index && "bg-hover text-fg")}
             >
               <PageIcon icon={n.icon} />
               <span className="truncate">{title(n.title)}</span>

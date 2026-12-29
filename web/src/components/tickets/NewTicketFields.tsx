@@ -95,7 +95,7 @@ export function NewTicketTo({ s }: { s: NewTicketState }) {
             )}
           </div>
         ) : to ? (
-          <div className="flex h-8 items-center gap-2 rounded-md border border-line bg-surface pl-2 pr-1 text-sm">
+          <div className="flex h-8 items-center gap-2 rounded-md border border-line bg-surface ps-2 pe-1 text-sm">
             <Avatar name={to.contact?.name || to.email || "?"} size="xs" />
             {to.contact || !to.email ? (
               <span className="min-w-0 flex-1 truncate" data-ph-mask>
@@ -118,7 +118,7 @@ export function NewTicketTo({ s }: { s: NewTicketState }) {
               <button
                 id={id}
                 type="button"
-                className="flex h-8 w-full items-center rounded-md border border-line bg-surface px-2.5 text-left text-sm text-fg-4 outline-none transition-colors hover:border-line-strong focus-visible:border-fg-4 focus-visible:shadow-[0_0_0_3px_var(--focus)]"
+                className="flex h-8 w-full items-center rounded-md border border-line bg-surface px-2.5 text-start text-sm text-fg-4 outline-none transition-colors hover:border-line-strong focus-visible:border-fg-4 focus-visible:shadow-[0_0_0_3px_var(--focus)]"
               >
                 {chat ? tr("newTicket.toPlaceholderChat") : tr("newTicket.toPlaceholder")}
               </button>
@@ -199,7 +199,7 @@ function RecipientChip({ r, onRemove, onEdit }: { r: Recipient; onRemove: () => 
     );
   }
   return (
-    <span className="inline-flex h-6 min-w-0 max-w-full items-center gap-1.5 rounded-sm bg-hover pl-1 pr-0.5 text-[12.5px] animate-pop-in motion-reduce:animate-none" data-ph-mask>
+    <span className="inline-flex h-6 min-w-0 max-w-full items-center gap-1.5 rounded-sm bg-hover ps-1 pe-0.5 text-[12.5px] animate-pop-in motion-reduce:animate-none" data-ph-mask>
       <Avatar name={name || email || "?"} src={r.contact?.avatar_url} size="xs" />
       {typed ? (
         <Tooltip content={t("tickets.editAddress", { name: email })}>

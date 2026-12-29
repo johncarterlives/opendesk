@@ -215,7 +215,7 @@ export function ServerSummary({ imap, smtp, onEdit, note }: { imap: MailEndpoint
         <KeyRound className="size-3 text-fg-3" aria-hidden />
         <span className="text-[11.5px] font-medium text-fg-3">{t("connect.servers.title")}</span>
         {onEdit && (
-          <button type="button" onClick={onEdit} className="ml-auto rounded-sm px-1 text-[11.5px] text-fg-3 outline-none hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]">
+          <button type="button" onClick={onEdit} className="ms-auto rounded-sm px-1 text-[11.5px] text-fg-3 outline-none hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]">
             {t("connect.servers.edit")}
           </button>
         )}
@@ -228,7 +228,7 @@ export function ServerSummary({ imap, smtp, onEdit, note }: { imap: MailEndpoint
           <span className="w-10 shrink-0 font-medium text-fg-3">{r.label}</span>
           <span className="mono min-w-0 truncate">{r.ep.host}</span>
           <span className="mono tabular-nums text-fg-3">:{r.ep.port}</span>
-          <span className="ml-auto shrink-0 text-xs text-fg-3">{t(`connect.servers.${r.ep.security}`)}</span>
+          <span className="ms-auto shrink-0 text-xs text-fg-3">{t(`connect.servers.${r.ep.security}`)}</span>
         </div>
       ))}
       {note && <div className="border-t border-line-soft px-3 py-2 text-xs leading-[18px] text-fg-3">{note}</div>}

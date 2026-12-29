@@ -40,7 +40,7 @@ The role is checked on every request, so removing or downgrading an admin takes 
 
 ## Language
 
-The panel follows your browser's language: English, French or German. Any other language shows English. What the API itself writes, such as the names and details of the health checks, stays in English.
+The panel follows your browser’s language. It supports English, French, German and Hebrew, and falls back to English. Hebrew uses a right-to-left layout. The panel translates the names of the built-in health checks. Diagnostic details from the API stay in their original language.
 
 ## Suspending
 

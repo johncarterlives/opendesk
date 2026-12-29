@@ -19,8 +19,11 @@ const MaxListed = 20
 // compactAfter is the list length above which items leave out their excerpts.
 const compactAfter = 8
 
-// SnippetRunes bounds a quoted excerpt.
+// SnippetRunes bounds a quoted excerpt in a list of notifications.
 const SnippetRunes = 140
+
+// BodyRunes bounds the message text an email about one notification quotes.
+const BodyRunes = 1000
 
 // Note is one notification to email. Data is the notification's data (contracts/api.md);
 // only names, counts and the short preview are read from it.
@@ -136,7 +139,7 @@ func single(s Site, b Batch, n Note) mailer.Email {
 		ref := fmt.Sprintf("#%d", n.TicketNumber)
 		subject := clip(n.TicketSubject, 80)
 		e.Subject = d.subject + " " + ref + ": " + subject
-		e.Ticket = &mailer.TicketCard{Ref: ref, Subject: n.TicketSubject, Meta: d.meta, Snippet: snippet(n)}
+		e.Ticket = &mailer.TicketCard{Ref: ref, Subject: n.TicketSubject, Meta: d.meta, Snippet: body(n)}
 		e.Button = &mailer.Button{Label: "Open ticket", URL: link}
 		e.Preheader = strings.TrimSpace(ref + " " + n.TicketSubject)
 		if sn := snippet(n); sn != "" {
@@ -908,16 +911,22 @@ func scheduledReplyReason(code string) string {
 	return "The reply could not be sent when it was due."
 }
 
-// snippet is the notification's short plain-text excerpt, when it has one.
-func snippet(n Note) string {
+// quoted is the text a notification quotes: the message it is about, or a reminder's label.
+func quoted(n Note) string {
 	switch n.Type {
-	case "mentioned", "customer_replied", "collab_mention", "thread_replied", "wiki_mention", "wiki_comment":
-		return clip(str(n.Data, "preview"), SnippetRunes)
+	case "new_ticket", "mentioned", "customer_replied", "collab_mention", "thread_replied", "wiki_mention", "wiki_comment":
+		return str(n.Data, "preview")
 	case "wiki_reminder":
-		return clip(str(n.Data, "label"), SnippetRunes)
+		return str(n.Data, "label")
 	}
 	return ""
 }
+
+// snippet is the notification's short plain-text excerpt on one line, when it has one.
+func snippet(n Note) string { return clip(quoted(n), SnippetRunes) }
+
+// body is the notification's text with its line breaks, up to BodyRunes, when it has one.
+func body(n Note) string { return ClipLines(quoted(n), BodyRunes) }
 
 func oneTicket(notes []Note) *uuid.UUID {
 	var t *uuid.UUID
@@ -952,6 +961,34 @@ func when(t, now time.Time, loc *time.Location, clock string) string {
 		return t.Format("Mon " + hm)
 	}
 	return t.Format("Jan 2")
+}
+
+// ClipLines cuts s to n runes on a word when it can, keeping its line breaks: spaces in a
+// line collapse and runs of blank lines become one.
+func ClipLines(s string, n int) string {
+	var lines []string
+	blank := false
+	for _, l := range strings.Split(strings.ReplaceAll(s, "\r\n", "\n"), "\n") {
+		l = strings.Join(strings.Fields(l), " ")
+		if l == "" {
+			blank = len(lines) > 0
+			continue
+		}
+		if blank {
+			lines = append(lines, "")
+			blank = false
+		}
+		lines = append(lines, l)
+	}
+	s = strings.Join(lines, "\n")
+	if utf8.RuneCountInString(s) <= n {
+		return s
+	}
+	out := string([]rune(s)[:n])
+	if i := strings.LastIndexAny(out, " \n"); i > n/2 {
+		out = out[:i]
+	}
+	return strings.TrimRight(out, " \n,.;:…") + "…"
 }
 
 // clip flattens whitespace and cuts s to n runes, on a word when it can.

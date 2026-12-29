@@ -113,9 +113,9 @@ export default function ContactsPage() {
 
   return (
     <div className="relative flex h-full min-h-0 flex-col">
-      <PageHeader title={t("title")} icon={<Users />} actions={newButton}>
+      <PageHeader wrap title={t("title")} icon={<Users />} actions={newButton}>
         <DirectoryNav current="contacts" />
-        <div className="ml-auto hidden w-[280px] sm:block">
+        <div className="ms-auto hidden w-[179px] max-w-full sm:block min-[1130px]:w-[280px]">
           <SearchInput value={term} onChange={setTerm} placeholder={t("searchPeople")} />
         </div>
       </PageHeader>
@@ -143,9 +143,9 @@ export default function ContactsPage() {
           <span className={`label-caps ${mdPhone(hasPhones)}`}>{t("col.phone")}</span>
           <span className={`label-caps ${md}`}>{t("col.company")}</span>
           <span className={`label-caps ${xlLabels(hasLabels)}`}>{t("col.labels")}</span>
-          <span className="label-caps text-right">{t("col.tickets")}</span>
-          <span className={`label-caps text-right ${xl} justify-end`}>{t("col.created")}</span>
-          <span className={`label-caps text-right ${md}`}>{t("col.updated")}</span>
+          <span className="label-caps text-end">{t("col.tickets")}</span>
+          <span className={`label-caps text-end ${xl} justify-end`}>{t("col.created")}</span>
+          <span className={`label-caps text-end ${md}`}>{t("col.updated")}</span>
         </div>
 
         {list.isLoading ? (
@@ -221,11 +221,11 @@ export default function ContactsPage() {
                     <span className={`min-w-0 ${xlLabels(hasLabels)}`}>
                       <Labels labels={labelsOf(c)} />
                     </span>
-                    <span className="mono text-right text-xs tabular-nums text-fg-2">{c.ticket_count}</span>
-                    <span className={`mono justify-end text-right text-[11px] text-fg-3 ${xl}`} title={fullDate(c.created_at)}>
+                    <span className="mono text-end text-xs tabular-nums text-fg-2">{c.ticket_count}</span>
+                    <span className={`mono justify-end text-end text-[11px] text-fg-3 ${xl}`} title={fullDate(c.created_at)}>
                       {shortDate(c.created_at)}
                     </span>
-                    <span className={`mono text-right text-[11px] text-fg-3 ${md}`} title={fullDate(c.updated_at)}>
+                    <span className={`mono text-end text-[11px] text-fg-3 ${md}`} title={fullDate(c.updated_at)}>
                       {relShort(c.updated_at)}
                     </span>
                   </Link>
@@ -270,9 +270,9 @@ function TableSkeleton({ rows = 12 }: { rows?: number }) {
           </span>
           <Skeleton className={`h-2.5 ${md}`} style={{ width: `${50 + ((i * 13) % 30)}%` }} />
           <Skeleton className={`h-2.5 ${md}`} style={{ width: `${35 + ((i * 11) % 30)}%` }} />
-                    <Skeleton className="ml-auto h-2.5 w-5" />
-          <Skeleton className={`ml-auto h-2.5 w-12 ${xl}`} />
-          <Skeleton className={`ml-auto h-2.5 w-8 ${md}`} />
+                    <Skeleton className="ms-auto h-2.5 w-5" />
+          <Skeleton className={`ms-auto h-2.5 w-12 ${xl}`} />
+          <Skeleton className={`ms-auto h-2.5 w-8 ${md}`} />
         </div>
       ))}
     </div>
@@ -336,7 +336,7 @@ function NewContactDialog({
       footer={
         <>
           {error && (
-            <p role="alert" className="mr-auto text-xs text-danger-fg">
+            <p role="alert" className="me-auto text-xs text-danger-fg">
               {error}
             </p>
           )}

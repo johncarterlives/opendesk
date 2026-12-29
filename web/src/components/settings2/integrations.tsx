@@ -164,7 +164,7 @@ export function ConnectDialog({ provider, onClose, onConnected }: { provider: In
       description={custom ? t("integrations.custom.description") : provider.description}
       footer={
         <>
-          <span className="mr-auto text-xs text-danger-fg">{error}</span>
+          <span className="me-auto text-xs text-danger-fg">{error}</span>
           <Button variant="ghost" onClick={onClose}>
             {t("cancel")}
           </Button>
@@ -315,7 +315,7 @@ export function ToolList({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="flex items-center gap-3 border-t border-line-soft py-2 pl-[60px] pr-4 first:border-t-0"
+            className="flex items-center gap-3 border-t border-line-soft py-2 ps-[60px] pe-4 first:border-t-0"
           >
             <div className={cn("min-w-0 flex-1", !tl.enabled && "opacity-55")}>
               <div className="flex items-center gap-2">
@@ -357,7 +357,7 @@ export function ToolList({
         ))}
       </AnimatePresence>
       {tools.length > 8 && (
-        <button type="button" onClick={() => setAll((v) => !v)} className="border-t border-line-soft py-2 pl-[60px] text-left text-[12px] text-fg-3 transition-colors hover:text-fg">
+        <button type="button" onClick={() => setAll((v) => !v)} className="border-t border-line-soft py-2 ps-[60px] text-start text-[12px] text-fg-3 transition-colors hover:text-fg">
           {all ? t("integrations.tools.fewer") : t("integrations.tools.more", { count: tools.length - 8 })}
         </button>
       )}

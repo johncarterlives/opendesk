@@ -111,7 +111,7 @@ function InvoiceRow({ inv }: { inv: BillingInvoice }) {
         {inv.number && <div className="mono truncate text-[11px] text-fg-4">{inv.number}</div>}
       </div>
       <Badge tone={inv.status === "paid" ? "ok" : open ? "warn" : "danger"}>{t(`invoices.status.${inv.status}`)}</Badge>
-      <span className="mono w-[76px] shrink-0 text-right text-[12.5px] tabular-nums">{formatMoney(inv.total, inv.currency, fmt.locale)}</span>
+      <span className="mono w-[76px] shrink-0 text-end text-[12.5px] tabular-nums">{formatMoney(inv.total, inv.currency, fmt.locale)}</span>
       <div className="flex w-[64px] shrink-0 justify-end gap-0.5">
         {inv.pdf_url && (
           <Button size="xs" variant="ghost" square asChild aria-label={t("invoices.download", { number: inv.number })}>

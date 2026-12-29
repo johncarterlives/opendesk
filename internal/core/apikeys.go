@@ -39,7 +39,7 @@ type CoreAPIKey struct {
 	PrivateTeamIDs []uuid.UUID `json:"private_team_ids"`
 	// PrivateTeams are the same teams, by name, with who granted each.
 	PrivateTeams []PrivateTeamGrant `json:"private_teams"`
-	// MailAccountIDs are the accounts the key can organize. Only the key creator sees them.
+	// MailAccountIDs selects the accounts for organization and notes. Only the key creator sees them.
 	MailAccountIDs []uuid.UUID `json:"mail_account_ids,omitempty"`
 	// RecordRequests: every request the key makes is kept 90 days (GET /v1/api-keys/{id}/requests).
 	RecordRequests bool `json:"record_requests" doc:"Every request the key makes is recorded and kept 90 days"`
@@ -103,15 +103,15 @@ func apiKeyForViewer(k CoreAPIKey, userID uuid.UUID) CoreAPIKey {
 // keyMailAccounts validates new grants against the creator's current account visibility.
 // Kept grants can be removed even when an account was disconnected or is no longer shared.
 func keyMailAccounts(ctx context.Context, tx pgx.Tx, p *auth.Principal, creator *uuid.UUID, scopes []string, current []uuid.UUID, requested *[]uuid.UUID) ([]uuid.UUID, bool, error) {
-	if !slices.Contains(scopes, auth.ScopeCollabOrganize) {
+	if !slices.Contains(scopes, auth.ScopeCollabOrganize) && !slices.Contains(scopes, auth.ScopeCollabNotes) {
 		if requested != nil && len(*requested) > 0 {
-			return nil, false, httpx.Validation("Mail accounts require the collab:organize scope.")
+			return nil, false, httpx.Validation("Mail accounts require collab:organize or collab:notes.")
 		}
 		return []uuid.UUID{}, false, nil
 	}
 	if requested == nil {
 		if len(current) == 0 {
-			return nil, false, httpx.Validation("Choose at least one mail account to organize.")
+			return nil, false, httpx.Validation("Choose at least one mail account.")
 		}
 		return current, false, nil
 	}
@@ -125,7 +125,7 @@ func keyMailAccounts(ctx context.Context, tx pgx.Tx, p *auth.Principal, creator 
 		}
 	}
 	if len(accounts) == 0 {
-		return nil, false, httpx.Validation("Choose at least one mail account to organize.")
+		return nil, false, httpx.Validation("Choose at least one mail account.")
 	}
 	if len(added) == 0 {
 		return accounts, false, nil
@@ -260,7 +260,7 @@ func (s *svc) registerAPIKeys(api huma.API) {
 			Body struct {
 				Name           string      `json:"name" maxLength:"200"`
 				Scopes         []string    `json:"scopes" maxItems:"20"`
-				MailAccountIDs []uuid.UUID `json:"mail_account_ids,omitempty" maxItems:"100" doc:"Mail accounts this key may archive and move on, with collab:organize"`
+				MailAccountIDs []uuid.UUID `json:"mail_account_ids,omitempty" maxItems:"100" doc:"Mail accounts for collab:organize and collab:notes"`
 				ExpiresAt      *time.Time  `json:"expires_at,omitempty"`
 				// PrivateTeamIDs: private teams whose tickets the key sees; only their members add them.
 				PrivateTeamIDs []string `json:"private_team_ids,omitempty" maxItems:"200"`
@@ -358,7 +358,7 @@ func (s *svc) registerAPIKeys(api huma.API) {
 				// ExpiresAt moves the key's expiry: a later date or null (never) asks for the same
 				// fresh sign-in as creating a key; an earlier one applies at once.
 				ExpiresAt      expiryChange `json:"expires_at,omitempty" required:"false"`
-				MailAccountIDs *[]uuid.UUID `json:"mail_account_ids,omitempty" maxItems:"100" doc:"Mail accounts this key may organize, replacing the current selection"`
+				MailAccountIDs *[]uuid.UUID `json:"mail_account_ids,omitempty" maxItems:"100" doc:"Mail accounts for collab:organize and collab:notes, replacing the current selection"`
 			}
 		}) (*struct{ Body CoreAPIKey }, error) {
 			p, err := requireUserWorkspace(ctx, auth.RoleAdmin)
@@ -437,8 +437,8 @@ func (s *svc) registerAPIKeys(api huma.API) {
 					if err := requireRecentLogin(ctx, tx, p); err != nil {
 						return err
 					}
-					if slices.Contains(added, auth.ScopeCollabDraft) && (creator == nil || *creator != p.UserID) {
-						return httpx.E(http.StatusForbidden, "forbidden", "Only the member who created this key can give it collab:draft: the key drafts replies as them.")
+					if (creator == nil || *creator != p.UserID) && (slices.Contains(added, auth.ScopeCollabDraft) || slices.Contains(added, auth.ScopeCollabOrganize) || slices.Contains(added, auth.ScopeCollabNotes)) {
+						return httpx.E(http.StatusForbidden, "forbidden", "Only the member who created this key can grant access to their mail.")
 					}
 				}
 				var teams []uuid.UUID

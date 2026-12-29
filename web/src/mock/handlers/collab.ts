@@ -3,6 +3,7 @@
 // member's sidebar. Seeded lazily per workspace from its own RNG, so the rest of
 // the seed stays the same. `?mock_collab=off` (or `plan`) shows Collab turned off.
 
+import { accountsForTeam } from "@/lib/collab/boxes";
 import type {
   Attachment,
   CollabStatus,
@@ -22,6 +23,7 @@ import type {
   MailMessage,
   MailMessageDetails,
   MailPerson,
+  MailRecipient,
   MailThread,
   MailThreadAction,
   MailThreadDetail,
@@ -38,7 +40,7 @@ import { db, me as meUser, userRef, type WsData } from "../db";
 import { publish } from "../gateway";
 import { isEmoji } from "@/lib/botlook";
 import { rawMessage, sourceFile } from "../mailSource";
-import { del, get, HttpError, invalid, notFound, patch, post, put, respond, strArr, type Ctx } from "../router";
+import { del, get, HttpError, invalid, notFound, noteHtml, patch, post, put, respond, strArr, type Ctx } from "../router";
 import { escapeHtml, isRecord, nowIso, uuid } from "../util";
 import { mailbox as createMailbox } from "./resources";
 import { collabSignatureProblems, fillForSender } from "./templates";
@@ -71,6 +73,14 @@ type State = {
 };
 
 const states = new Map<string, State>();
+/** Addresses each member removed from their recipient suggestions, by workspace and member. */
+const hiddenRecipients = new Map<string, Set<string>>();
+const hiddenOf = (ws: WsData) => {
+  const key = `${ws.workspace.id}:${db.meId}`;
+  let set = hiddenRecipients.get(key);
+  if (!set) hiddenRecipients.set(key, (set = new Set()));
+  return set;
+};
 /** Gmail's own copy of each two-way signature, by account id ("Get from Gmail"). */
 const providerSignature = new Map<string, string>();
 /** Gmail's own From name of each address, by account or address id ("Get from Gmail"). */
@@ -961,6 +971,7 @@ function threadOut(ws: WsData, t: ThreadMeta): MailThread {
   const s = state(ws);
   const ms = msgsOf(s, t.id);
   const last = ms[ms.length - 1];
+  const draft = ms.findLast((m) => m.draft && !m.drafted_by_ai);
   const a = s.accounts.find((x) => x.id === t.account_id);
   const people: MailAddress[] = [];
   for (const m of [...ms].reverse()) for (const p of [m.from, ...m.to, ...m.cc]) if (!people.some((x) => x.email === p.email)) people.push(p);
@@ -987,6 +998,8 @@ function threadOut(ws: WsData, t: ThreadMeta): MailThread {
     comment_count: t.comments.length,
     to_address: people.map((p) => p.email.toLowerCase()).find((e) => aliases.has(e)) ?? null,
     category: categoryOf(ws, t),
+    draft: draft ? { draft_id: draft.id, drafted_by: draft.sent_by?.name ?? "", saved_at: draft.draft_saved_at ?? draft.sent_at } : null,
+    last_sent_id: ms.findLast((m) => !m.draft && m.sent_by)?.id ?? null,
     // The demo has no AI client drafting, so no conversation has an AI draft waiting.
     ai_draft: null,
   };
@@ -1153,6 +1166,12 @@ function inHandlingQueue(s: State, t: MailThread) {
   return (inRole(s, t, "inbox") || inRole(s, t, "sent")) && !inRole(s, t, "trash") && !inRole(s, t, "spam") &&
     s.accounts.some((a) => a.id === t.account_id && a.visibility === "shared" && a.handling_enabled);
 }
+/** Open work (contracts/collab.md "Assigned work"): Needs action with Handling on, what is in an inbox without. */
+function isOpen(s: State, t: MailThread) {
+  const a = s.accounts.find((x) => x.id === t.account_id);
+  if (a?.visibility === "shared" && a.handling_enabled) return t.needs_action && inHandlingQueue(s, t);
+  return inRole(s, t, "inbox") && !inRole(s, t, "trash") && !inRole(s, t, "spam");
+}
 /** Snoozed on an account with Handling on: out of Inbox and Unread until it wakes (GH#728). */
 function snoozedAway(s: State, t: MailThread) {
   return !!t.snoozed_until && s.accounts.some((a) => a.id === t.account_id && a.visibility === "shared" && a.handling_enabled);
@@ -1182,6 +1201,11 @@ function listThreads(ws: WsData, ctx: Ctx) {
   const q = (ctx.query.get("q") ?? "").trim().toLowerCase();
   const seeAcc = new Set(visibleAccounts(ws).map((a) => a.id));
   let rows = visibleThreads(ws);
+  const teamId = ctx.query.get("team_id");
+  if (teamId) {
+    const shared = new Set(accountsForTeam(visibleAccounts(ws), teamId, new Set(teamsOf(ws, me))).map((a) => a.id));
+    rows = rows.filter((t) => shared.has(t.account_id));
+  }
   if (folderId) rows = rows.filter((t) => t.folder_ids.includes(folderId));
   else {
     if (accountId) rows = rows.filter((t) => t.account_id === accountId);
@@ -1232,6 +1256,10 @@ function listThreads(ws: WsData, ctx: Ctx) {
   if (to) rows = rows.filter((t) => msgsOf(s, t.id).some((m) => [m.from, ...m.to, ...m.cc].some((x) => x.email.toLowerCase() === to)));
   const withAddr = (ctx.query.get("with") ?? "").trim().toLowerCase();
   if (withAddr) rows = rows.filter((t) => hasAddress(s, t.id, withAddr));
+  const assignee = ctx.query.get("assignee");
+  if (assignee === "none") rows = rows.filter((t) => !t.assignees.length);
+  else if (assignee) rows = rows.filter((t) => t.assignees.some((x) => x.id === (assignee === "me" ? me : assignee)));
+  if (ctx.query.get("open") === "true") rows = rows.filter((t) => isOpen(s, t));
   if (q)
     rows = rows.filter(
       (t) =>
@@ -1285,6 +1313,43 @@ function personOut(ws: WsData, ctx: Ctx): MailPerson {
   };
 }
 
+/** People on the conversations in Sent you see, matching what was typed (contracts/collab.md "Recipient suggestions"). */
+function recipientsOut(ws: WsData, ctx: Ctx): { data: MailRecipient[] } {
+  const s = state(ws);
+  const q = (ctx.query.get("q") ?? "").trim().toLowerCase();
+  const limit = Math.min(Math.max(Number(ctx.query.get("limit") ?? 8) || 8, 1), 20);
+  if ([...q].length < 2) return { data: [] };
+  const own = (accountId: string) => {
+    const a = s.accounts.find((x) => x.id === accountId);
+    return new Set([a?.email ?? "", ...(a ? rawIdentities(a).map((i) => i.email) : [])].map((e) => e.toLowerCase()));
+  };
+  // The start of the address or of a word of it before the @, of its domain, or of a word of the name.
+  const re = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const inAddress = new RegExp(`^([^@]*[._+-])?${re}|@${re}`);
+  const matches = (email: string, name: string) => inAddress.test(email) || ` ${name.toLowerCase()}`.includes(` ${q}`);
+  const by = new Map<string, MailRecipient>();
+  const hidden = hiddenOf(ws);
+  const rows = visibleThreads(ws)
+    .filter((t) => inRole(s, t, "sent") && !inRole(s, t, "trash") && !inRole(s, t, "spam"))
+    .sort((a, b) => b.last_message_at.localeCompare(a.last_message_at))
+    .slice(0, 2000);
+  for (const t of rows) {
+    const mine = own(t.account_id);
+    for (const p of t.participants) {
+      const email = p.email.trim().toLowerCase();
+      if (!email.includes("@") || mine.has(email) || hidden.has(email) || /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster)([+._@-]|$)/.test(email)) continue;
+      if (!matches(email, p.name)) continue;
+      const r = by.get(email);
+      if (!r) by.set(email, { email, name: p.name, conversations: 1, last_at: t.last_message_at });
+      else {
+        r.conversations++;
+        if (!r.name && p.name) r.name = p.name;
+      }
+    }
+  }
+  return { data: [...by.values()].slice(0, limit) };
+}
+
 function counts(ws: WsData) {
   const s = state(ws);
   const me = db.meId;
@@ -1294,9 +1359,12 @@ function counts(ws: WsData) {
   // The inbox's numbers leave snoozed conversations out, as its list does; folders keep them.
   const inbox = mine.filter((t) => inRole(s, t, "inbox") && !snoozedAway(s, t));
   const accounts: Record<string, number> = {};
-  for (const a of seeAcc) accounts[a] = inbox.filter((t) => t.account_id === a && t.unread).length;
+  // As in the API, accounts and folders with no unread conversations are absent.
+  for (const t of inbox) if (t.unread) accounts[t.account_id] = (accounts[t.account_id] ?? 0) + 1;
   const folders: Record<string, number> = {};
-  for (const f of s.folders) if (seeAcc.has(f.account_id)) folders[f.id] = mine.filter((t) => t.unread && t.folder_ids.includes(f.id)).length;
+  for (const t of mine) {
+    if (t.unread) for (const id of t.folder_ids) folders[id] = (folders[id] ?? 0) + 1;
+  }
   // Each address of an account with aliases, matched like the list's to=; one without unread mail is left out.
   const addresses: Record<string, Record<string, number>> = {};
   for (const a of s.accounts) {
@@ -1318,7 +1386,7 @@ function counts(ws: WsData) {
     for (const t of inbox) if (t.account_id === a.id && t.unread) out[t.category ?? PRIMARY] = (out[t.category ?? PRIMARY] ?? 0) + 1;
     categories[a.id] = out;
   }
-  const assignedOpen = all.filter((t) => t.assignees.some((a) => a.id === me) && inRole(s, t, "inbox"));
+  const assignedOpen = all.filter((t) => t.assignees.some((a) => a.id === me) && isOpen(s, t));
   const assigned: Record<string, number> = {};
   for (const t of assignedOpen) assigned[t.account_id] = (assigned[t.account_id] ?? 0) + 1;
   // Unread in spam by account, only accounts with some (contracts/collab.md "Spam beside Needs action").
@@ -2061,6 +2129,24 @@ export function registerCollab() {
     return personOut(ctx.ws, ctx);
   });
 
+  get("/v1/collab/recipients", (ctx) => {
+    requireCollab(ctx.ws);
+    return recipientsOut(ctx.ws, ctx);
+  });
+
+  const setHidden = (ctx: Ctx, on: boolean) => {
+    requireCollab(ctx.ws);
+    const email = decodeURIComponent(ctx.params.email ?? "").trim().toLowerCase();
+    if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) throw invalid("Enter an email address.");
+    const set = hiddenOf(ctx.ws);
+    if (on && !set.has(email) && set.size >= 1000) throw invalid("You have removed the most addresses from suggestions that opendesk keeps.");
+    if (on) set.add(email);
+    else set.delete(email);
+    return respond(204);
+  };
+  put("/v1/collab/recipients/hidden/:email", (ctx) => setHidden(ctx, true));
+  del("/v1/collab/recipients/hidden/:email", (ctx) => setHidden(ctx, false));
+
   get("/v1/collab/counts", (ctx) => {
     requireCollab(ctx.ws);
     return counts(ctx.ws);
@@ -2164,12 +2250,19 @@ export function registerCollab() {
     return detailOut(ctx.ws, t);
   });
 
+  post("/v1/collab/threads/:id/typing", (ctx) => {
+    requireCollab(ctx.ws);
+    requireAct(ctx.ws);
+    threadOr404(ctx.ws, ctx.params.id);
+    return respond(204);
+  });
+
   post("/v1/collab/threads/:id/comments", (ctx) => {
     requireCollab(ctx.ws);
     requireAct(ctx.ws);
     const t = threadOr404(ctx.ws, ctx.params.id);
-    const html = String(ctx.body.body_html ?? "");
-    if (!html.trim() || html.length > 20000) throw invalid("body_html must be 1 to 20000 characters");
+    const html = noteHtml(ctx);
+    if (new TextEncoder().encode(html).length > 20000) throw invalid("The comment must fit in 20000 bytes.");
     const mentions = (strArr(ctx.body.mentions) ?? []).filter((id) => ctx.ws.members.some((m) => m.user_id === id));
     const at = nowIso();
     // A reply answers a comment of this conversation, and its author (contracts/collab.md "Replies").
@@ -2241,6 +2334,13 @@ export function registerCollab() {
     throw notFound("Comment");
   });
 
+  const checkReply = (ctx: Ctx, threadId: string) => {
+    const after = ctx.query.get("reply_after");
+    if (!after) return;
+    const sent = msgsOf(state(ctx.ws), threadId).findLast((m) => !m.draft && m.sent_by);
+    if ((sent?.id ?? "none") !== after) throw new HttpError(409, "reply_changed", "Someone has already replied. Review the conversation before sending.");
+  };
+
   post("/v1/collab/messages", (ctx) => {
     requireCollab(ctx.ws);
     requireAct(ctx.ws);
@@ -2260,7 +2360,10 @@ export function registerCollab() {
     if (mode !== "new" && !replied) throw invalid("message_id is required unless new");
     const from = senderFor(ctx.ws, a, b.from_email, replied);
     let thread: ThreadMeta;
-    if (replied && mode !== "forward") thread = s.threads.get(replied.thread_id)!;
+    if (replied && mode !== "forward") {
+      checkReply(ctx, replied.thread_id);
+      thread = s.threads.get(replied.thread_id)!;
+    }
     else {
       thread = { id: uuid(), account_id: a.id, subject: String(b.subject ?? ""), shares: emptyAudience(), assignees: [], comments: [] };
       s.threads.set(thread.id, thread);
@@ -2305,11 +2408,13 @@ export function registerCollab() {
   });
 
   // Drafts (contracts/collab.md "Drafts"): kept "at the provider" in Drafts; sending moves them to Sent.
-  const draftOr404 = (ws: WsData, id: string) => {
+  const draftOr404 = ({ ws, params: { id }, query }: Ctx) => {
     const s = state(ws);
     const m = s.messages.find((x) => x.id === id && x.draft);
     if (!m) throw notFound("Draft");
     threadOr404(ws, m.thread_id);
+    const version = query.get("draft_version");
+    if (version && version !== m.draft_version) throw new HttpError(409, "draft_changed", "This draft has changed.");
     return m;
   };
   const writeDraft = (ws: WsData, m: MailMessage, b: Record<string, unknown>, a: Account) => {
@@ -2326,6 +2431,8 @@ export function registerCollab() {
     // A draft keeps its From unless another of the account's addresses is chosen.
     const from = typeof b.from_email === "string" && b.from_email.trim() ? senderFor(ws, a, b.from_email) : sendableAddress(a, m.from.email) ? senderFor(ws, a, m.from.email) : senderFor(ws, a, undefined);
     Object.assign(m, {
+      draft_version: String(Number(m.draft_version ?? 0) + 1),
+      draft_saved_at: nowIso(),
       from,
       to: to.map(addr),
       cc: cc.map(addr),
@@ -2394,7 +2501,7 @@ export function registerCollab() {
   put("/v1/collab/drafts/:id", (ctx) => {
     requireCollab(ctx.ws);
     requireAct(ctx.ws);
-    const m = draftOr404(ctx.ws, ctx.params.id);
+    const m = draftOr404(ctx);
     const a = state(ctx.ws).accounts.find((x) => x.id === m.account_id)!;
     writeDraft(ctx.ws, m, ctx.body, a);
     changed(ctx.ws, a.id, [m.thread_id], true);
@@ -2405,7 +2512,7 @@ export function registerCollab() {
     requireCollab(ctx.ws);
     requireAct(ctx.ws);
     const s = state(ctx.ws);
-    const m = draftOr404(ctx.ws, ctx.params.id);
+    const m = draftOr404(ctx);
     s.messages = s.messages.filter((x) => x.id !== m.id);
     if (!s.messages.some((x) => x.thread_id === m.thread_id)) s.threads.delete(m.thread_id);
     changed(ctx.ws, m.account_id, [m.thread_id], true);
@@ -2416,7 +2523,8 @@ export function registerCollab() {
     requireCollab(ctx.ws);
     requireAct(ctx.ws);
     const s = state(ctx.ws);
-    const m = draftOr404(ctx.ws, ctx.params.id);
+    const m = draftOr404(ctx);
+    checkReply(ctx, m.thread_id);
     const a = s.accounts.find((x) => x.id === m.account_id)!;
     const snoozeUntil = sendSnoozeTime(a, ctx.query.get("snooze_until"));
     const followUp = followUpHours(ctx.ws, ctx.query.get("follow_up_hours"));
@@ -2425,7 +2533,7 @@ export function registerCollab() {
     if (!all.length) throw invalid("Add a recipient.");
     if (all.some((x) => x.email.endsWith("@bounce.test"))) throw new HttpError(502, "send_failed", "The provider refused the message: 550 5.1.1 mailbox unavailable");
     const sentId = roleIdOf(s, a.id, "sent");
-    Object.assign(m, { draft: false, draft_id: null, folder_ids: sentId ? [sentId] : [], sent_at: nowIso(), outgoing: true, sent_by: a.visibility === "shared" ? userRef(db.meId) : null });
+    Object.assign(m, { draft: false, draft_id: null, draft_version: undefined, draft_saved_at: undefined, folder_ids: sentId ? [sentId] : [], sent_at: nowIso(), outgoing: true, sent_by: a.visibility === "shared" ? userRef(db.meId) : null });
     const thread = s.threads.get(m.thread_id)!;
     thread.needsAction = false;
     if (snoozeUntil) thread.snoozedUntil = snoozeUntil;

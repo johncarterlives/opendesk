@@ -98,6 +98,9 @@
     }
   },
   "list": {
+    "teamMailTitle": "E-mails partagés avec {{team}}",
+    "noTeamMail": "Aucun compte de messagerie partagé",
+    "noTeamMailHint": "Les comptes de messagerie partagés avec cette équipe apparaîtront ici.",
     "label": "Conversations",
     "search": "Rechercher des messages",
     "searchIn": "Rechercher dans {{place}}",
@@ -143,6 +146,9 @@
       "sharedHint": "Lorsqu’un collègue partage une conversation ou un compte avec vous, cela apparaît ici.",
       "assigned": "Aucune conversation attribuée",
       "assignedHint": "Les conversations que vos collègues vous attribuent apparaissent ici.",
+      "assignedOpen": "Plus rien à traiter",
+      "assignedOpenHint": "Les conversations ouvertes qui vous sont attribuées apparaissent ici. Celles qui sont terminées se trouvent sous Toutes.",
+      "assigneeHint": "Choisissez Tout le monde sous Attribuée à pour voir les autres conversations.",
       "mentions": "Aucune mention",
       "mentionsHint": "Les conversations où un coéquipier vous mentionne ou répond à votre commentaire apparaissent ici, jusqu’à ce que vous les retiriez.",
       "aiReview": "Aucun brouillon IA à relire",
@@ -183,7 +189,16 @@
     "firstSelectedMatching_other": "Les {{count}} premières conversations correspondant à votre recherche sont sélectionnées.",
     "firstSelectedMatching_many": "Les {{count}} premières conversations correspondant à votre recherche sont sélectionnées.",
     "unreadCount": "{{n}} non lus",
-    "nothingUnread": "Rien de non lu"
+    "nothingUnread": "Rien de non lu",
+    "assignee": {
+      "label": "Attribuée à : {{name}}",
+      "anyone": "Tout le monde",
+      "me": "Moi",
+      "none": "Non attribuée",
+      "show": "Conversations attribuées à afficher",
+      "open": "Ouvertes",
+      "all": "Toutes"
+    }
   },
   "action": {
     "archive": "Archiver",
@@ -289,6 +304,8 @@
     "aiFeedbackSaved": "Avis enregistré"
   },
   "thread": {
+    "draftBy": "Brouillon de {{name}}",
+    "writing": "{{name}} rédige une réponse…",
     "label": "Conversation",
     "loading": "Chargement de la conversation",
     "notFound": "Cette conversation n’est plus disponible",
@@ -336,6 +353,11 @@
     "replyToName": "Répondre à {{name}}"
   },
   "composer": {
+    "draftChanged": "Ce brouillon a été modifié ou supprimé. Copiez vos modifications avant de fermer et de rouvrir la conversation.",
+    "discardEdits": "Abandonner mes modifications",
+    "discardEditsConfirm": "Abandonner vos modifications non enregistrées ? Le brouillon enregistré par l’équipe sera conservé.",
+    "replyChanged": "Quelqu’un a répondu pendant que vous écriviez. Lisez sa réponse avant d’envoyer la vôtre.",
+    "reviewed": "J’ai lu la réponse",
     "to": "À",
     "cc": "Cc",
     "bcc": "Cci",
@@ -356,6 +378,10 @@
     "failed": "Échec",
     "remove": "Retirer {{name}}",
     "removeRecipient": "Retirer {{email}}",
+    "editRecipient": "Modifier {{email}}",
+    "hideSuggestion": "Retirer {{email}} des suggestions",
+    "hideSuggestionTip": "Retirer des suggestions",
+    "suggestionHidden": "{{email}} n’est plus suggéré",
     "invalid": "{{value}} n’est pas une adresse e-mail",
     "needRecipient": "Ajoutez au moins un destinataire",
     "emptyTitle": "Envoyer sans message ?",
@@ -365,6 +391,9 @@
     "undo": "Annuler",
     "sendNow": "Envoyer maintenant",
     "unsent": "Non envoyé. Le message est revenu là où vous l’avez écrit, enregistré comme brouillon.",
+    "savingToSend": "Enregistrement, puis envoi…",
+    "openWhenSaved": "Envoi annulé. Il se rouvrira une fois enregistré.",
+    "openDraft": "Ouvrir le brouillon",
     "tooMany": "100 destinataires au maximum",
     "replyingTo": "Réponse à {{name}}",
     "forwarding": "Transfert en cours",
@@ -406,6 +435,7 @@
     "deleteTitle": "Supprimer le commentaire",
     "edited": "modifié",
     "someone": "Un ancien collègue",
+    "automation": "Automatisation",
     "aiNote": "Note IA",
     "aiNoteVia": "Ajoutée via une clé d’API créée par {{name}}",
     "aiSkipped": "{{name}} a examiné cette conversation sans rédiger de brouillon : {{reason}}",
@@ -480,6 +510,8 @@
   "accounts": {
     "title": "Comptes de messagerie",
     "description": "Vos propres comptes de messagerie, pour lire et répondre dans opendesk comme dans un client de messagerie. Chaque modification est aussi appliquée chez votre fournisseur.",
+    "otherKind": "Pour que le courrier d’une adresse devienne des tickets, ajoutez-la dans <page>Boîtes mail des tickets</page>.",
+    "alsoTicketMailbox": "Aussi une boîte mail des tickets",
     "connect": "Connecter un compte",
     "yours": "Vos comptes",
     "sharedWithYou": "Partagés avec vous",

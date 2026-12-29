@@ -36,6 +36,10 @@ curl https://api.opendesk.sh/v1/contacts \
 | --- | --- |
 | `tickets:read` | Read tickets, their messages and activities, and related ticket data |
 | `tickets:write` | Create, update and reply to tickets |
+| `tickets:notes` | Add internal notes to known tickets without reading them or sending replies |
+| `collab:notes` | Add internal notes to known Mail conversations in selected accounts |
+| `collab:organize` | Read, archive and move conversations in selected Mail accounts |
+| `collab:draft` | Read the key creator’s Mail conversations, draft replies and add AI notes |
 | `contacts:read` | Read contacts and companies |
 | `contacts:write` | Create, update and delete contacts and companies |
 | `kb:read` | Read knowledge base collections and articles, including drafts |
@@ -46,6 +50,7 @@ curl https://api.opendesk.sh/v1/contacts \
 | `wiki:write` | Create, edit, move, restore and delete wiki pages |
 | `settings:read` | Read workspace settings, such as the workspace, members, teams, mailboxes and webhooks |
 | `settings:write` | Change workspace settings |
+| `members:write` | List members, change the role of agents and viewers, remove them, and add or invite people ([details](/api/resources/workspace/#manage-members-from-another-system)) |
 | `realtime` | Get a [realtime](/api/realtime/) token for the workspace |
 
 Give each key only the scopes it needs. A request outside a key's scopes returns `403` with code `forbidden`.

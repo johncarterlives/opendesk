@@ -39,7 +39,7 @@ export function BarChart({
           <div className="mono text-[18px] font-medium leading-none tracking-[-0.02em] tabular-nums text-fg">{cur ? format(cur.value) : format(0)}</div>
           <div className="mt-1 text-[11px] text-fg-3">{cur ? cur.label : t("noData")}</div>
         </div>
-        <div className="text-right text-[11px] text-fg-3">
+        <div className="text-end text-[11px] text-fg-3">
           <Trans t={t} i18nKey="chart.total" count={data.length} values={{ total: format(total) }} components={{ n: <span className="mono text-fg-2 tabular-nums" /> }} />
         </div>
       </div>
@@ -81,7 +81,8 @@ export function BarChart({
           })}
         </svg>
       </div>
-      <div className="flex justify-between text-[10.5px] text-fg-4">
+      {/* The SVG always plots time from left to right. */}
+      <div dir="ltr" className="flex justify-between text-[10.5px] text-fg-4">
         <span>{data[0]?.label}</span>
         <span>{data[data.length - 1]?.label}</span>
       </div>

@@ -64,6 +64,7 @@ export function useBreadcrumbs(): Crumb[] {
     crumbs.push({ label: t("titles.teams") });
     const name = params.teamId === "mine" ? t("titles.myTeams") : (teams?.find((x) => x.id === params.teamId)?.name ?? t("titles.team"));
     crumbs.push({ label: name, to: "/teams/$teamId/{-$ticketId}", params: { teamId: params.teamId, ticketId: undefined } });
+    if (path.split("/")[3] === "mail") crumbs.push({ label: t("titles.mail"), to: "/teams/$teamId/mail/{-$threadId}", params: { teamId: params.teamId, threadId: undefined } });
   } else if (path === "/tickets/new") {
     crumbs.push({ label: t(collab.enabled ? "titles.tickets" : "titles.inbox"), to: "/inbox/$folder/{-$ticketId}", params: { folder: "unassigned", ticketId: undefined } });
     crumbs.push({ label: t("titles.newTicket") });

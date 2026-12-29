@@ -55,7 +55,7 @@ function SpaceEntry({ space: s, n, picked, spaces, actions }: { space: Space; n:
   );
   return (
     <div className="group/space relative">
-      <M.Item onSelect={() => actions.pick(s.id)} className={cn(menuItemCls, "pr-9")}>
+      <M.Item onSelect={() => actions.pick(s.id)} className={cn(menuItemCls, "pe-9")}>
         <SpaceGlyph icon={s.icon} name={s.name} color={s.color} size="sm" />
         <span className={cn("min-w-0 flex-1 truncate", picked && "font-medium")}>{s.name}</span>
         {picked && <Check aria-label={t("switcher.picked")} className="!size-3 !text-fg" />}
@@ -64,7 +64,7 @@ function SpaceEntry({ space: s, n, picked, spaces, actions }: { space: Space; n:
       <M.Sub>
         <M.SubTrigger
           aria-label={t("switcher.more", { name: s.name })}
-          className="absolute right-1 top-1/2 flex size-6 -translate-y-1/2 cursor-default items-center justify-center rounded-md text-fg-3 opacity-0 outline-none transition-[opacity,background-color,color] duration-100 hover:text-fg group-hover/space:opacity-100 data-[highlighted]:bg-active data-[highlighted]:text-fg data-[highlighted]:opacity-100 data-[state=open]:bg-active data-[state=open]:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100 [&_svg]:size-3.5"
+          className="absolute end-1 top-1/2 flex size-6 -translate-y-1/2 cursor-default items-center justify-center rounded-md text-fg-3 opacity-0 outline-none transition-[opacity,background-color,color] duration-100 hover:text-fg group-hover/space:opacity-100 data-[highlighted]:bg-active data-[highlighted]:text-fg data-[highlighted]:opacity-100 data-[state=open]:bg-active data-[state=open]:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100 [&_svg]:size-3.5"
         >
           <Ellipsis />
         </M.SubTrigger>

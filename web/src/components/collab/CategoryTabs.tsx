@@ -85,7 +85,7 @@ export function CategoryTabs({
   return (
     <nav
       aria-label={t("categories.tabs")}
-      className={cn("relative flex h-10 shrink-0 items-center gap-0.5 overflow-x-auto pl-3 [scrollbar-width:none]", fade ? "pr-8 [mask-image:linear-gradient(to_left,transparent,black_32px)]" : "pr-3")}
+      className={cn("relative flex h-10 shrink-0 items-center gap-0.5 overflow-x-auto ps-3 [scrollbar-width:none]", fade ? "pe-8 [mask-image:linear-gradient(to_left,transparent,black_32px)]" : "pe-3")}
     >
       {shown.map((c) => {
         const movable = !!reorder && c.key !== PRIMARY;
@@ -189,7 +189,7 @@ function DropRefused({ anchor, text }: { anchor: RefObject<HTMLElement | null>; 
 }
 
 const gearCls =
-  "ml-auto flex size-7 shrink-0 items-center justify-center rounded-md text-fg-4 outline-none transition-colors hover:bg-hover hover:text-fg-2 focus-visible:shadow-[0_0_0_2px_var(--focus)] [&_svg]:size-3.5";
+  "ms-auto flex size-7 shrink-0 items-center justify-center rounded-md text-fg-4 outline-none transition-colors hover:bg-hover hover:text-fg-2 focus-visible:shadow-[0_0_0_2px_var(--focus)] [&_svg]:size-3.5";
 
 /** Where the tabs' settings live for the caller: the one account in view they manage, else the workspace's for an admin. */
 export function useCategorySettingsTarget(accounts: MailAccount[]): MailAccount | "workspace" | null {

@@ -180,7 +180,7 @@ function Split({ main, beside }: { main: ReactNode; beside: string }) {
       <section
         ref={paneRef}
         aria-label={t("split.label")}
-        className="flex min-h-0 w-[var(--pane-beside-live,var(--pane-beside,50%))] shrink-0 flex-col border-l border-line animate-slide-in-right motion-reduce:animate-none"
+        className="flex min-h-0 w-[var(--pane-beside-live,var(--pane-beside,50%))] shrink-0 flex-col border-s border-line animate-slide-in-end motion-reduce:animate-none"
         style={width === null ? undefined : ({ "--pane-beside": `${clampWidth("beside", width, room)}px` } as CSSProperties)}
       >
         <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-3">
@@ -619,7 +619,7 @@ export function PageScreen({
             </Tooltip>
             <Tooltip content={t("panel.open")} shortcut="page.panel">
               <Button square variant="ghost" size="sm" aria-label={t("panel.open")} aria-pressed={!!panel} onClick={() => setPanel(panel ? null : "outline")} className={cn("hidden", beside ? "2xl:inline-flex" : "lg:inline-flex", panel && "bg-hover text-fg")}>
-                <PanelRight className="size-4" />
+                <PanelRight className="size-4 rtl:-scale-x-100" />
               </Button>
             </Tooltip>
             <Tooltip content={t("history.open")} shortcut="page.history">
@@ -766,7 +766,7 @@ export function PageScreen({
             )}
           <div className="group/head">
               {draft.icon && (
-                <div className={cn("relative -ml-2 mb-2", live.cover && "-mt-[60px]")}>
+                <div className={cn("relative -ms-2 mb-2", live.cover && "-mt-[60px]")}>
                   {canWrite ? (
                     <IconPicker value={draft.icon} onChange={(icon) => saver.edit({ icon })} trigger={iconTrigger} open={iconOpen} onOpenChange={setIconOpen} />
                   ) : (
@@ -780,7 +780,7 @@ export function PageScreen({
                 <div
                   data-print="hide"
                   className={cn(
-                    "-ml-2 mb-1 flex h-7 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/head:opacity-100 [@media(hover:none)]:opacity-100",
+                    "-ms-2 mb-1 flex h-7 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/head:opacity-100 [@media(hover:none)]:opacity-100",
                     (coverOpen || iconOpen) && "opacity-100",
                   )}
                 >
@@ -840,7 +840,7 @@ export function PageScreen({
             {isRow && <RowProperties page={live} canEdit={canWrite} />}
           {canWrite && editor && showToolbar && !wide && (
               <div data-print="hide" className="sticky top-3 z-10 -mx-3 mt-6 rounded-lg border border-line bg-surface/95 pt-1.5 shadow-xs backdrop-blur">
-                <Toolbar editor={editor} full onImage={() => fileRef.current?.click()} end={uploading ? <span className="pr-2 text-xs text-fg-4">{t("page.uploading")}</span> : undefined} />
+                <Toolbar editor={editor} full onImage={() => fileRef.current?.click()} end={uploading ? <span className="pe-2 text-xs text-fg-4">{t("page.uploading")}</span> : undefined} />
               </div>
             )}
             <WikiEditor
@@ -929,7 +929,7 @@ export function PageScreen({
           <div
             className={
               panel === "comments"
-                ? cn("fixed inset-y-0 right-0 z-40 flex max-w-full shadow-float", beside ? "2xl:static 2xl:z-auto 2xl:shadow-none" : "lg:static lg:z-auto lg:shadow-none")
+                ? cn("fixed inset-y-0 end-0 z-40 flex max-w-full shadow-float", beside ? "2xl:static 2xl:z-auto 2xl:shadow-none" : "lg:static lg:z-auto lg:shadow-none")
                 : beside
                   ? "hidden 2xl:flex"
                   : "hidden lg:flex"
@@ -1011,7 +1011,7 @@ function SaveState({ saver }: { saver: PageSaver }) {
       </>
     );
   return (
-    <span className="ml-1 hidden shrink-0 items-center text-xs text-fg-4 sm:inline-flex" aria-live="polite">
+    <span className="ms-1 hidden shrink-0 items-center text-xs text-fg-4 sm:inline-flex" aria-live="polite">
       <Morph k={s === "dirty" ? "saving" : s === "saved" && !saver.lastSavedAt ? "idle" : s} className="items-center gap-1.5">
         {body}
       </Morph>

@@ -331,7 +331,7 @@ export function ComposerAiMenu({ ai, hasDraft, disabled }: { ai: ComposerAi; has
                         <Languages />
                         <span className="flex-1 truncate">{t("composer.translateInto")}</span>
                         <Cost feature="translate" />
-                        <ChevronRight />
+                        <ChevronRight className="rtl:-scale-x-100" />
                       </M.SubTrigger>
                       <M.Portal>
                         <M.SubContent sideOffset={6} collisionPadding={8}
@@ -423,7 +423,7 @@ function StatusRow({ ai, busy }: { ai: ComposerAi; busy: NonNullable<Busy> }) {
         </span>
         {busy.preview && <span className="min-w-0 flex-1 truncate text-fg-4" data-ph-mask>{busy.preview}</span>}
         {busy.kind !== "translate" && (
-          <Button size="xs" variant="ghost" className="ml-auto" icon={<Square className="size-2.5 fill-current" />} onClick={ai.stop}>
+          <Button size="xs" variant="ghost" className="ms-auto" icon={<Square className="size-2.5 fill-current" />} onClick={ai.stop}>
             {t("composer.stop")}
           </Button>
         )}

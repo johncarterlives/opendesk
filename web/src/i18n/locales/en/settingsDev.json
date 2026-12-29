@@ -163,10 +163,11 @@
       "save": "Save",
       "error": "Couldn't change the key's bot"
     },
+    "notes": "Add notes",
     "organize": {
       "label": "Organize mail",
       "accounts": "Mail accounts",
-      "hint": "Choose where this key can archive conversations and move them into existing folders.",
+      "hint": "Choose which accounts the key can use for notes or organizing mail. Adding notes alone gives no access to read or send mail.",
       "required": "Choose at least one mail account.",
       "noAccounts": "No mail accounts are available.",
       "loadError": "Mail accounts could not be loaded.",
@@ -188,6 +189,7 @@
         "changelog": "Changelog",
         "wiki": "Wiki",
         "settings": "Settings",
+        "members": "Members",
         "realtime": "Realtime",
         "collab": "Collab"
       },
@@ -199,12 +201,14 @@
         "subscribe": "live events (subscribe)",
         "draft": "drafts replies as you",
         "organize": "organizes mail",
+        "notes": "adds internal notes",
         "draftOrganize": "drafts replies and organizes mail"
       },
       "word": {
         "subscribe": "subscribe",
         "draft": "drafts as you",
         "organize": "organize",
+        "notes": "add notes",
         "draftOrganize": "draft and organize"
       },
       "full": "Full access",
@@ -692,6 +696,22 @@
     "nameHint": "Tickets show it above what the panel answers.",
     "nameRequired": "Enter a name.",
     "renamed": "Renamed to {{name}}",
+    "nameAndIcon": "Name and icon",
+    "nameAndIconTitle": "Name and icon of {{name}}",
+    "saved": "{{name}} saved",
+    "icon": {
+      "label": "Icon",
+      "hint": "Tickets show it beside the panel’s name.",
+      "change": "Change",
+      "default": "Default",
+      "searchEmoji": "Search emoji",
+      "searchIcon": "Search icons",
+      "noMatch": "Nothing matches.",
+      "tabs": {
+        "emoji": "Emoji",
+        "icon": "Icon"
+      }
+    },
     "rotateSecret": "New signing secret",
     "remove": "Remove",
     "removeTitle": "Remove {{name}}?",

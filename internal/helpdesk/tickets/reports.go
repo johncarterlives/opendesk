@@ -168,7 +168,7 @@ type ReportOverview struct {
 	Solved                  int            `json:"solved"`
 	OpenNow                 int            `json:"open_now"`
 	FirstResponseP50Minutes *float64       `json:"first_response_p50_minutes"`
-	ResolutionP50Minutes    *float64       `json:"resolution_p50_minutes"`
+	ResolutionP50Minutes    *float64       `json:"resolution_p50_minutes" doc:"Median minutes from creation to first solve, for tickets first solved in the range"`
 	CSATAvg                 *float64       `json:"csat_avg"`
 	CSATCount               int            `json:"csat_count"`
 	SLABreached             int            `json:"sla_breached"`
@@ -264,12 +264,12 @@ func overview(ctx context.Context, q db.Querier, wid uuid.UUID, fromS, toS strin
 	var frP50, resP50, csatAvg *float64
 	err = q.QueryRow(ctx, `SELECT
 		(SELECT count(*) `+base+` AND t.created_at >= $2 AND t.created_at < $3),
-		(SELECT count(*) `+base+` AND t.solved_at >= $2 AND t.solved_at < $3),
+		(SELECT count(*) `+base+` AND t.first_solved_at >= $2 AND t.first_solved_at < $3),
 		(SELECT count(*) `+base+` AND t.status IN ('open', 'pending', 'on_hold')),
 		(SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM `+firstResponseSQL+` - t.created_at) / 60) `+base+`
 			AND t.created_at >= $2 AND t.created_at < $3 AND t.first_responded_at IS NOT NULL),
-		(SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM t.solved_at - t.created_at) / 60) `+base+`
-			AND t.solved_at >= $2 AND t.solved_at < $3),
+		(SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM t.first_solved_at - t.created_at) / 60) `+base+`
+			AND t.first_solved_at >= $2 AND t.first_solved_at < $3),
 		(SELECT avg(t.csat_score)::float8 `+base+` AND t.csat_score IS NOT NULL AND t.solved_at >= $2 AND t.solved_at < $3),
 		(SELECT count(*) `+base+` AND t.csat_score IS NOT NULL AND t.solved_at >= $2 AND t.solved_at < $3),
 		(SELECT count(DISTINCT a.ticket_id) FROM activities a JOIN tickets t ON t.id = a.ticket_id AND t.deleted_at IS NULL AND NOT t.spam
@@ -289,7 +289,7 @@ func overview(ctx context.Context, q db.Querier, wid uuid.UUID, fromS, toS strin
 			SELECT generate_series(($2::timestamptz AT TIME ZONE $4)::date, (($3::timestamptz - interval '1 microsecond') AT TIME ZONE $4)::date,
 				interval '1 day')::date AS day),
 		c AS (SELECT (t.created_at AT TIME ZONE $4)::date AS day, count(*) AS n `+base5+` AND t.created_at >= $2 AND t.created_at < $3 GROUP BY 1),
-		s AS (SELECT (t.solved_at AT TIME ZONE $4)::date AS day, count(*) AS n `+base5+` AND t.solved_at >= $2 AND t.solved_at < $3 GROUP BY 1)
+		s AS (SELECT (t.first_solved_at AT TIME ZONE $4)::date AS day, count(*) AS n `+base5+` AND t.first_solved_at >= $2 AND t.first_solved_at < $3 GROUP BY 1)
 		SELECT to_char(days.day, 'YYYY-MM-DD'), COALESCE(c.n, 0), COALESCE(s.n, 0)
 		FROM days LEFT JOIN c USING (day) LEFT JOIN s USING (day) ORDER BY days.day`, wid, from, to, tz, rf.Team, rf.Brand)
 	if err != nil {
@@ -352,14 +352,14 @@ func overview(ctx context.Context, q db.Querier, wid uuid.UUID, fromS, toS strin
 		agents = ` AND ` + teamMemberSQL(4, "t.assignee_id", "t.workspace_id")
 	}
 	rows, err = q.Query(ctx, `SELECT u.id, u.name, u.email, u.avatar_url,
-			count(*) FILTER (WHERE t.solved_at >= $2 AND t.solved_at < $3),
+			count(*) FILTER (WHERE t.first_solved_at >= $2 AND t.first_solved_at < $3),
 			percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM `+firstResponseSQL+` - t.created_at) / 60)
 				FILTER (WHERE t.first_responded_at IS NOT NULL AND t.created_at >= $2 AND t.created_at < $3)
 		FROM tickets t JOIN users u ON u.id = t.assignee_id
 		JOIN members m ON m.workspace_id = t.workspace_id AND m.user_id = u.id
 		WHERE t.workspace_id = $1 AND t.deleted_at IS NULL AND NOT t.spam`+rf.sql(4)+agents+`
 			AND ($6::uuid IS NULL OR t.assignee_id = $6)
-			AND ((t.solved_at >= $2 AND t.solved_at < $3) OR (t.created_at >= $2 AND t.created_at < $3))
+			AND ((t.first_solved_at >= $2 AND t.first_solved_at < $3) OR (t.created_at >= $2 AND t.created_at < $3))
 		GROUP BY u.id, u.name, u.email, u.avatar_url
 		ORDER BY 5 DESC, u.name LIMIT 100`, wid, from, to, rf.Team, rf.Brand, rf.AgentRow)
 	if err != nil {
@@ -383,11 +383,11 @@ func overview(ctx context.Context, q db.Querier, wid uuid.UUID, fromS, toS strin
 	group := func(col string) string {
 		return `SELECT ` + col + `,
 			count(*) FILTER (WHERE t.created_at >= $2 AND t.created_at < $3),
-			count(*) FILTER (WHERE t.solved_at >= $2 AND t.solved_at < $3),
+			count(*) FILTER (WHERE t.first_solved_at >= $2 AND t.first_solved_at < $3),
 			count(*) FILTER (WHERE t.status IN ('open', 'pending', 'on_hold')),
 			percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM ` + firstResponseSQL + ` - t.created_at) / 60)
 				FILTER (WHERE t.first_responded_at IS NOT NULL AND t.created_at >= $2 AND t.created_at < $3)
-			` + base + ` AND ((t.created_at >= $2 AND t.created_at < $3) OR (t.solved_at >= $2 AND t.solved_at < $3)
+			` + base + ` AND ((t.created_at >= $2 AND t.created_at < $3) OR (t.first_solved_at >= $2 AND t.first_solved_at < $3)
 				OR t.status IN ('open', 'pending', 'on_hold'))
 			GROUP BY 1 ORDER BY 2 DESC, 4 DESC, 1 LIMIT 500`
 	}

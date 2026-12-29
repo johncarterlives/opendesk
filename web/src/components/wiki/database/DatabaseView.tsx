@@ -270,11 +270,11 @@ export function DatabaseView({ databaseId, viewId, onViewChange, inline }: { dat
             </button>
           )}
           {canEdit && !isForm && (
-            <span className="ml-1 flex">
+            <span className="ms-1 flex">
               <Button
                 size="sm"
                 variant="primary"
-                className="rounded-r-none"
+                className="rounded-e-none"
                 loading={creating}
                 onClick={async () => {
                   const row = await create();
@@ -285,7 +285,7 @@ export function DatabaseView({ databaseId, viewId, onViewChange, inline }: { dat
               </Button>
               <M.Root>
                 <M.Trigger asChild>
-                  <Button size="sm" variant="primary" square aria-label={t("db.newFrom")} className="rounded-l-none border-l border-white/20">
+                  <Button size="sm" variant="primary" square aria-label={t("db.newFrom")} className="rounded-s-none border-s border-white/20">
                     <ChevronDown className="size-3.5" />
                   </Button>
                 </M.Trigger>
@@ -377,7 +377,7 @@ function ViewTab({ v, active, canEdit, onPick, db, onSchema, onPicked }: { v: Db
       {active && canEdit && (
         <M.Root>
           <M.Trigger asChild>
-            <button type="button" aria-label={t("db.viewMenu")} className="-ml-1 mr-0.5 flex size-5 items-center justify-center rounded text-fg-4 opacity-0 hover:bg-hover hover:text-fg group-hover/tab:opacity-100 data-[state=open]:opacity-100">
+            <button type="button" aria-label={t("db.viewMenu")} className="-ms-1 me-0.5 flex size-5 items-center justify-center rounded text-fg-4 opacity-0 hover:bg-hover hover:text-fg group-hover/tab:opacity-100 data-[state=open]:opacity-100">
               <MoreHorizontal className="size-3.5" />
             </button>
           </M.Trigger>

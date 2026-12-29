@@ -104,7 +104,7 @@ export function SpamIcon({ className }: { className?: string }) {
 export function StatusPill({ status, className, label, hue }: { status: TicketStatus; className?: string; label?: string; hue?: string | null }) {
   useTranslation("indicators");
   return (
-    <span className={cn("inline-flex h-[19px] shrink-0 items-center gap-1 rounded-sm pl-1 pr-1.5 text-[10.5px] font-medium", tone[isTone(hue) ? hue : statusTone[status]].chip, className)}>
+    <span className={cn("inline-flex h-[19px] shrink-0 items-center gap-1 rounded-sm ps-1 pe-1.5 text-[10.5px] font-medium", tone[isTone(hue) ? hue : statusTone[status]].chip, className)}>
       <StatusIcon status={status} className="size-3" />
       {label || statusLabel(status)}
     </span>
@@ -147,7 +147,7 @@ export function PriorityPill({ priority, className, label, hue: override }: { pr
   useTranslation("indicators");
   const hue: Tone = isTone(override) ? override : priorityTone[priority];
   return (
-    <span className={cn("inline-flex h-[19px] shrink-0 items-center gap-1 rounded-sm pl-1 pr-1.5 text-[10.5px] font-medium", tone[hue].chip, className)}>
+    <span className={cn("inline-flex h-[19px] shrink-0 items-center gap-1 rounded-sm ps-1 pe-1.5 text-[10.5px] font-medium", tone[hue].chip, className)}>
       <PriorityIcon priority={priority} className="size-3" />
       {label || priorityLabel(priority)}
     </span>

@@ -192,6 +192,12 @@
       "actions": "{{email}} 邀请的操作"
     },
     "inviteDialog": {
+      "setup": "使用同事的设置",
+      "defaultSetup": "使用工作区默认设置",
+      "findTeammate": "查找同事",
+      "sidebar": "侧边栏布局和共享收藏",
+      "limit": "工单分配上限为 {{limit}}",
+      "setupHint": "所选团队包括其共享邮件和视图。不会复制私人团队、个人邮件、签名或权限。",
       "description": "对方会收到一封包含加入链接的邮件。你也可以从待处理的邀请中复制链接。链接 7 天后过期。",
       "send": "发送邀请",
       "emails": "邮箱地址",

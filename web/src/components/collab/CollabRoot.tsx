@@ -3,7 +3,8 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ChevronUp, Minus, X } from "lucide-react";
-import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMailAccounts } from "@/lib/collab/hooks";
 import { compose, useCompose } from "@/lib/collab/compose";
@@ -11,6 +12,7 @@ import { defaultIdentity, identitySignature } from "@/lib/collab/identities";
 import { springs } from "@/lib/motion";
 import { Tooltip } from "@/components/ui/tooltip";
 import { draftFromMessage, MailComposer, startDraft } from "./MailComposer";
+import { onShowConversation } from "./outbox";
 
 function ComposeDock() {
   const { t } = useTranslation("collab");
@@ -36,11 +38,11 @@ function ComposeDock() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.98 }}
           transition={reduce ? { duration: 0.12 } : springs.pop}
-          className="fixed bottom-0 right-4 z-40 flex w-[min(600px,calc(100vw-32px))] flex-col overflow-hidden rounded-t-xl border border-b-0 border-line bg-raised shadow-float"
+          className="fixed bottom-0 end-4 z-40 flex w-[min(600px,calc(100vw-32px))] flex-col overflow-hidden rounded-t-xl border border-b-0 border-line bg-raised shadow-float"
         >
           <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-sunken px-3">
-            <button type="button" onClick={() => compose.minimize(!minimized)} className="min-w-0 flex-1 truncate text-left text-[13px] font-semibold tracking-[-0.01em] outline-none">
-              {draft.fromDraft ? draft.fromDraft.subject || t("composer.draft") : t("composer.newMessage")}
+            <button type="button" onClick={() => compose.minimize(!minimized)} className="min-w-0 flex-1 truncate text-start text-[13px] font-semibold tracking-[-0.01em] outline-none">
+              {draft.restore ? draft.restore.subject || t("composer.draft") : draft.fromDraft ? draft.fromDraft.subject || t("composer.draft") : t("composer.newMessage")}
             </button>
             <Tooltip content={minimized ? t("composer.restore") : t("composer.minimize")}>
               <button type="button" aria-label={minimized ? t("composer.restore") : t("composer.minimize")} onClick={() => compose.minimize(!minimized)} className="flex size-6 items-center justify-center rounded-md text-fg-3 hover:bg-hover hover:text-fg">
@@ -62,7 +64,9 @@ function ComposeDock() {
                 accountId={account.id}
                 onAccountChange={(id) => setPicked({ key, id })}
                 initial={
-                  draft.fromDraft
+                  draft.restore
+                    ? draft.restore
+                    : draft.fromDraft
                     ? { ...draftFromMessage(draft.fromDraft), mode: "new" }
                     : { ...startDraft("new", { ownEmail: account.email, signature: identitySignature(from), subject: draft.subject, from: from.email }), to: draft.to ?? [], html: draft.html ?? startDraft("new", { ownEmail: account.email, signature: identitySignature(from) }).html }
                 }
@@ -81,5 +85,14 @@ function ComposeDock() {
 }
 
 export default function CollabRoot() {
+  const navigate = useNavigate();
+  // Mail taken back opens in its conversation, from wherever the member is by then.
+  useEffect(
+    () =>
+      onShowConversation((threadId) => {
+        if (!window.location.pathname.split("/").includes(threadId)) void navigate({ to: "/mail/$box/{-$threadId}", params: { box: "all", threadId }, search: {} });
+      }),
+    [navigate],
+  );
   return <ComposeDock />;
 }

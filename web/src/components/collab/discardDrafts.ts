@@ -57,7 +57,7 @@ export async function discardOwnDrafts(
       const mine = ownDrafts(drafts, me, accounts.get(detail.thread.account_id));
       out.kept += drafts.length - mine.length;
       for (const m of mine) {
-        await api.collab.drafts.remove(m.draft_id ?? m.id);
+        await api.collab.drafts.remove(m.draft_id ?? m.id, m.draft_version);
         gone.add(m.id);
         out.discarded++;
       }

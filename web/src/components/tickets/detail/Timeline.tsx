@@ -380,7 +380,7 @@ function ActivityLine({ a }: { a: Activity }) {
   const { text, hue } = line;
   const icon = bot ? <BotFace look={bot.look} image={bot.image_url} size={20} /> : ai ? <OllieAvatar size={20} className="rounded-sm" /> : line.icon;
   return (
-    <div className="flex items-center gap-2.5 py-1 pl-[18px] text-[12px] text-fg-3">
+    <div className="flex items-center gap-2.5 py-1 ps-[18px] text-[12px] text-fg-3">
       <span
         className={cn(
           "flex size-5 shrink-0 items-center justify-center rounded-sm [&_svg]:size-3",
@@ -420,7 +420,7 @@ export function HandoffWhy({ data, ollie }: { data: Record<string, unknown>; oll
     <WhyPopover title={t(`activity.handoffRule.${data.rule}`, botWho(data, ollie))}>
       {reason && (
         <p className="mt-1.5 text-[12px] leading-[18px] text-fg-2" data-ph-mask>
-          <span className="label-caps mr-1.5">{t("activity.handoffReason")}</span>
+          <span className="label-caps me-1.5">{t("activity.handoffReason")}</span>
           {reason}
         </p>
       )}
@@ -471,7 +471,7 @@ export function TypingIndicator({ ticketId, contactName }: { ticketId: string; c
   if (!agents.length && !customer) return null;
   const who = customer ? (contactName ?? t("activity.customer")) : agents.map((a) => a.name.split(" ")[0]).join(", ");
   return (
-    <div aria-live="polite" className="flex items-center gap-2.5 py-1 pl-[18px] text-[12px] text-fg-3 animate-rise-in motion-reduce:animate-none">
+    <div aria-live="polite" className="flex items-center gap-2.5 py-1 ps-[18px] text-[12px] text-fg-3 animate-rise-in motion-reduce:animate-none">
       <span className="flex size-5 items-center justify-center rounded-sm bg-sunken">
         <TypingDots />
       </span>
@@ -607,7 +607,7 @@ export function Timeline({
                   <Skeleton className="size-6 rounded-sm" />
                   <Skeleton className="h-2.5 w-32" />
                 </div>
-                <div className="mt-4 flex flex-col gap-2 pl-[34px]">
+                <div className="mt-4 flex flex-col gap-2 ps-[34px]">
                   <Skeleton className="h-2.5 w-[85%]" />
                   <Skeleton className="h-2.5 w-[70%]" />
                   <Skeleton className="h-2.5 w-[40%]" />

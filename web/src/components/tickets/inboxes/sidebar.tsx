@@ -82,11 +82,11 @@ export function InboxOffer({ rail }: { rail: boolean }) {
     <div className="mx-2 mb-1.5 mt-0.5 animate-rise-in rounded-md border border-chrome-line bg-surface px-3 py-2.5 shadow-xs motion-reduce:animate-none">
       <p className="text-[12.5px] font-medium text-fg">{t("inboxes.offer.title")}</p>
       <p className="mt-0.5 text-xs leading-[1.45] text-fg-3">{t("inboxes.offer.body", { count: list.length })}</p>
-      <div className="mt-2 flex items-center gap-1.5">
-        <Button size="sm" variant="primary" onClick={yes}>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <Button size="sm" variant="primary" className="h-auto min-h-7 max-w-full grow whitespace-normal py-1" onClick={yes}>
           {t("inboxes.offer.yes")}
         </Button>
-        <Button size="sm" variant="ghost" onClick={end}>
+        <Button size="sm" variant="ghost" className="h-auto min-h-7 max-w-full grow whitespace-normal py-1" onClick={end}>
           {t("inboxes.offer.no")}
         </Button>
       </div>

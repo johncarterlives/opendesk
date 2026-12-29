@@ -78,7 +78,7 @@ export default function PagesSettings() {
               <Button size="sm" asChild>
                 <Link to="/settings/teams">
                   {t("pages.manageTeams")}
-                  <ArrowRight className="size-3.5" />
+                  <ArrowRight className="size-3.5 rtl:-scale-x-100" />
                 </Link>
               </Button>
             }
@@ -131,7 +131,7 @@ export default function PagesSettings() {
               <Button size="sm" asChild>
                 <Link to="/pages/trash">
                   {t("pages.openTrash")}
-                  <ArrowRight className="size-3.5" />
+                  <ArrowRight className="size-3.5 rtl:-scale-x-100" />
                 </Link>
               </Button>
             </Row>

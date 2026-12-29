@@ -50,6 +50,8 @@ export type WorkspaceSettings = {
   new_ticket_notify?: NewTicketNotify;
   /** Where Assignment's followup_keeps_assignee is stored; read and set it through Assignment. Default false. */
   followup_keeps_assignee?: boolean;
+  /** Where Assignment's alert_quotes_message is stored; read and set it through Assignment. Default false. */
+  alert_quotes_message?: boolean;
   /** Where Assignment's chat_mode and chat_skill_id are stored; read and set them through Assignment. */
   chat_assign?: AssignMode;
   chat_assign_skill_id?: string | null;
@@ -156,6 +158,13 @@ export type MemberProfile = {
   /** The personal signature; takes template variables. */
   signature_html: string;
 };
+export type InvitationSetup = {
+  from_user_id: string;
+  teams: { id: string; role: "member" | "observer" }[];
+  sidebar: boolean;
+  max_open_tickets?: number;
+};
+
 export type Invitation = {
   id: string;
   email: string;
@@ -825,6 +834,8 @@ export type Assignment = {
   new_ticket_notify: NewTicketNotify;
   /** settings.followup_keeps_assignee: an email that answers a closed ticket opens a follow-up assigned to that ticket's assignee. Default false. */
   followup_keeps_assignee: boolean;
+  /** settings.alert_quotes_message: new-ticket, customer-reply and thread-reply alerts quote the message, up to 1000 characters with its line breaks, instead of a 140-character excerpt. Default false. */
+  alert_quotes_message: boolean;
   /** settings.chat_assign: live chats' own rule, apart from the team, address and workspace rules; none leaves chats to them. Default none. */
   chat_mode: AssignMode;
   /** settings.chat_assign_skill_id: the skill a member must hold to be given a chat; null for anyone in the pool. Set "" to clear. */
@@ -1555,6 +1566,8 @@ export type TicketPanel = {
   orders_shown?: number;
   /** http: the regular expression (RE2) that finds order and invoice numbers in the ticket for the request's `ticket.references`; empty finds none. */
   reference_pattern?: string;
+  /** http: one emoji or `lucide:<name>` of the app's list (panelIcons.ts); absent or empty wears the globe. */
+  icon?: string;
   enabled: boolean;
   position: number;
   /** error: the last lookup found the credentials refused. */
@@ -3707,9 +3720,12 @@ export type MailThread = {
   category?: string | null;
   /** The AI draft waiting for a person (Ready for review); null otherwise. */
   ai_draft?: MailThreadAIDraft | null;
+  draft?: { draft_id: string; drafted_by: string; saved_at: string } | null;
+  last_sent_id?: string | null;
 };
 
 export type MailThreadAIDraft = {
+  draft_version?: string;
   /** The id the /v1/collab/drafts routes take. */
   draft_id: string;
   /** The AI client's name ("AI draft by <name>"). */
@@ -3760,6 +3776,8 @@ export type MailMessage = {
   sent_by: UserRef | null;
   /** Drafts: the id the /v1/collab/drafts routes take. */
   draft_id?: string | null;
+  draft_version?: string;
+  draft_saved_at?: string;
   /** Drafts an AI key saved and no person has saved since: the key's name, shown "AI draft by" (contracts/collab.md "AI drafts"). */
   drafted_by_ai?: string | null;
   /** The AI draft it is, or was sent from, even once a person took it over (contracts/collab.md "AI draft outcomes"). */
@@ -3830,9 +3848,10 @@ export type MailComment = {
   updated_at: string;
   /** An AI note: the key's name when it added it (contracts/collab.md "AI notes"). */
   ai_note_by?: string | null;
+  automation_by?: string | null;
 };
 
-export type MailCommentQuote = { author: UserRef | null; excerpt: string; ai_note_by?: string | null };
+export type MailCommentQuote = { author: UserRef | null; excerpt: string; ai_note_by?: string | null; automation_by?: string | null };
 
 /** An AI key that skipped a conversation since its last message (contracts/collab.md "AI notes"). */
 export type MailAISkip = { client: string; reason: string; at: string };
@@ -3936,6 +3955,16 @@ export type MailPerson = {
 
 export type MailPersonFile = { thread_id: string; message_id: string; sent_at: string; attachment: MailAttachment };
 
+/** An address on conversations in Sent you see (contracts/collab.md "Recipient suggestions"). */
+export type MailRecipient = {
+  email: string;
+  /** The newest name it has on them; "" none. */
+  name: string;
+  /** The sent conversations it is on, among the newest read. */
+  conversations: number;
+  last_at: string;
+};
+
 export type CollabStatus = {
   enabled: boolean;
   /** Why not: not on the plan, or off on this instance. */
@@ -3990,8 +4019,11 @@ export type SidebarPrefs = {
   mail_list: MailListPlace;
 };
 
-/** Folded sections of a ticket's details column: "properties", "fields", "ollie", "links", "wiki", "side_conversations", "sla", "satisfaction", "customer", "details", "panel:<id>". */
-export type TicketDetailsPrefs = { folded: string[] };
+/**
+ * The member's details column of a ticket: its folded and hidden sections and their order, by
+ * lib/ticketDetails.ts's ids (contracts/collab.md "Ticket details").
+ */
+export type TicketDetailsPrefs = { folded: string[]; order: string[]; hidden: string[] };
 
 export type MailListPlace = "beside" | "hidden";
 

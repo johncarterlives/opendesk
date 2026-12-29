@@ -38,7 +38,7 @@ export function Dot({ tone, className, pulse }: { tone: "ok" | "warn" | "danger"
 export function TagChip({ name, color, onRemove, className }: { name: string; color?: string | null; onRemove?: () => void; className?: string }) {
   const hue = isTone(color) ? color : toneFor(name);
   return (
-    <span className={cn("inline-flex h-[19px] max-w-[140px] shrink-0 items-center gap-1 rounded-sm pl-1.5 text-[10.5px] font-medium", tones[hue].chip, onRemove ? "pr-0.5" : "pr-1.5", className)}>
+    <span className={cn("inline-flex h-[19px] max-w-[140px] shrink-0 items-center gap-1 rounded-sm ps-1.5 text-[10.5px] font-medium", tones[hue].chip, onRemove ? "pe-0.5" : "pe-1.5", className)}>
       <span className={cn("size-1.5 shrink-0 rounded-[2px]", tones[hue].solid)} />
       <span className="truncate">{name}</span>
       {onRemove && (
