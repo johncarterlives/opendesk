@@ -16,7 +16,7 @@ export function DraftRow({ m, composing, onOpen }: { m: MailMessage; composing: 
       onClick={onOpen}
       className="group flex w-full items-center gap-3 rounded-lg border border-dashed border-line-strong bg-surface px-3.5 py-2.5 text-start outline-none transition-colors hover:bg-sunken focus-visible:shadow-[0_0_0_2px_var(--focus)]"
     >
-      <span className="inline-block max-w-[42%] truncate rounded-sm bg-tone-red-soft px-1.5 text-[10.5px] font-medium text-tone-red">
+      <span className="inline-block max-w-[42%] truncate rounded-sm bg-tone-red-soft px-1.5 text-[12px] font-medium leading-5 text-tone-red">
         {m.drafted_by_ai ? t("thread.aiDraftBy", { name: m.drafted_by_ai }) : m.sent_by ? t("thread.draftBy", { name: m.sent_by.name }) : t("composer.draft")}
       </span>
       <span className="min-w-0 flex-1">
@@ -27,8 +27,8 @@ export function DraftRow({ m, composing, onOpen }: { m: MailMessage; composing: 
           {m.snippet || m.subject}
         </span>
       </span>
-      {m.draft_saved_at && <time className="hidden shrink-0 text-[11px] text-fg-4 sm:inline" dateTime={m.draft_saved_at} title={fullDate(m.draft_saved_at)}>{relLong(m.draft_saved_at)}</time>}
-      <span className="flex shrink-0 items-center gap-1 text-[11.5px] text-fg-3 group-hover:text-fg">
+      {m.draft_saved_at && <time className="hidden shrink-0 text-[12px] text-fg-4 sm:inline" dateTime={m.draft_saved_at} title={fullDate(m.draft_saved_at)}>{relLong(m.draft_saved_at)}</time>}
+      <span className="flex shrink-0 items-center gap-1 text-[12px] text-fg-3 group-hover:text-fg">
         <PencilLine className="size-3.5" />
         {m.drafted_by_ai && composing ? t("thread.useDraft") : t("composer.editDraft")}
       </span>
@@ -40,7 +40,7 @@ export function DraftRow({ m, composing, onOpen }: { m: MailMessage; composing: 
   return (
     <div className="flex flex-col gap-1">
       {row}
-      <div className="flex items-center justify-end gap-1.5 text-[11.5px]">
+      <div className="flex items-center justify-end gap-1.5 text-[12px]">
         {/* A person saved over it, so the tag reads "Draft": still say which AI wrote it. */}
         {!m.drafted_by_ai && <span className="truncate text-fg-4">{t("aiFeedback.from", { name: d.client })}</span>}
         <button

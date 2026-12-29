@@ -172,6 +172,7 @@ func TestLogPathLeavesOutSecrets(t *testing.T) {
 		"/v1/phone/hooks/voys/conn-1/":         "/v1/phone/hooks/voys/conn-1/…",
 		"/v1/phone/hooks/aircall/conn-1":       "/v1/phone/hooks/aircall/conn-1",
 		"/v1/phone/connections/conn-1/test":    "/v1/phone/connections/conn-1/test",
+		"/v1/collab/recipients/hidden/a@b.c":   "/v1/collab/recipients/hidden/…",
 		"/v1/tickets/123":                      "/v1/tickets/123",
 		"/v1/tickets/1\r\nlevel=ERROR":         "/v1/tickets/1level=ERROR",
 	} {

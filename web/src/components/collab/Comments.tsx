@@ -76,7 +76,7 @@ function ParentQuote({ c }: { c: MailComment }) {
   const reduce = !!useReducedMotion();
   if (c.parent_deleted) {
     return (
-      <p className="mt-0.5 flex items-center gap-1.5 border-s-2 border-line ps-2 text-[11.5px] italic text-fg-4">
+      <p className="mt-0.5 flex items-center gap-1.5 border-s-2 border-line ps-2 text-[12px] italic text-fg-4">
         <CornerUpLeft aria-hidden className="size-3 shrink-0" />
         {t("comments.parentDeleted")}
       </p>
@@ -90,7 +90,7 @@ function ParentQuote({ c }: { c: MailComment }) {
       type="button"
       onClick={() => showComment(parentId, reduce)}
       aria-label={t("comments.showParent", { name })}
-      className="mt-0.5 flex w-full min-w-0 items-center gap-1.5 rounded-sm border-s-2 border-line-strong py-px ps-2 pe-1 text-start text-[11.5px] text-fg-3 transition-colors duration-150 hover:bg-hover hover:text-fg-2 outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+      className="mt-0.5 flex w-full min-w-0 items-center gap-1.5 rounded-sm border-s-2 border-line-strong py-px ps-2 pe-1 text-start text-[12px] text-fg-3 transition-colors duration-150 hover:bg-hover hover:text-fg-2 outline-none focus-visible:shadow-[0_0_0_2px_var(--focus)]"
     >
       <CornerUpLeft aria-hidden className="size-3 shrink-0 text-fg-4" />
       <span className="shrink-0 font-medium">{name}</span>
@@ -168,7 +168,7 @@ function CommentItem({ c, threadId, canAct, fresh, onReply }: { c: MailComment; 
               <Tooltip content={t("comments.aiNoteVia", { name: c.author?.name ?? t("comments.someone") })}>
                 <span className={cn("truncate text-[12.5px] font-medium", c.ai_note_by && tone[AI_TONE].text)}>{name}</span>
               </Tooltip>
-              <span className={cn("shrink-0 rounded-sm px-1 text-[10px] font-medium leading-4", c.ai_note_by ? [tone[AI_TONE].soft, tone[AI_TONE].text] : "bg-hover text-fg-2")}>
+              <span className={cn("shrink-0 rounded-sm px-1 text-[12px] font-medium leading-[18px]", c.ai_note_by ? [tone[AI_TONE].soft, tone[AI_TONE].text] : "bg-hover text-fg-2")}>
                 {t(c.ai_note_by ? "comments.aiNote" : "comments.automation")}
               </span>
             </>
@@ -176,11 +176,11 @@ function CommentItem({ c, threadId, canAct, fresh, onReply }: { c: MailComment; 
             <span className="truncate text-[12.5px] font-medium">{name}</span>
           )}
           <Tooltip content={fullDate(c.created_at)}>
-            <time dateTime={c.created_at} className="mono shrink-0 text-[10.5px] text-fg-4">
+            <time dateTime={c.created_at} className="mono shrink-0 text-[12px] text-fg-4">
               {relShort(c.created_at)}
             </time>
           </Tooltip>
-          {c.updated_at !== c.created_at && <span className="text-[10.5px] text-fg-4">{t("comments.edited")}</span>}
+          {c.updated_at !== c.created_at && <span className="text-[12px] text-fg-4">{t("comments.edited")}</span>}
           {canAct && !editing && (reply || mine || ownKeyNote || admin) && (
             <span className="ms-auto flex items-center gap-0.5">
               {reply && (
@@ -275,9 +275,9 @@ export function Comments({ detail, onReply }: { detail: MailThreadDetail; onRepl
       <div className="flex items-center gap-1.5">
         <Lock className="size-3 text-fg-3" />
         <h3 className="text-[12px] font-semibold tracking-[-0.01em]">{t("comments.title")}</h3>
-        <Count n={detail.comments.length} className="text-[10.5px] text-fg-4" />
+        <Count n={detail.comments.length} className="text-[12px] text-fg-4" />
       </div>
-      <p className="mt-0.5 text-[11.5px] text-fg-3">{t("comments.hint")}</p>
+      <p className="mt-0.5 text-[12px] text-fg-3">{t("comments.hint")}</p>
       <ul className="mt-3 flex flex-col gap-3">
         <AnimatePresence initial={false} mode="popLayout">
           {detail.comments.map((c) => (
@@ -396,7 +396,7 @@ export const CommentBar = forwardRef<CommentBarHandle, { detail: MailThreadDetai
               transition={barMotion}
               className="overflow-hidden"
             >
-              <div className="flex items-center gap-1.5 border-b border-dashed border-note-line py-1 ps-2.5 pe-1 text-[11.5px] text-fg-3">
+              <div className="flex items-center gap-1.5 border-b border-dashed border-note-line py-1 ps-2.5 pe-1 text-[12px] text-fg-3">
                 <CornerUpLeft aria-hidden className="size-3 shrink-0 text-fg-4" />
                 <p className="min-w-0 flex-1 truncate" data-ph-mask>
                   <span className="font-medium">{t("comments.replyingTo", { name: target.name })}</span> <span className="text-fg-4">{target.excerpt}</span>
@@ -452,7 +452,7 @@ export const CommentBar = forwardRef<CommentBarHandle, { detail: MailThreadDetai
               className="overflow-hidden"
             >
               <div className="flex items-center gap-2 pb-2 ps-[30px] pe-2">
-                <p className="min-w-0 flex-1 truncate text-[11px] text-fg-4">{t("comments.hint")}</p>
+                <p className="min-w-0 flex-1 truncate text-[12px] text-fg-4">{t("comments.hint")}</p>
                 <Button
                   size="xs"
                   variant="ghost"

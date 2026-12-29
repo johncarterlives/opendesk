@@ -23,6 +23,7 @@ import type {
   MailMessage,
   MailMessageDetails,
   MailPerson,
+  MailRecipient,
   MailThread,
   MailThreadAction,
   MailThreadDetail,
@@ -72,6 +73,14 @@ type State = {
 };
 
 const states = new Map<string, State>();
+/** Addresses each member removed from their recipient suggestions, by workspace and member. */
+const hiddenRecipients = new Map<string, Set<string>>();
+const hiddenOf = (ws: WsData) => {
+  const key = `${ws.workspace.id}:${db.meId}`;
+  let set = hiddenRecipients.get(key);
+  if (!set) hiddenRecipients.set(key, (set = new Set()));
+  return set;
+};
 /** Gmail's own copy of each two-way signature, by account id ("Get from Gmail"). */
 const providerSignature = new Map<string, string>();
 /** Gmail's own From name of each address, by account or address id ("Get from Gmail"). */
@@ -1294,6 +1303,43 @@ function personOut(ws: WsData, ctx: Ctx): MailPerson {
   };
 }
 
+/** People on the conversations in Sent you see, matching what was typed (contracts/collab.md "Recipient suggestions"). */
+function recipientsOut(ws: WsData, ctx: Ctx): { data: MailRecipient[] } {
+  const s = state(ws);
+  const q = (ctx.query.get("q") ?? "").trim().toLowerCase();
+  const limit = Math.min(Math.max(Number(ctx.query.get("limit") ?? 8) || 8, 1), 20);
+  if ([...q].length < 2) return { data: [] };
+  const own = (accountId: string) => {
+    const a = s.accounts.find((x) => x.id === accountId);
+    return new Set([a?.email ?? "", ...(a ? rawIdentities(a).map((i) => i.email) : [])].map((e) => e.toLowerCase()));
+  };
+  // The start of the address or of a word of it before the @, of its domain, or of a word of the name.
+  const re = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const inAddress = new RegExp(`^([^@]*[._+-])?${re}|@${re}`);
+  const matches = (email: string, name: string) => inAddress.test(email) || ` ${name.toLowerCase()}`.includes(` ${q}`);
+  const by = new Map<string, MailRecipient>();
+  const hidden = hiddenOf(ws);
+  const rows = visibleThreads(ws)
+    .filter((t) => inRole(s, t, "sent") && !inRole(s, t, "trash") && !inRole(s, t, "spam"))
+    .sort((a, b) => b.last_message_at.localeCompare(a.last_message_at))
+    .slice(0, 2000);
+  for (const t of rows) {
+    const mine = own(t.account_id);
+    for (const p of t.participants) {
+      const email = p.email.trim().toLowerCase();
+      if (!email.includes("@") || mine.has(email) || hidden.has(email) || /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster)([+._@-]|$)/.test(email)) continue;
+      if (!matches(email, p.name)) continue;
+      const r = by.get(email);
+      if (!r) by.set(email, { email, name: p.name, conversations: 1, last_at: t.last_message_at });
+      else {
+        r.conversations++;
+        if (!r.name && p.name) r.name = p.name;
+      }
+    }
+  }
+  return { data: [...by.values()].slice(0, limit) };
+}
+
 function counts(ws: WsData) {
   const s = state(ws);
   const me = db.meId;
@@ -2072,6 +2118,24 @@ export function registerCollab() {
     requireCollab(ctx.ws);
     return personOut(ctx.ws, ctx);
   });
+
+  get("/v1/collab/recipients", (ctx) => {
+    requireCollab(ctx.ws);
+    return recipientsOut(ctx.ws, ctx);
+  });
+
+  const setHidden = (ctx: Ctx, on: boolean) => {
+    requireCollab(ctx.ws);
+    const email = decodeURIComponent(ctx.params.email ?? "").trim().toLowerCase();
+    if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) throw invalid("Enter an email address.");
+    const set = hiddenOf(ctx.ws);
+    if (on && !set.has(email) && set.size >= 1000) throw invalid("You have removed the most addresses from suggestions that opendesk keeps.");
+    if (on) set.add(email);
+    else set.delete(email);
+    return respond(204);
+  };
+  put("/v1/collab/recipients/hidden/:email", (ctx) => setHidden(ctx, true));
+  del("/v1/collab/recipients/hidden/:email", (ctx) => setHidden(ctx, false));
 
   get("/v1/collab/counts", (ctx) => {
     requireCollab(ctx.ws);

@@ -1593,6 +1593,47 @@ too (**Mail layout**), and a client that leaves it out keeps the saved value.
 The list is back once the conversation closes, and `j` / `k` still move through it while hidden.
 Narrower screens always open a conversation in place of the list.
 
+## Recipient suggestions
+
+To, Cc and Bcc suggest, as Gmail and Outlook do, the people the caller's accounts have written to,
+whether or not they are contacts. `GET /v1/collab/recipients?q=&limit=` lists the people on the
+conversations in Sent the caller sees ("Who sees what") whose address, a word of it before the `@` or
+its domain starts with `q`, or who have a word of their name starting with `q`:
+
+```ts
+interface MailRecipient {
+  email: string                // lower case
+  name: string                 // the newest name it has on those conversations ("" none)
+  conversations: number        // the sent conversations it is on, among those read
+  last_at: string              // the newest of them
+}
+```
+
+- Newest first, then the most conversations; `limit` 1..20, 8 by default. `q` shorter than 2
+  characters answers none.
+- Reads the newest 2,000 conversations in Sent the caller sees, trash and spam left out, and only
+  what opendesk has synced ("Sync", "History"): mail sent from opendesk and from the provider's own
+  app alike. Nothing is read at the provider. A private account suggests to its owner alone.
+- Leaves out each account's own addresses (its address and "Addresses") on its own conversations,
+  and automated ones (`noreply`, `no-reply`, `donotreply`, `do-not-reply`, `mailer-daemon`,
+  `postmaster`). Another account's address on a conversation is a person to write to.
+- The web composer lists the conversation's people first, then these, then the workspace's
+  contacts, each address once.
+- In the web composer an address turns back into text to be fixed in its place. Send always takes the
+  address as fixed, and while To, Cc or Bcc holds text that is not an address it says so and sends nothing.
+- **Removing one** (a misspelled address once sent, for example): `PUT /v1/collab/recipients/hidden/{email}`
+  leaves it out of the caller's own suggestions, for every account they see; `DELETE` suggests it again.
+  Both answer `204`, hiding one already hidden too. Nobody else's suggestions change, nor the mail or
+  anything at the provider, and sending to it again does not bring it back. At most 1,000 per member
+  (`422 validation_failed` past that). In the web composer each suggestion from Sent has a remove
+  button (shown on hover and on the active row; Shift+Delete on the active row), with Undo.
+
+The web composer's addresses are chips. A chip turns back into text in its place to fix it: click it,
+or Enter or F2 on it (the arrow keys move between the chips and the field), or Backspace in the empty
+field for the last one. Enter, Tab, `,`, `;` or leaving it puts the fixed address in its place (an
+emptied one is removed); Escape puts the original back; an invalid one stays open with the error.
+Delete or Backspace on a chip, or its `×`, removes it.
+
 ## Endpoints
 
 Every route needs a user session (`auth.KindUser`) and membership. "see": the caller sees the
@@ -1630,6 +1671,8 @@ account or conversation; "act": sees it and is agent or above; "manage": "Who se
 | GET | `/v1/collab/counts` | member | `{boxes: {inbox, unread, shared, assigned, mentions, drafts, needs_action, snoozed, ai_review, spam}: number, accounts: Record<id, number>, folders: Record<id, number>, assigned: Record<account id, number>, addresses: Record<id, Record<address, number>>, categories: Record<account id, Record<key, number>>, ai_review: Record<account id, number>, spam: Record<account id, number>}`: unread conversations; `inbox`, `unread`, `accounts`, `addresses` and `categories` leave out snoozed ones, as their lists do ("Snooze"); `shared` and `assigned` count those still in an inbox, `needs_action`, `snoozed` and `ai_review` those in an inbox or Sent, `mentions` every conversation the box lists, `drafts` every draft conversation, `spam` the unread ones in spam ("Spam beside Needs action"); `ai_review` and `spam` (`boxes.ai_review` and `boxes.spam` by account) list only accounts with some (missing = 0); `folders` lists only folders with unread conversations, and `assigned` (`boxes.assigned` by account) only accounts with some (missing = 0); `addresses`, for each account with addresses besides its own, the unread conversations in its inbox with each of its addresses (its own included, lower case) on a message, matched like `to=` (missing = 0); `categories`, for each split account, the unread conversations in its inbox by category key, `primary` included (missing = 0) |
 | GET | `/v1/collab/threads/{id}` | see | `MailThreadDetail` |
 | GET | `/v1/collab/person` | member | `?email=&exclude=&limit=` → `MailPerson` ("People"); `422 validation_failed` for an address that is not one |
+| GET | `/v1/collab/recipients` | member | `?q=&limit=` → `{data: MailRecipient[]}` ("Recipient suggestions") |
+| PUT, DELETE | `/v1/collab/recipients/hidden/{email}` | member | → `204`: leave the address out of the caller's own suggestions, or suggest it again ("Recipient suggestions"); `422 validation_failed` for an address that is not one, or past 1,000 hidden |
 | POST | `/v1/collab/threads/actions` | act | `{thread_ids: string[1..100], action, folder_id?, category?, until?}` → `{threads: MailThread[]}`. `done`, `needs_action` and `snooze` are available only for a shared account with handling enabled and do not create a provider job; `snooze` needs `until` in the future ("Snooze"). Threads the caller cannot act on are `404` (all or nothing). `categorize` needs a `category` every one of their accounts has (`422 validation_failed`) |
 | GET | `/v1/collab/categories` | member | `MailCategorySettings` ("Categories") |
 | PUT | `/v1/collab/categories/workspace` | admin | `{enabled, categories?, locked?}` → `MailCategorySettings`. Categories: 2..10, `primary` first, keys and names once each (`422 validation_failed`); names through `internal/displayname`. Each account sorts again only what the change can affect ("What a change sorts again") |
@@ -1936,6 +1979,8 @@ in-app and push like other notifications, emailed by the member's notification p
   (`migrations/000636_collab.up.sql`), `collab_identities` (`migrations/000654_collab_identities.up.sql`,
   with `collab_threads.addresses`: every address on its messages, lower case, newest first, at most 100,
   and `collab_messages.delivered_to`). Everything is the workspace's and is deleted with it.
+- `collab_hidden_recipients` (`migrations/000817_collab_hidden_recipients.up.sql`): the addresses each
+  member removed from their own recipient suggestions, lower case; deleted with the workspace or the user.
 - `collab_history` (one row per account: the latest history import, its scope, place and counts;
   `migrations/000662_collab_history.up.sql`, with `collab_messages.size`, the generated
   `collab_messages.search`, `collab_accounts.stored_bytes` and `subscriptions.collab_storage_override`).

@@ -229,7 +229,7 @@ export function FollowUpNotice({ threadId, followUp, canAct }: { threadId: strin
   const text = followUp.body_html && !isBlankHtml(followUp.body_html) ? followUp.body_html : "";
   return (
     <div className="px-1" data-testid="follow-up-notice">
-      <div className="flex min-h-7 min-w-0 items-center gap-1.5 text-[11.5px] text-tone-blue">
+      <div className="flex min-h-7 min-w-0 items-center gap-1.5 text-[12px] text-tone-blue">
         <Repeat className="size-3 shrink-0" aria-hidden />
         <Tooltip content={fullDate(followUp.due_at)}>
           <span className="min-w-0 truncate">{line}</span>
