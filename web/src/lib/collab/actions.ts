@@ -38,12 +38,12 @@ export function applyAction(t: MailThread, action: MailThreadAction, folderId?: 
   }
 }
 
-/** Where a list is: a box, or a folder with the role it has (null for a user folder). */
-export type ListPlace = { box: string | null; folderId: string | null; folderRole: MailFolder["role"]; category?: string };
+/** Where a list is: a box, or a folder with the role it has (null for a user folder). `open`: it lists open work only. */
+export type ListPlace = { box: string | null; folderId: string | null; folderRole: MailFolder["role"]; category?: string; open?: boolean };
 
 export function listPlace(q: CollabThreadQuery, folders: MailFolder[]): ListPlace {
   if (q.folder_id) return { box: null, folderId: q.folder_id, folderRole: folders.find((f) => f.id === q.folder_id)?.role ?? null };
-  return { box: q.box ?? "inbox", folderId: null, folderRole: null, category: q.category };
+  return { box: q.box ?? "inbox", folderId: null, folderRole: null, category: q.category, open: q.open };
 }
 
 /**
@@ -56,7 +56,7 @@ export function leavesList(action: MailThreadAction, place: ListPlace, targetFol
     case "categorize":
       return !!place.category && place.category !== category;
     case "archive":
-      return where === "inbox" || where === "unread";
+      return where === "inbox" || where === "unread" || !!place.open;
     case "trash":
       return where !== "trash";
     case "spam":
@@ -67,16 +67,16 @@ export function leavesList(action: MailThreadAction, place: ListPlace, targetFol
       return where === "archive" || where === "trash" || where === "spam";
     case "move":
       if (place.folderId) return place.folderId !== targetFolder;
-      return where === "inbox" || where === "unread";
+      return where === "inbox" || where === "unread" || !!place.open;
     case "unlabel":
       return !!place.folderId && place.folderId === targetFolder;
     case "done":
-      return where === "needs_action" || where === "snoozed";
+      return where === "needs_action" || where === "snoozed" || !!place.open;
     case "needs_action":
       return where === "snoozed";
     case "snooze":
       // Inbox and Unread hide a snoozed conversation until it wakes (GH#728); a folder keeps it.
-      return where === "needs_action" || place.box === "inbox" || place.box === "unread";
+      return where === "needs_action" || place.box === "inbox" || place.box === "unread" || !!place.open;
     default:
       return false;
   }
