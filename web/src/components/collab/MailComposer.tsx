@@ -482,6 +482,8 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
   };
   useEffect(() => () => uploads.forEach((u) => u.preview && URL.revokeObjectURL(u.preview)), []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Text in To, Cc or Bcc that is not an address: Send asks for it to be fixed rather than leaving that person out.
+  const invalid = useRef<{ to?: string | null; cc?: string | null; bcc?: string | null }>({});
   const recipients = draft.to.length + draft.cc.length + draft.bcc.length;
   const busy = uploads.some((u) => u.status === "uploading");
   const { data: workspace } = useQuery(q.workspace());
@@ -543,6 +545,8 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
     if (send.isPending || holding.current || conflicted.current || replyChanged) return;
     if (snoozeUntil && snoozeUnavailable) return;
     if (busy) return toast.error(t("composer.waitUploads"));
+    const wrong = invalid.current.to || invalid.current.cc || invalid.current.bcc;
+    if (wrong) return toast.error(t("composer.invalid", { value: wrong }));
     if (!recipients) return toast.error(t("composer.needRecipient"));
     if (recipients > 100) return toast.error(t("composer.tooMany"));
     // Nothing written above the quote and signature: asked first, as Gmail does. Send sits where Reply
@@ -759,9 +763,9 @@ export function MailComposer({ ref, variant, threadId, lastSentId, accounts, acc
           )}
         </div>
       )}
-      <RecipientField label={t("composer.to")} values={draft.to} onChange={(to) => edit({ to })} suggestions={suggestions} autoFocus={autoFocus && !draft.to.length} end={ccToggles} onSubmit={() => void submit()} />
-      {draft.showCc && <RecipientField label={t("composer.cc")} values={draft.cc} onChange={(cc) => edit({ cc })} suggestions={suggestions} autoFocus={opened.current === "cc"} onSubmit={() => void submit()} />}
-      {draft.showBcc && <RecipientField label={t("composer.bcc")} values={draft.bcc} onChange={(bcc) => edit({ bcc })} suggestions={suggestions} autoFocus={opened.current === "bcc"} onSubmit={() => void submit()} />}
+      <RecipientField label={t("composer.to")} onInvalid={(v) => void (invalid.current.to = v)} values={draft.to} onChange={(to) => edit({ to })} suggestions={suggestions} autoFocus={autoFocus && !draft.to.length} end={ccToggles} onSubmit={() => void submit()} />
+      {draft.showCc && <RecipientField label={t("composer.cc")} onInvalid={(v) => void (invalid.current.cc = v)} values={draft.cc} onChange={(cc) => edit({ cc })} suggestions={suggestions} autoFocus={opened.current === "cc"} onSubmit={() => void submit()} />}
+      {draft.showBcc && <RecipientField label={t("composer.bcc")} onInvalid={(v) => void (invalid.current.bcc = v)} values={draft.bcc} onChange={(bcc) => edit({ bcc })} suggestions={suggestions} autoFocus={opened.current === "bcc"} onSubmit={() => void submit()} />}
       {showSubject && (
         <div className="flex min-h-8 items-center gap-2 border-b border-line-soft px-3">
           <label htmlFor={`subject-${threadId ?? "new"}`} className="min-w-9 shrink-0 text-xs text-fg-3">

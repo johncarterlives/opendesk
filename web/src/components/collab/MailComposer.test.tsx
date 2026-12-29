@@ -219,6 +219,48 @@ describe("Send after the draft is saved", () => {
     await act(async () => void (await releaseSend("d1")));
   });
 
+  const enter = (el: HTMLElement) => act(async () => {
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true, cancelable: true }));
+  });
+  const write = (el: HTMLInputElement, text: string) => act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, text);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const fix = async (email: string, text: string) => {
+    await act(async () => host.querySelector<HTMLButtonElement>(`button[aria-label="Edit ${email}"]`)!.click());
+    const input = host.querySelector<HTMLInputElement>(`input[aria-label="Edit ${email}"]`)!;
+    await write(input, text);
+    return input;
+  };
+
+  it("sends to the address as fixed when Send is pressed from the keyboard in it", async () => {
+    const { sendDraft } = await open(0);
+    await enter(await fix("a@x.test", "b@x.test"));
+    expect(sendDraft).toHaveBeenCalledTimes(1);
+    expect(sendDraft.mock.calls[0][1]).toMatchObject({ to: ["b@x.test"] });
+  });
+
+  it("sends to an address typed just before Send is pressed from the keyboard", async () => {
+    const { sendDraft } = await open(0);
+    const to = host.querySelector<HTMLInputElement>('input[role="combobox"]')!;
+    await write(to, "b@x.test");
+    await enter(to);
+    expect(sendDraft.mock.calls[0][1]).toMatchObject({ to: ["a@x.test", "b@x.test"] });
+  });
+
+  it("sends nothing while a recipient is not an address", async () => {
+    const { sendDraft, clickSend } = await open(0);
+    const input = await fix("a@x.test", "b at x");
+    await act(async () => input.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+    await clickSend();
+    expect(sendDraft).not.toHaveBeenCalled();
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("is not an email address");
+    await write(input, "b@x.test");
+    await act(async () => input.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+    await clickSend();
+    expect(sendDraft.mock.calls[0][1]).toMatchObject({ to: ["b@x.test"] });
+  });
+
   it("sends the saved draft with no body when there is no undo window", async () => {
     const { update, sendDraft, onSent, clickSend } = await open(0);
     await clickSend();

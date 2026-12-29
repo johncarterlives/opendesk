@@ -1596,6 +1596,8 @@ interface MailRecipient {
   `postmaster`). Another account's address on a conversation is a person to write to.
 - The web composer lists the conversation's people first, then these, then the workspace's
   contacts, each address once.
+- In the web composer an address turns back into text to be fixed in its place. Send always takes the
+  address as fixed, and while To, Cc or Bcc holds text that is not an address it says so and sends nothing.
 - **Removing one** (a misspelled address once sent, for example): `PUT /v1/collab/recipients/hidden/{email}`
   leaves it out of the caller's own suggestions, for every account they see; `DELETE` suggests it again.
   Both answer `204`, hiding one already hidden too. Nobody else's suggestions change, nor the mail or

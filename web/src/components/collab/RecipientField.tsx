@@ -6,7 +6,9 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Direction } from "radix-ui";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "@/lib/api/endpoints";
 import type { MailAddress } from "@/lib/api/types";
@@ -29,6 +31,7 @@ export function RecipientField({
   autoFocus,
   end,
   onSubmit,
+  onInvalid,
 }: {
   label: string;
   values: string[];
@@ -38,15 +41,18 @@ export function RecipientField({
   autoFocus?: boolean;
   end?: ReactNode;
   onSubmit?: () => void;
+  /** Told what stands in the field that is not an address, and null once nothing does: Send waits for it. */
+  onInvalid?: (value: string | null) => void;
 }) {
   const { t } = useTranslation("collab");
   const qc = useQueryClient();
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  // The chip being fixed, back to text in its place.
-  const [edit, setEdit] = useState<{ i: number; text: string } | null>(null);
+  // What was typed that is not an address.
+  const [wrong, setWrong] = useState<string | null>(null);
+  // The chip being fixed (by its address, as others can go meanwhile), back to text in its place.
+  const [edit, setEdit] = useState<{ email: string; text: string; wrong?: string } | null>(null);
   // Removed from suggestions here, before the list refetches without them.
   const [hiddenNow, setHiddenNow] = useState<ReadonlySet<string>>(() => new Set());
   const inputRef = useRef<HTMLInputElement>(null);
@@ -70,12 +76,30 @@ export function RecipientField({
     staleTime: 30_000,
   });
 
-  const editing = edit?.i ?? -1;
+  const editing = edit ? values.indexOf(edit.email) : -1;
+  const edited = editing < 0 ? null : edit;
+  const editedEmail = edited?.email;
   useEffect(() => {
-    if (editing < 0) return;
+    if (!editedEmail) return;
     editRef.current?.focus();
     editRef.current?.select();
-  }, [editing]);
+  }, [editedEmail]);
+
+  const invalid = edited?.wrong ?? wrong;
+  const error = invalid ? t("composer.invalid", { value: invalid }) : null;
+  const callbacks = useRef({ onSubmit, onInvalid });
+  callbacks.current = { onSubmit, onInvalid };
+  useLayoutEffect(() => callbacks.current.onInvalid?.(invalid), [invalid]);
+  useLayoutEffect(() => () => callbacks.current.onInvalid?.(null), []);
+  // Send from the keyboard: the address just finished is in the mail before it goes.
+  const finishAndSubmit = (finish: () => void) => {
+    flushSync(finish);
+    callbacks.current.onSubmit?.();
+  };
+  // Left and right follow the reading direction.
+  const rtl = Direction.useDirection() === "rtl";
+  const back = rtl ? "ArrowRight" : "ArrowLeft";
+  const forward = rtl ? "ArrowLeft" : "ArrowRight";
 
   const taken = useMemo(() => new Set(values.map(normEmail)), [values]);
   const options = useMemo(() => {
@@ -100,48 +124,45 @@ export function RecipientField({
     const fresh = valid.filter((e) => !taken.has(normEmail(e)));
     if (fresh.length) onChange([...values, ...fresh]);
     setText(invalid.join(" "));
-    setError(invalid.length ? t("composer.invalid", { value: invalid[0] }) : null);
+    setWrong(invalid[0] ?? null);
   };
   const pick = (a: MailAddress) => {
     onChange([...values, a.email]);
     setText("");
-    setError(null);
+    setWrong(null);
     setIndex(0);
     inputRef.current?.focus();
   };
 
   // Fixing a chip: its text replaces it in place; emptied, it goes; invalid, it stays open.
-  const startEdit = (i: number) => {
+  const startEdit = (email: string) => {
+    // One at a time: an address still being fixed is finished first.
+    if (edited) return editRef.current?.focus();
     settled.current = false;
-    setEdit({ i, text: values[i] });
+    setEdit({ email, text: email });
     setOpen(false);
-    setError(null);
   };
   const commitEdit = () => {
-    if (!edit) return true;
-    const rest = values.filter((_, j) => j !== edit.i);
-    const raw = edit.text.trim();
-    if (raw) {
+    if (!edited) return true;
+    const raw = edited.text.trim();
+    if (raw !== edited.email) {
       const { valid, invalid } = parseAddressList(raw);
       if (invalid.length) {
-        setError(t("composer.invalid", { value: invalid[0] }));
+        setEdit({ ...edited, wrong: invalid[0] });
         return false;
       }
+      const rest = values.filter((v) => v !== edited.email);
       const others = new Set(rest.map(normEmail));
       const fresh = valid.filter((e) => !others.has(normEmail(e)));
-      onChange([...rest.slice(0, edit.i), ...fresh, ...rest.slice(edit.i)]);
-    } else {
-      onChange(rest);
+      onChange([...rest.slice(0, editing), ...fresh, ...rest.slice(editing)]);
     }
     settled.current = true;
     setEdit(null);
-    setError(null);
     return true;
   };
   const cancelEdit = () => {
     settled.current = true;
     setEdit(null);
-    setError(null);
     inputRef.current?.focus();
   };
 
@@ -154,15 +175,15 @@ export function RecipientField({
   const chipKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     if (e.key === "Enter" || e.key === "F2") {
       e.preventDefault();
-      startEdit(i);
+      startEdit(values[i]);
     } else if (e.key === "Backspace" || e.key === "Delete") {
       e.preventDefault();
       onChange(values.filter((_, j) => j !== i));
       requestAnimationFrame(() => focusChip(e.key === "Backspace" ? i - 1 : i));
-    } else if (e.key === "ArrowLeft") {
+    } else if (e.key === back) {
       e.preventDefault();
       focusChip(i - 1);
-    } else if (e.key === "ArrowRight") {
+    } else if (e.key === forward) {
       e.preventDefault();
       focusChip(i + 1);
     }
@@ -211,16 +232,15 @@ export function RecipientField({
         <span className="w-9 shrink-0 text-xs text-fg-3">{label}</span>
         <div ref={chipsRef} className="flex min-w-0 flex-1 flex-wrap items-center gap-1 py-1">
           {values.map((v, i) =>
-            i === editing && edit ? (
+            i === editing && edited ? (
               <input
                 key={`edit-${v}`}
                 ref={editRef}
-                value={edit.text}
+                value={edited.text}
                 aria-label={t("composer.editRecipient", { email: v })}
-                aria-invalid={!!error}
+                aria-invalid={!!edited.wrong}
                 onChange={(e) => {
-                  setEdit({ i, text: e.target.value });
-                  setError(null);
+                  setEdit({ email: v, text: e.target.value });
                 }}
                 onBlur={() => {
                   if (!settled.current) void commitEdit();
@@ -234,7 +254,7 @@ export function RecipientField({
                   }
                   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
                     e.preventDefault();
-                    if (commitEdit()) onSubmit?.();
+                    finishAndSubmit(() => void commitEdit());
                     return;
                   }
                   if (e.key === "Enter" || e.key === "Tab" || e.key === "," || e.key === ";") {
@@ -243,7 +263,7 @@ export function RecipientField({
                   }
                 }}
                 // The text's width plus the padding, so the start of a long address is not cut off.
-                style={{ width: `calc(${Math.max(edit.text.length, 12) + 1}ch + 0.75rem)` }}
+                style={{ width: `calc(${Math.max(edited.text.length, 12) + 1}ch + 0.75rem)` }}
                 className="mono h-5 max-w-full rounded-sm bg-surface px-1.5 text-[11.5px] outline-none ring-1 ring-line-strong focus-visible:shadow-none"
                 data-ph-mask
               />
@@ -256,7 +276,7 @@ export function RecipientField({
                   aria-label={t("composer.editRecipient", { email: v })}
                   onClick={(e) => {
                     e.stopPropagation();
-                    startEdit(i);
+                    startEdit(v);
                   }}
                   onKeyDown={(e) => chipKey(e, i)}
                   className="cursor-text rounded-xs"
@@ -286,12 +306,12 @@ export function RecipientField({
             aria-controls={listId}
             aria-autocomplete="list"
             aria-label={label}
-            aria-invalid={!!error && !edit}
+            aria-invalid={!!wrong}
             onChange={(e) => {
               setText(e.target.value);
               setOpen(true);
               setIndex(0);
-              setError(null);
+              setWrong(null);
             }}
             onFocus={() => setOpen(true)}
             onBlur={() => {
@@ -308,8 +328,7 @@ export function RecipientField({
             onKeyDown={(e) => {
               if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
                 e.preventDefault();
-                if (text.trim()) commit();
-                onSubmit?.();
+                finishAndSubmit(() => text.trim() && commit());
                 return;
               }
               if (showList && e.key === "ArrowDown") {
@@ -333,7 +352,7 @@ export function RecipientField({
                 setOpen(false);
                 return;
               }
-              if (e.key === "ArrowLeft" && values.length && e.currentTarget.selectionStart === 0 && e.currentTarget.selectionEnd === 0) {
+              if (e.key === back && values.length && e.currentTarget.selectionStart === 0 && e.currentTarget.selectionEnd === 0) {
                 e.preventDefault();
                 focusChip(values.length - 1);
                 return;
@@ -352,7 +371,7 @@ export function RecipientField({
               // Backspace in the empty field fixes the last address rather than dropping it whole.
               if (e.key === "Backspace" && !text && values.length) {
                 e.preventDefault();
-                startEdit(values.length - 1);
+                startEdit(values[values.length - 1]);
               }
             }}
             placeholder={values.length ? "" : "name@example.com"}

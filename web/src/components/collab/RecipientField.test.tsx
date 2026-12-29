@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act } from "react";
+import { Direction } from "radix-ui";
+import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n";
@@ -57,6 +58,28 @@ async function show(values: string[]) {
   return onChange;
 }
 
+/** The field as a composer holds it: what it changes comes back to it. */
+async function live(start: string[], dir: "ltr" | "rtl" = "ltr") {
+  let now = start;
+  function Held() {
+    const [values, setValues] = useState(start);
+    now = values;
+    return <RecipientField label="To" values={values} onChange={setValues} />;
+  }
+  await act(async () =>
+    root.render(
+      <Direction.Provider dir={dir}>
+        <QueryClientProvider client={new QueryClient()}>
+          <TooltipProvider>
+            <Held />
+          </TooltipProvider>
+        </QueryClientProvider>
+      </Direction.Provider>,
+    ),
+  );
+  return () => now;
+}
+
 const field = () => container.querySelector<HTMLInputElement>('input[role="combobox"]')!;
 const editor = () => container.querySelector<HTMLInputElement>('input[aria-label^="Edit "]');
 const chip = (email: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="Edit ${email}"]`)!;
@@ -105,6 +128,34 @@ describe("RecipientField", () => {
     expect(editor()?.value).toBe("larry at domain");
     expect(container.querySelector('[role="alert"]')?.textContent).toContain("is not an email address");
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("fixes the address it opened when another one is removed meanwhile", async () => {
+    const values = await live(["a@x.test", "larry@domian.test", "c@x.test"]);
+    await act(async () => chip("larry@domian.test").click());
+    await type(editor()!, "larry at domain");
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove a@x.test"]')!.click());
+    expect(editor()?.value).toBe("larry at domain");
+    await type(editor()!, "larry@domain.test");
+    await key(editor()!, "Enter");
+    expect(values()).toEqual(["larry@domain.test", "c@x.test"]);
+  });
+
+  it("finishes one address before the next is opened", async () => {
+    await live(["larry@domian.test", "c@x.test"]);
+    await act(async () => chip("larry@domian.test").click());
+    await type(editor()!, "larry at domain");
+    await act(async () => chip("c@x.test").click());
+    expect(editor()?.value).toBe("larry at domain");
+  });
+
+  it.each([["ltr", "ArrowLeft"], ["rtl", "ArrowRight"]] as const)("reaches the addresses before the field in %s with %s", async (dir, back) => {
+    await live(["a@x.test", "c@x.test"], dir);
+    await act(async () => field().focus());
+    await key(field(), back);
+    expect(document.activeElement).toBe(chip("c@x.test"));
+    await key(chip("c@x.test"), back);
+    expect(document.activeElement).toBe(chip("a@x.test"));
   });
 
   it("fixes the last address on Backspace in the empty field instead of dropping it", async () => {
