@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { BookOpen, ExternalLink, Folder, FolderPlus, Library, MoreHorizontal, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { BookOpen, ChevronDown, ExternalLink, Eye, Folder, FolderPlus, Library, MoreHorizontal, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
+import { memo, useEffect, useState } from "react";
 import { PageHeader, Stat, StatStrip } from "@/components/layout";
 import { Avatar } from "@/components/ui/avatar";
 import { ArticleStatus } from "@/components/kb/ArticleStatus";
@@ -12,12 +12,13 @@ import { Field, SearchInput, Textarea, TextInput } from "@/components/ui/input";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { Segmented } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip } from "@/components/ui/tooltip";
 import { useConfirm } from "@/components/ui/confirm";
 import { toast } from "@/components/ui/toast";
 import { useDebounced } from "@/components/contacts/hooks";
 import { api } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
-import type { KbCollection } from "@/lib/api/types";
+import type { KbArticle, KbCollection } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { compact, fullDate, relShort } from "@/lib/format";
 import { tone, type Tone } from "@/lib/tones";
@@ -45,6 +46,40 @@ const cols =
 const md = "hidden md:flex";
 const xl = "hidden xl:flex";
 
+/** Past this many rows the list stands still: animating each of them stalls the page. */
+const ANIMATED_ROWS = 100;
+
+/** Collections shown before the rest fold away: with "All articles", two rows of four. */
+const COLLECTIONS_SHOWN = 7;
+
+/** Whether every collection shows, remembered per browser. */
+function useAllCollections(): [boolean, (next: boolean) => void] {
+  const [all, setAll] = useState(() => {
+    try {
+      return localStorage.getItem("od-kb-collections") === "all";
+    } catch {
+      return false;
+    }
+  });
+  const set = (next: boolean) => {
+    setAll(next);
+    try {
+      if (next) localStorage.setItem("od-kb-collections", "all");
+      else localStorage.removeItem("od-kb-collections");
+    } catch {
+      /* storage unavailable: kept while the page is open */
+    }
+  };
+  return [all, set];
+}
+
+/** The collections a brand filter shows, in their order. */
+function sortCollections(collections: KbCollection[] | undefined, brand: string | undefined): KbCollection[] {
+  return [...(collections ?? [])]
+    .filter((c) => !brand || !c.brand_id || c.brand_id === brand)
+    .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
+}
+
 export default function KbPage() {
   const { t } = useTranslation("kb");
   const search = route.useSearch();
@@ -56,6 +91,7 @@ export default function KbPage() {
   const [term, setTerm] = useState(search.q ?? "");
   const debounced = useDebounced(term, 250);
   const [editing, setEditing] = useState<KbCollection | "new" | null>(null);
+  const [allCollections, setAllCollections] = useAllCollections();
 
   useEffect(() => {
     if ((debounced || undefined) === search.q) return;
@@ -69,9 +105,7 @@ export default function KbPage() {
   const collections = useQuery(q.kbCollections());
   const articles = useQuery(q.kbArticles({ collection_id: search.collection, status: search.status, q: search.q, for_brand_id: search.brand }));
   const all = useQuery(q.kbArticles({ for_brand_id: search.brand }));
-  const sorted = [...(collections.data ?? [])]
-    .filter((c) => !search.brand || !c.brand_id || c.brand_id === search.brand)
-    .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
+  const sorted = sortCollections(collections.data, search.brand);
   // A pill names the brand of a collection or article that belongs to one, once there are two brands.
   const pillFor = (id: string | null | undefined) => (multiBrand ? brandOf(id) : undefined);
   const helpBrand = brandFilter ?? defaultBrand;
@@ -83,7 +117,13 @@ export default function KbPage() {
         : defaultHelpUrl(ws.slug)
       : null;
   const current = sorted.find((c) => c.id === search.collection);
-  const collectionName = (id: string | null) => sorted.find((c) => c.id === id)?.name;
+  const foldable = sorted.length > COLLECTIONS_SHOWN;
+  let shown = sorted;
+  if (foldable && !allCollections) {
+    shown = sorted.slice(0, COLLECTIONS_SHOWN);
+    // The open collection stays in sight.
+    if (current && !shown.includes(current)) shown = [...shown.slice(0, -1), current];
+  }
   const everything = all.data ?? [];
   const published = everything.filter((a) => a.status === "published");
   const views = published.reduce((n, a) => n + a.views, 0);
@@ -153,7 +193,7 @@ export default function KbPage() {
               </Button>
             )}
           </div>
-          <nav aria-label={t("collections")} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <nav id="kb-collections" aria-label={t("collections")} className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             <CollectionTile
               active={!search.collection}
               name={t("allArticles")}
@@ -166,14 +206,16 @@ export default function KbPage() {
             />
             {collections.isLoading
               ? [0, 1, 2].map((i) => (
-                  <div key={i} className="flex h-[118px] flex-col gap-3 rounded-lg border border-line p-4">
-                    <Skeleton className="size-7 rounded-md" />
-                    <Skeleton className="h-3 w-1/2" />
-                    <Skeleton className="h-2.5 w-3/4 opacity-60" />
+                  <div key={i} className="flex h-[52px] items-center gap-2.5 rounded-lg border border-line px-3">
+                    <Skeleton className="size-7 shrink-0 rounded-md" />
+                    <span className="flex flex-1 flex-col gap-1.5">
+                      <Skeleton className="h-2.5 w-1/2" />
+                      <Skeleton className="h-2 w-1/3 opacity-60" />
+                    </span>
                   </div>
                 ))
-              : sorted.map((c) => (
-                  <div key={c.id} className="group/c relative">
+              : shown.map((c, i) => (
+                  <div key={c.id} className={cn("group/c relative min-w-0", i >= COLLECTIONS_SHOWN && "animate-rise-in")}>
                     <CollectionTile
                       active={search.collection === c.id}
                       name={c.name}
@@ -185,6 +227,7 @@ export default function KbPage() {
                       icon={<Folder />}
                       hue={collectionTone(sorted, c.id)}
                       brand={pillFor(c.brand_id)}
+                      menu={canEdit}
                     />
                     {canEdit && (
                       <CollectionMenu
@@ -196,6 +239,19 @@ export default function KbPage() {
                   </div>
                 ))}
           </nav>
+          {foldable && (
+            <Button
+              size="xs"
+              variant="ghost"
+              className="mt-2"
+              aria-expanded={allCollections}
+              aria-controls="kb-collections"
+              icon={<ChevronDown className={cn("size-3.5 transition-transform duration-150", allCollections && "rotate-180")} />}
+              onClick={() => setAllCollections(!allCollections)}
+            >
+              {allCollections ? t("showFewerCollections") : t("showAllCollections", { count: sorted.length })}
+            </Button>
+          )}
         </section>
 
         <div className="sticky top-0 z-20">
@@ -272,61 +328,7 @@ export default function KbPage() {
             />
           )
         ) : (
-          <div role="list" className="pb-10">
-            <PresenceList>
-              {articles.data.map((a) => {
-                const cname = collectionName(a.collection_id);
-                const pill = pillFor(articleBrandId(a, collections.data));
-                return (
-                  <PresenceRow key={a.id}>
-                  <div role="listitem">
-                    <Link
-                      to="/kb/articles/$articleId"
-                      params={{ articleId: a.id }}
-                      search={{ collection: undefined }}
-                      className={`${cols} min-h-14 border-b border-line-soft px-4 py-2.5 transition-colors duration-100 hover:bg-sunken md:px-5`}
-                    >
-                      <span className="min-w-0">
-                        <span className="flex min-w-0 items-center gap-2">
-                          <span className="truncate text-[13px] font-medium">{a.title || t("untitled")}</span>
-                          {pill && <BrandChip brand={pill} />}
-                        </span>
-                        <span className="mt-0.5 block truncate text-xs text-fg-3">{a.excerpt || t("noExcerpt")}</span>
-                      </span>
-                      <span className={`min-w-0 items-center gap-2 ${md}`}>
-                        {cname ? (
-                          <>
-                            <span className={cn("size-2 shrink-0 rounded-xs", tone[collectionTone(sorted, a.collection_id)].solid)} />
-                            <span className="truncate text-[12.5px] text-fg-2">{cname}</span>
-                          </>
-                        ) : (
-                          <span className="text-[12.5px] text-fg-4">{t("noCollection")}</span>
-                        )}
-                      </span>
-                      <span>
-                        <ArticleStatus status={a.status} />
-                      </span>
-                      <span className={`mono justify-end text-xs tabular-nums text-fg-2 ${md}`}>{a.status === "published" ? compact(a.views) : <span className="text-fg-4">–</span>}</span>
-                      <span className={`min-w-0 items-center gap-2 ${xl}`}>
-                        {a.author ? (
-                          <>
-                            <Avatar name={a.author.name} src={a.author.avatar_url} size="sm" />
-                            <span className="truncate text-[12.5px] text-fg-2">{a.author.name}</span>
-                          </>
-                        ) : (
-                          <span className="text-fg-4">–</span>
-                        )}
-                      </span>
-                      <span className={`mono justify-end text-[11px] text-fg-3 ${xl}`} title={fullDate(a.updated_at)}>
-                        {relShort(a.updated_at)}
-                      </span>
-                    </Link>
-                  </div>
-                  </PresenceRow>
-                );
-              })}
-            </PresenceList>
-          </div>
+          <ArticleList articles={articles.data} collections={collections.data} brand={search.brand} brands={brands} />
         )}
       </div>
 
@@ -339,6 +341,93 @@ export default function KbPage() {
       />
     </div>
   );
+}
+
+/** The article rows, apart from the page so typing in its search doesn't redraw every one. */
+const ArticleList = memo(function ArticleList({
+  articles,
+  collections,
+  brand,
+  brands,
+}: {
+  articles: KbArticle[];
+  collections: KbCollection[] | undefined;
+  /** The list's brand filter. */
+  brand: string | undefined;
+  brands: Brand[];
+}) {
+  const { t } = useTranslation("kb");
+  const sorted = sortCollections(collections, brand);
+  const collectionName = (id: string | null) => sorted.find((c) => c.id === id)?.name;
+  // A pill names the brand an article belongs to, once there are two brands.
+  const pillFor = (id: string | null | undefined) => (brands.length > 1 ? brands.find((b) => b.id === id) : undefined);
+  const animate = articles.length <= ANIMATED_ROWS;
+  return (
+    <div role="list" className="pb-10">
+      <ArticleRows animate={animate}>
+        {articles.map((a) => {
+          const cname = collectionName(a.collection_id);
+          const pill = pillFor(articleBrandId(a, collections));
+          return (
+            <ArticleRow key={a.id} animate={animate}>
+            <div role="listitem">
+              <Link
+                to="/kb/articles/$articleId"
+                params={{ articleId: a.id }}
+                search={{ collection: undefined }}
+                className={`${cols} min-h-14 border-b border-line-soft px-4 py-2.5 transition-colors duration-100 hover:bg-sunken md:px-5`}
+              >
+                <span className="min-w-0">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate text-[13px] font-medium">{a.title || t("untitled")}</span>
+                    {pill && <BrandChip brand={pill} />}
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-fg-3">{a.excerpt || t("noExcerpt")}</span>
+                </span>
+                <span className={`min-w-0 items-center gap-2 ${md}`}>
+                  {cname ? (
+                    <>
+                      <span className={cn("size-2 shrink-0 rounded-xs", tone[collectionTone(sorted, a.collection_id)].solid)} />
+                      <span className="truncate text-[12.5px] text-fg-2">{cname}</span>
+                    </>
+                  ) : (
+                    <span className="text-[12.5px] text-fg-4">{t("noCollection")}</span>
+                  )}
+                </span>
+                <span>
+                  <ArticleStatus status={a.status} />
+                </span>
+                <span className={`mono justify-end text-xs tabular-nums text-fg-2 ${md}`}>{a.status === "published" ? compact(a.views) : <span className="text-fg-4">–</span>}</span>
+                <span className={`min-w-0 items-center gap-2 ${xl}`}>
+                  {a.author ? (
+                    <>
+                      <Avatar name={a.author.name} src={a.author.avatar_url} size="sm" />
+                      <span className="truncate text-[12.5px] text-fg-2">{a.author.name}</span>
+                    </>
+                  ) : (
+                    <span className="text-fg-4">–</span>
+                  )}
+                </span>
+                <span className={`mono justify-end text-[11px] text-fg-3 ${xl}`} title={fullDate(a.updated_at)}>
+                  {relShort(a.updated_at)}
+                </span>
+              </Link>
+            </div>
+            </ArticleRow>
+          );
+        })}
+      </ArticleRows>
+    </div>
+  );
+});
+
+function ArticleRows({ animate, children }: { animate: boolean; children: React.ReactNode }) {
+  return animate ? <PresenceList>{children}</PresenceList> : children;
+}
+
+/** A row that moves with its list, or, in a long one, is laid out only near the screen. */
+function ArticleRow({ animate, children }: { animate: boolean; children: React.ReactNode }) {
+  return animate ? <PresenceRow>{children}</PresenceRow> : <div className="[contain-intrinsic-size:auto_57px] [content-visibility:auto]">{children}</div>;
 }
 
 function ArticleSkeleton() {
@@ -373,6 +462,7 @@ function CollectionTile({
   hue,
   collection,
   brand,
+  menu,
 }: {
   active: boolean;
   name: string;
@@ -385,31 +475,42 @@ function CollectionTile({
   collection: string | undefined;
   /** The one brand it belongs to, as a pill. */
   brand?: Brand;
+  /** Leaves room for the options button on top of the card. */
+  menu?: boolean;
 }) {
   const { t } = useTranslation("kb");
   return (
-    <Link
-      from="/kb"
-      to="/kb"
-      search={(s) => ({ ...s, collection })}
-      aria-current={active ? "true" : undefined}
-      className={cn(
-        "flex h-full min-h-[118px] flex-col rounded-lg border bg-surface p-4 transition-[border-color,box-shadow,background-color] duration-150 active:scale-[0.995] motion-reduce:active:scale-100",
-        active ? "border-fg-3 shadow-xs" : "border-line hover:border-line-strong hover:bg-sunken/50",
-      )}
-    >
-      <span className="flex items-center gap-2.5 pe-6">
+    <Tooltip content={description}>
+      <Link
+        from="/kb"
+        to="/kb"
+        search={(s) => ({ ...s, collection })}
+        aria-current={active ? "true" : undefined}
+        className={cn(
+          "flex h-full min-h-[52px] items-center gap-2.5 rounded-lg border bg-surface px-3 py-2 transition-[border-color,box-shadow,background-color] duration-150 active:scale-[0.995] motion-reduce:active:scale-100",
+          menu && "pe-9",
+          active ? "border-fg-3 shadow-xs" : "border-line hover:border-line-strong hover:bg-sunken/50",
+        )}
+      >
         <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-md [&_svg]:size-3.5", tone[hue].chip)}>{icon}</span>
-        <span className="min-w-0 truncate text-[13px] font-semibold tracking-[-0.01em] text-fg">{name}</span>
-        {brand && <BrandChip brand={brand} className="ms-auto" />}
-      </span>
-      <span className="mt-2 line-clamp-2 text-xs leading-[18px] text-fg-3">{description || t("noDescription")}</span>
-      <span className="mt-auto flex items-center gap-3 pt-3 text-[11px] text-fg-4">
-        <span className="mono tabular-nums">{t("articleCount", { count })}</span>
-        {!!drafts && <span className="mono tabular-nums text-tone-amber">{t("draftCount", { count: drafts })}</span>}
-        <span className="mono ms-auto tabular-nums">{t("viewCount", { count: views, n: compact(views) })}</span>
-      </span>
-    </Link>
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 truncate text-[13px] font-semibold tracking-[-0.01em] text-fg">{name}</span>
+            {brand && <BrandChip brand={brand} className="ms-auto" />}
+          </span>
+          {/* What doesn't fit wraps out of sight rather than being cut off. */}
+          <span className="flex h-[17px] flex-wrap items-center gap-x-2 overflow-hidden whitespace-nowrap text-[11px] leading-[17px] text-fg-4">
+            <span className="mono tabular-nums">{t("articleCount", { count })}</span>
+            {!!drafts && <span className="mono tabular-nums text-tone-amber">{t("draftCount", { count: drafts })}</span>}
+            <span className="mono ms-auto hidden items-center gap-1 tabular-nums sm:flex">
+              <Eye aria-hidden className="size-3" />
+              <span aria-hidden>{compact(views)}</span>
+              <span className="sr-only">{t("viewCount", { count: views, n: compact(views) })}</span>
+            </span>
+          </span>
+        </span>
+      </Link>
+    </Tooltip>
   );
 }
 
@@ -438,7 +539,7 @@ function CollectionMenu({ c, onRename, onDeleted }: { c: KbCollection; onRename:
         <button
           type="button"
           aria-label={t("collection.options", { name: c.name })}
-          className="absolute end-3 top-3.5 flex size-6 items-center justify-center rounded-md text-fg-3 opacity-100 transition-opacity hover:bg-hover hover:text-fg data-[state=open]:opacity-100 md:opacity-0 md:group-hover/c:opacity-100 focus-visible:opacity-100"
+          className="absolute end-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-fg-3 opacity-100 transition-opacity hover:bg-hover hover:text-fg data-[state=open]:opacity-100 md:opacity-0 md:group-hover/c:opacity-100 focus-visible:opacity-100"
         >
           <MoreHorizontal className="size-3.5" />
         </button>
