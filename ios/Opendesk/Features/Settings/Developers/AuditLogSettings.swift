@@ -387,8 +387,8 @@ enum AuditText {
         "workspace.complimentary_changed": "changed the complimentary plan",
         // Older entries, from before Collab came with Pro and Premium.
         "workspace.collab_changed": "changed Collab access",
-        "sidebar.starter_updated": "published the starter Space",
-        "sidebar.starter_removed": "removed the starter Space",
+        "sidebar.starter_updated": "published the starter sidebar",
+        "sidebar.starter_removed": "removed the starter sidebar",
         "collab.account_connected": "connected a mail account",
         "collab.account_updated": "updated a mail account",
         "collab.account_disconnected": "disconnected a mail account",

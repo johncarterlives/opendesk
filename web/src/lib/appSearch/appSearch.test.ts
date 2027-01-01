@@ -59,7 +59,7 @@ describe("the settings index", () => {
 
 describe("searching settings", () => {
   it("finds the sidebar from the words people use", () => {
-    expect(titles(find("custom sidebar"))[0]).toBe("Customize sidebar");
+    expect(titles(find("custom sidebar")).slice(0, 2)).toEqual(["New custom sidebar", "Customize sidebar"]);
     expect(titles(find("sidbar"))[0]).toBe("Customize sidebar");
     expect(titles(find("rearrange navigation"))).toContain("Customize sidebar");
   });
@@ -68,7 +68,7 @@ describe("searching settings", () => {
     expect(find("jane")).toEqual([]);
     expect(titles(find("acme"))).not.toContain("Accent colour");
     expect(titles(find("sidbar"))[0]).toBe("Customize sidebar");
-    expect(titles(find("custom sidebar"))[0]).toBe("Customize sidebar");
+    expect(titles(find("custom sidebar")).slice(0, 2)).toEqual(["New custom sidebar", "Customize sidebar"]);
   });
 
   it("finds a row by a word anywhere in it, its hint or the fields under it", () => {

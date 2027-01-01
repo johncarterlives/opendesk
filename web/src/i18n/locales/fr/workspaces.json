@@ -30,7 +30,7 @@
     "show": "Afficher {{name}}",
     "failed": "Enregistrement impossible. Votre modification a été annulée.",
     "single": "Vous êtes membre d’un seul espace de travail",
-    "singleHint": "Dès que vous en rejoignez un autre, vous pourrez les organiser ici et les réunir dans un Space.",
+    "singleHint": "Dès que vous en rejoignez un autre, vous pourrez les organiser ici et les réunir dans une barre latérale personnalisée.",
     "moved": "{{name}} est maintenant en position {{n}}",
     "hiddenNow": "Masqué",
     "current": "Ouvert"

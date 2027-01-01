@@ -545,7 +545,7 @@
   "sidebar": {
     "workspace": "所有人",
     "private": "私有",
-    "teamspace": "团队空间",
+    "teamspace": "团队页面",
     "recent": "最近",
     "places": "Wiki 位置",
     "sectionMenu": "分区选项",
@@ -608,7 +608,7 @@
     "failed": "无法更改验证。"
   },
   "spaces": {
-    "addTo": "添加到空间"
+    "addTo": "添加到自定义侧边栏"
   },
   "db": {
     "addFile": "添加文件",
@@ -1170,7 +1170,7 @@
     "openPage": "打开页面",
     "peek": "在画布旁边打开",
     "pageHidden": "你无法查看的页面",
-    "pageHiddenHint": "它是私有的、位于你未加入的团队空间中，或已被删除。",
+    "pageHiddenHint": "它是私有的、属于你未加入的团队，或已被删除。",
     "emptyPage": "这个页面还没有文字。",
     "openLink": "打开链接",
     "openFile": "打开文件",

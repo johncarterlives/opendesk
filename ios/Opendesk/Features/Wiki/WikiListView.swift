@@ -137,7 +137,7 @@ struct WikiListView: View {
             }
         }
         ForEach(store.teamspaces(in: area), id: \.self) { team in
-            header(env.directory.teams.first { $0.id == team }?.name ?? "Teamspace")
+            header(env.directory.teams.first { $0.id == team }?.name ?? "Team pages")
             pages(in: .team(team))
             if env.session.canWrite {
                 newPageRow("New page") { create(WikiPageCreate(space: "team", teamID: team, area: area)) }

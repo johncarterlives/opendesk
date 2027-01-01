@@ -411,9 +411,9 @@ enum SpaceRules {
     /// What the API would refuse in one Space, in words; nil when it can be saved.
     static func problem(in space: Space, members: Set<String>) -> String? {
         let name = clean(space.name)
-        if name.isEmpty { return "Give the Space a name." }
+        if name.isEmpty { return "Give the custom sidebar a name." }
         if name.count > Self.name { return "Keep the name to \(Self.name) characters." }
-        if space.sections.count > sections { return "A Space holds at most \(sections) sections." }
+        if space.sections.count > sections { return "A custom sidebar holds at most \(sections) sections." }
         var total = 0
         for section in space.sections {
             if clean(section.title).count > title { return "Keep section titles to \(title) characters." }
@@ -424,7 +424,7 @@ enum SpaceRules {
                 if !item.isEverywhere, !members.contains(item.workspaceID) { return "A row belongs to a workspace you're no longer in. Remove it to save." }
             }
         }
-        if total > items { return "A Space holds at most \(items) rows." }
+        if total > items { return "A custom sidebar holds at most \(items) rows." }
         return nil
     }
 
@@ -447,7 +447,7 @@ enum SpaceRules {
     /// A name not yet used in the list: "Support", then "Support 2".
     static func uniqueName(_ base: String, in list: [Space]) -> String {
         let names = Set(list.map { clean($0.name).lowercased() })
-        let stem = String(clean(base).prefix(name - 3)).isEmpty ? "Space" : String(clean(base).prefix(name - 3))
+        let stem = String(clean(base).prefix(name - 3)).isEmpty ? "Custom sidebar" : String(clean(base).prefix(name - 3))
         if !names.contains(stem.lowercased()) { return stem }
         var n = 2
         while names.contains("\(stem) \(n)".lowercased()) { n += 1 }

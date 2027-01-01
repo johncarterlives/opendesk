@@ -560,7 +560,7 @@
   "sidebar": {
     "workspace": "Everyone",
     "private": "Private",
-    "teamspace": "Teamspace",
+    "teamspace": "Team pages",
     "recent": "Recent",
     "places": "Wiki places",
     "sectionMenu": "Section options",
@@ -625,7 +625,7 @@
     "failed": "Couldn't change the verification."
   },
   "spaces": {
-    "addTo": "Add to Space"
+    "addTo": "Add to custom sidebar"
   },
   "db": {
     "addFile": "Add a file",
@@ -1197,7 +1197,7 @@
     "openPage": "Open page",
     "peek": "Open beside the canvas",
     "pageHidden": "A page you can't see",
-    "pageHiddenHint": "It is private, in a teamspace you're not on, or was deleted.",
+    "pageHiddenHint": "It is private, belongs to a team you're not on, or was deleted.",
     "emptyPage": "This page has no text yet.",
     "openLink": "Open link",
     "openFile": "Open file",

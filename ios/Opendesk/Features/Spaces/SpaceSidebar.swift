@@ -338,7 +338,7 @@ struct SpaceRowBuilder {
         case .account: ("A mail account", "envelope")
         case .folder: ("A mail folder", "folder")
         case .wikiPage: ("A page", "doc.text")
-        case .wikiSpace: ("A teamspace", "person.3")
+        case .wikiSpace: ("Team pages", "person.3")
         case .mailbox: ("A ticket inbox", "tray.2")
         default: ("Something no longer here", "questionmark.circle")
         }
@@ -435,7 +435,7 @@ struct SpaceSidebar: View {
                             symbol: "square.stack.3d.up",
                             title: "Nothing to show here yet",
                             message: "Add folders, teams, views, mail and pages from any of your workspaces.",
-                            actionTitle: "Edit Space",
+                            actionTitle: "Edit sidebar",
                             action: onEdit
                         )
                     }

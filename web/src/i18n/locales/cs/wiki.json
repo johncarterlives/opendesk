@@ -590,7 +590,7 @@
   "sidebar": {
     "workspace": "Všichni",
     "private": "Soukromé",
-    "teamspace": "Teamspace",
+    "teamspace": "Týmové stránky",
     "recent": "Nedávné",
     "places": "Místa ve wiki",
     "sectionMenu": "Možnosti sekce",
@@ -659,7 +659,7 @@
     "failed": "Ověření se nepodařilo změnit."
   },
   "spaces": {
-    "addTo": "Přidat do Space"
+    "addTo": "Přidat do vlastního postranního panelu"
   },
   "db": {
     "addFile": "Přidat soubor",
@@ -1251,7 +1251,7 @@
     "openPage": "Otevřít stránku",
     "peek": "Otevřít vedle plátna",
     "pageHidden": "Stránka, kterou nemůžete vidět",
-    "pageHiddenHint": "Je soukromá, v teamspace, jehož členem nejste, nebo byla smazána.",
+    "pageHiddenHint": "Je soukromá, patří týmu, jehož členem nejste, nebo byla smazána.",
     "emptyPage": "Tato stránka zatím nemá žádný text.",
     "openLink": "Otevřít odkaz",
     "openFile": "Otevřít soubor",

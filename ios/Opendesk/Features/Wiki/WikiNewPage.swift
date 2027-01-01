@@ -377,7 +377,7 @@ struct WikiTeamspaceView: View {
     @State private var creating = false
 
     private var store: WikiStore { WikiStore.shared }
-    private var name: String { env.directory.teams.first { $0.id == teamID }?.name ?? "Teamspace" }
+    private var name: String { env.directory.teams.first { $0.id == teamID }?.name ?? "Team pages" }
 
     var body: some View {
         let outline = store.outline(in: .team(teamID), area: area)
@@ -389,7 +389,7 @@ struct WikiTeamspaceView: View {
                     EmptyState(
                         symbol: "person.3",
                         title: "No pages in \(name) yet",
-                        message: "Pages in a teamspace are for the people on its team.",
+                        message: "Team pages are for the people on the team.",
                         actionTitle: env.session.canWrite ? "Add a page" : nil
                     ) { create(WikiPageCreate(space: "team", teamID: teamID, area: area)) }
                         .padding(.top, 60)

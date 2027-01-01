@@ -1,5 +1,8 @@
 # Spaces
 
+The app and the docs call a Space a **custom sidebar**, and the starter Space the **starter sidebar**.
+The code, the API and this contract keep the name Space.
+
 A **Space** is a sidebar a person builds and names: sections of rows they choose, from any of the
 workspaces they belong to. Someone keeps several Spaces ("Morning", "Support", "Mail") and picks one
 in the workspace switcher, next to their workspaces. Schema: `migrations/000673_spaces.up.sql`. Owners: the API

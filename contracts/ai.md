@@ -270,7 +270,7 @@ loaded on first use as a chunk of its own:
   view and highlights it briefly. Entries are left out for whoever cannot use them: the page's rule in
   `web/src/lib/settingsAccess.ts` (the settings nav reads the same table) and the conditions the code
   shows the part under (admin, owner, Collab, Tickets, AI, Cloud). A few places that are not settings
-  pages (Customize sidebar, New Space) join them.
+  pages (Customize sidebar, New custom sidebar) join them.
 - **docs**: the docs site's pages and their `##` sections with their first words, linking to
   `docs.opendesk.sh`. Built from `docs/src/content/docs`; nothing is fetched from the docs site at runtime.
   The larger of the two, it loads only in Ask AI: the menu's normal search lists settings, never docs.

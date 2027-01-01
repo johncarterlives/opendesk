@@ -77,10 +77,10 @@ extension DemoBackend {
             return .some(encode(state.with { SpacesList(spaces: $0.spaces, saved: $0.saved) }))
         }
         if call.match("PUT", "me/spaces") != nil {
-            guard let list = try? call.body.decode(SpacesList.self) else { throw Failure(status: 422, code: "validation_failed", detail: "That isn't a list of Spaces.") }
+            guard let list = try? call.body.decode(SpacesList.self) else { throw Failure(status: 422, code: "validation_failed", detail: "That isn't a list of custom sidebars.") }
             let members = Set(world.workspaces.map(\.id))
             guard list.spaces.count <= SpaceRules.spaces, Set(list.spaces.map(\.id)).count == list.spaces.count else {
-                throw Failure(status: 422, code: "validation_failed", detail: "Keep to \(SpaceRules.spaces) Spaces, each once.")
+                throw Failure(status: 422, code: "validation_failed", detail: "Keep to \(SpaceRules.spaces) custom sidebars, each once.")
             }
             for space in list.spaces {
                 if let problem = SpaceRules.problem(in: space, members: members) { throw Failure(status: 422, code: "validation_failed", detail: problem) }
@@ -115,9 +115,9 @@ extension DemoBackend {
         if call.match("GET", "sidebar/starter") != nil {
             return .some(encode(StarterSpace(space: state.with { $0.starters[wid] })))
         }
-        guard ws.role.isAdmin else { throw Failure(status: 403, code: "forbidden", detail: "Only admins publish the starter Space.") }
+        guard ws.role.isAdmin else { throw Failure(status: 403, code: "forbidden", detail: "Only admins publish the starter sidebar.") }
         if call.match("PUT", "sidebar/starter") != nil {
-            guard var space = try? call.body.decode(Space.self) else { throw Failure(status: 422, code: "validation_failed", detail: "That isn't a Space.") }
+            guard var space = try? call.body.decode(Space.self) else { throw Failure(status: 422, code: "validation_failed", detail: "That isn't a custom sidebar.") }
             for s in space.sections.indices {
                 space.sections[s].items = space.sections[s].items.filter { !$0.isEverywhere }.map { var item = $0; item.workspaceID = wid; return item }
             }

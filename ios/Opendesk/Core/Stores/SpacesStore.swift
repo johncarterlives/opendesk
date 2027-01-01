@@ -147,7 +147,7 @@ final class SpacesStore {
             saved = list.saved
             error = nil
         } catch {
-            if !loaded { self.error = (error as? APIError)?.userMessage ?? "Couldn't load your Spaces." }
+            if !loaded { self.error = (error as? APIError)?.userMessage ?? "Couldn't load your custom sidebars." }
         }
         loaded = true
     }
@@ -177,7 +177,7 @@ final class SpacesStore {
     /// Replaces the whole list, shown at once and put back if the server refuses.
     @discardableResult
     func save(_ next: [Space]) async -> String? {
-        guard let api else { return "Sign in again to save your Spaces." }
+        guard let api else { return "Sign in again to save your custom sidebars." }
         let previous = spaces
         spaces = next
         saving = true
@@ -192,7 +192,7 @@ final class SpacesStore {
             return nil
         } catch {
             spaces = previous
-            return (error as? APIError)?.userMessage ?? "Couldn't save your Spaces."
+            return (error as? APIError)?.userMessage ?? "Couldn't save your custom sidebars."
         }
     }
 
@@ -331,7 +331,7 @@ final class SpacesStore {
     /// Publishes `space` as `workspace`'s starter Space (admins). The server sets every row's
     /// workspace to `workspace`.
     func saveStarter(_ space: Space, in workspace: String) async -> String? {
-        guard let api else { return "Sign in again to save the starter Space." }
+        guard let api else { return "Sign in again to save the starter sidebar." }
         do {
             var request = APIRequest(method: "PUT", path: "v1/sidebar/starter", body: try APICoding.encoder.encode(space))
             request.workspace = .id(workspace)
@@ -339,19 +339,19 @@ final class SpacesStore {
             starters[workspace] = .some(answer.space)
             return nil
         } catch {
-            return (error as? APIError)?.userMessage ?? "Couldn't save the starter Space."
+            return (error as? APIError)?.userMessage ?? "Couldn't save the starter sidebar."
         }
     }
 
     /// Takes `workspace`'s starter Space away. Spaces people already made from it stay theirs.
     func removeStarter(in workspace: String) async -> String? {
-        guard let api else { return "Sign in again to remove the starter Space." }
+        guard let api else { return "Sign in again to remove the starter sidebar." }
         do {
             try await api.delete("v1/sidebar/starter", workspace: .id(workspace))
             starters[workspace] = .some(nil)
             return nil
         } catch {
-            return (error as? APIError)?.userMessage ?? "Couldn't remove the starter Space."
+            return (error as? APIError)?.userMessage ?? "Couldn't remove the starter sidebar."
         }
     }
 

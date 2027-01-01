@@ -15,8 +15,8 @@ struct WSStarterSpaceSection: View {
     var body: some View {
         let starter = workspaceID.flatMap(store.starter(of:))
         AccountSection(
-            title: "Starter Space",
-            footer: "A sidebar for everyone in this workspace. Anyone here can start a Space from it under New Space in the workspace switcher."
+            title: "Starter sidebar",
+            footer: "A sidebar for everyone in this workspace. Anyone here can start a custom sidebar from it under New custom sidebar in the workspace switcher."
         ) {
             if !loaded {
                 AccountRow(title: "Loading")
@@ -31,7 +31,7 @@ struct WSStarterSpaceSection: View {
                                 .buttonStyle(OutlineButtonStyle(fullWidth: false, height: 32))
                             Button {
                                 confirm = AccountConfirm(
-                                    title: "Remove the starter Space?",
+                                    title: "Remove the starter sidebar?",
                                     message: "New members get the workspace's own sections instead. Copies people already made stay theirs.",
                                     confirmTitle: "Remove starter"
                                 ) { await remove() }
@@ -39,12 +39,12 @@ struct WSStarterSpaceSection: View {
                                 Image(systemName: "trash")
                             }
                             .buttonStyle(OutlineButtonStyle(fullWidth: false, height: 32, tint: Tone.red.text))
-                            .accessibilityLabel("Remove the starter Space")
+                            .accessibilityLabel("Remove the starter sidebar")
                         }
                     }
                 }
             } else {
-                AccountRow(title: "No starter Space", subtitle: "Members start with the workspace's own sections.") {
+                AccountRow(title: "No starter sidebar", subtitle: "Members start with the workspace's own sections.") {
                     Button("Set up") { edit(nil) }
                         .buttonStyle(OutlineButtonStyle(fullWidth: false, height: 32))
                 }
@@ -85,7 +85,7 @@ struct WSStarterSpaceSection: View {
         if let failure = await store.removeStarter(in: workspaceID) {
             env.toasts.show(failure, kind: .error)
         } else {
-            env.toasts.show("Starter Space removed", kind: .success)
+            env.toasts.show("Starter sidebar removed", kind: .success)
         }
     }
 }

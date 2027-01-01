@@ -1447,7 +1447,7 @@ rows from any row's menu ("Add to sidebar": Favorites, each section, a new secti
 button beside an inbox folder's, team's or view's title, and a section's own "Add rows" popup with
 everything the workspace offers; rows drag to reorder and between sections. A section's menu renames,
 adds rows, moves, folds and deletes it; Customize sidebar lists the sections with the built-in ones,
-and copies a Space's sections with this workspace's rows ("Start from a Space"). Nothing of it is
+and copies a Space's sections with this workspace's rows ("Start from a custom sidebar"). Nothing of it is
 added from Settings. A page's title and an inbox folder's, team's or view's title also drag into the
 sidebar (`application/x-od-sidebar-row`): onto Favorites, a section of the member's own, or a spot at
 the end that makes a new section named after it.
@@ -1470,13 +1470,13 @@ or by a grip in the gutter (pointer events, so touch drags too; arrow keys on th
 eye; hidden ones stay listed, dimmed. An empty Favorites or own section is one dashed line to drop rows on. Sections reorder among sections; a row reorders within
 its section (`row_order` for Inbox, Mail accounts, Teams and Workspace), goes into Favorites (pinned, or a
 page starred) or into a section of the member's own. Sections and rows are renamed in place with a double-click and take an
-emoji. The top row has Done and one ⋯ menu: Start from a layout (a preview of the sidebar with each), Copy a Space,
+emoji. The top row has Done and one ⋯ menu: Start from a layout (a preview of the sidebar with each), Copy a custom sidebar,
 the customize dialog and Reset (order, `hidden` and `row_order` back to the defaults; own sections and favorites stay).
 Removing, hiding and deleting show Undo. With a Space picked, the same mode edits that Space
 (contracts/spaces.md). When one target is a row in several places (a view under Views and in Favorites), the
 row clicked lights up alone, like a tab.
 
-These arrange a workspace's own sidebar. A Space (contracts/spaces.md) picked in the switcher shows
+These arrange a workspace's own sidebar. A Space (contracts/spaces.md, shown as Custom sidebar) picked in the switcher shows
 its own rows instead; a whole section in a Space follows these preferences.
 
 A saved order that lacks a section (one saved before Pages) shows it where the default puts it,

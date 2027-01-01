@@ -30,7 +30,7 @@
     "show": "Show {{name}}",
     "failed": "Couldn't save. Your change was undone.",
     "single": "You belong to one workspace",
-    "singleHint": "Once you join another, you can arrange them here and bring them together in a Space.",
+    "singleHint": "Once you join another, you can arrange them here and bring them together in a custom sidebar.",
     "moved": "{{name}} is now number {{n}}",
     "hiddenNow": "Hidden",
     "current": "Open now"

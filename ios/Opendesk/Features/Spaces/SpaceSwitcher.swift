@@ -29,8 +29,8 @@ struct SpaceSwitcherButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(TapScaleStyle(scale: 0.98))
-        .accessibilityLabel(picked.map { "Space \($0.name)" } ?? env.session.workspace?.workspace.name ?? "Workspace")
-        .accessibilityHint("Switch Space or workspace")
+        .accessibilityLabel(picked.map { "Custom sidebar \($0.name)" } ?? env.session.workspace?.workspace.name ?? "Workspace")
+        .accessibilityHint("Switch custom sidebar or workspace")
     }
 }
 
@@ -65,7 +65,7 @@ struct SpaceSwitcherSheet: View {
                         SectionLabel(env.session.memberships.count == 1 ? "Workspace" : "Workspaces").padding(.horizontal, 4)
                         workspaces
                     }
-                    Text("Spaces are yours alone, the same on every device. Picking one never switches the workspace you work in.")
+                    Text("Custom sidebars are yours alone, the same on every device. Picking one never switches the workspace you work in.")
                         .font(ODFont.footnote)
                         .foregroundStyle(Theme.fg3)
                         .fixedSize(horizontal: false, vertical: true)
@@ -102,7 +102,7 @@ struct SpaceSwitcherSheet: View {
     private var spacesSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                SectionLabel("Spaces")
+                SectionLabel("Custom sidebars")
                 newSpaceMenu
             }
             .padding(.horizontal, 4)
@@ -112,9 +112,9 @@ struct SpaceSwitcherSheet: View {
                 Panel {
                     EmptyState(
                         symbol: "square.stack.3d.up",
-                        title: "Make a Space",
+                        title: "Make a custom sidebar",
                         message: store.error ?? "Gather folders, teams, views and mail from any of your workspaces into one menu of your own.",
-                        actionTitle: "New Space"
+                        actionTitle: "New custom sidebar"
                     ) { editing = SpaceDraft(space: blank(), isNew: true) }
                 }
             } else {
@@ -182,8 +182,8 @@ struct SpaceSwitcherSheet: View {
         Button(role: .destructive) {
             confirm = AccountConfirm(
                 title: "Delete \(space.name)?",
-                message: "The Space goes away on every device. Its rows stay where they are in each workspace.",
-                confirmTitle: "Delete Space"
+                message: "The custom sidebar goes away on every device. Its rows stay where they are in each workspace.",
+                confirmTitle: "Delete custom sidebar"
             ) {
                 Haptics.tap()
                 if let failure = await store.delete(space.id) { env.toasts.show(failure, kind: .error) }
@@ -193,7 +193,7 @@ struct SpaceSwitcherSheet: View {
 
     private var newSpaceMenu: some View {
         Menu {
-            Button { editing = SpaceDraft(space: blank(), isNew: true) } label: { Label("Blank Space", systemImage: "square.dashed") }
+            Button { editing = SpaceDraft(space: blank(), isNew: true) } label: { Label("Blank", systemImage: "square.dashed") }
             Section("Copy a workspace's sidebar") {
                 ForEach(env.session.memberships) { membership in
                     Button("Copy of \(membership.workspace.name)'s sidebar") {
@@ -212,7 +212,7 @@ struct SpaceSwitcherSheet: View {
                 }
             }
         } label: {
-            Label("New Space", systemImage: "plus")
+            Label("New custom sidebar", systemImage: "plus")
                 .font(ODFont.sans(13, weight: .semibold))
                 .foregroundStyle(Theme.fg)
         }
@@ -281,7 +281,7 @@ struct SpaceSwitcherSheet: View {
 
     private func blank() -> Space {
         Space(
-            name: SpaceRules.uniqueName("New Space", in: store.spaces),
+            name: SpaceRules.uniqueName("New sidebar", in: store.spaces),
             color: SpaceRules.nextColor(store.spaces),
             sections: [SpaceSection(id: SpaceRules.newSectionID(in: nil))]
         )

@@ -3,7 +3,7 @@ title: Wiki
 description: Read and write the team's internal wiki pages, spaces, databases, the trash, templates, links and tags, comments, and their links to tickets and the help center.
 ---
 
-The wiki holds your team's internal pages: runbooks, policies, notes, plans, databases. It is for members only and never shown to customers. Pages nest under each other and live in the workspace, a teamspace or one member's private pages.
+The wiki holds your team's internal pages: runbooks, policies, notes, plans, databases. It is for members only and never shown to customers. Pages nest under each other and live in the workspace, a team's pages or one member's private pages.
 
 Scopes: `wiki:read` to read, `wiki:write` to change. Guides: [Wiki](/guides/wiki/), [Databases](/guides/wiki-databases/), [Canvas](/guides/wiki-canvas/), [Links, tags and the graph](/guides/wiki-links/), [Comments and following](/guides/wiki-collaboration/), [Tickets, the help center and Ollie](/guides/wiki-desk/), [Import and export](/guides/wiki-import-export/).
 
@@ -43,7 +43,7 @@ type WikiNode = {
   tags: string[];         // the #tags in its text, lower case
   kind: "page" | "database" | "canvas";
   private: boolean;       // yours alone
-  team_id: string | null; // the teamspace it is in
+  team_id: string | null; // the team whose pages it is in
   journal?: true;         // your journal, which holds your daily notes
   daily_date?: string;    // a daily note's day, YYYY-MM-DD
   template?: true;
@@ -83,7 +83,7 @@ A top-level page lives in a space, and every page under it lives there too:
 
 - `workspace` (the default): every member sees it.
 - `private`: one member's own. Nobody else sees it, admins included, nor an API key. AI clients connected as that member read it as them.
-- `team`: a teamspace, with `team_id`. A private team's pages are its members' alone; a public team's every member sees.
+- `team`: a team's pages (**Team pages** in the app), with `team_id`. A private team's pages are its members' alone; a public team's every member sees.
 
 Create, move and duplicate take `space` and `team_id` for a top-level page; a subpage always lives where its parent does. Moving a page to another space takes its subpages along. A page you can't see is `404` on every route and never shows in the tree, search, links, the graph, favorites or recent pages.
 

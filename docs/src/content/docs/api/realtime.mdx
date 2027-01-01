@@ -84,7 +84,7 @@ Tickets of a private team are seen only by the people on that team. An event abo
 
 <Diagram name="event-flow" />
 
-The `ws` token lists the private teams you may see in its `teams` claim. Join `team:<wid>:<tid>` for each of them. When your private teams change (you join or leave one, or one becomes private), the gateway closes your socket; reconnect with a fresh token to get the new list. On `ticket:<wid>:<ticket_id>` for a private team's ticket, join with `{ "team_id": "<tid>" }` to see its presence and typing, and on `wiki_page:<wid>:<page_id>` for a page of a private team's teamspace, with that team's `team_id`.
+The `ws` token lists the private teams you may see in its `teams` claim. Join `team:<wid>:<tid>` for each of them. When your private teams change (you join or leave one, or one becomes private), the gateway closes your socket; reconnect with a fresh token to get the new list. On `ticket:<wid>:<ticket_id>` for a private team's ticket, join with `{ "team_id": "<tid>" }` to see its presence and typing, and on `wiki_page:<wid>:<page_id>` for one of a private team's pages, with that team's `team_id`.
 
 ### Workspace events
 

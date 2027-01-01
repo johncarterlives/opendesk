@@ -85,13 +85,13 @@ struct SpaceEditorSheet: View {
             .scrollContentBackground(.hidden)
             .background(Theme.chrome.ignoresSafeArea())
             .environment(\.editMode, .constant(.active))
-            .navigationTitle(starterOf != nil ? "Starter Space" : isNew ? "New Space" : "Edit Space")
+            .navigationTitle(starterOf != nil ? "Starter sidebar" : isNew ? "New custom sidebar" : "Edit sidebar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     SheetButton(.cancel, "Cancel") {
                         if space == original || isNew && space.items.isEmpty { dismiss() } else {
-                            confirmDiscard = AccountConfirm(title: "Discard your changes?", message: "What you changed in this Space is not saved.", confirmTitle: "Discard") { dismiss() }
+                            confirmDiscard = AccountConfirm(title: "Discard your changes?", message: "What you changed in this custom sidebar is not saved.", confirmTitle: "Discard") { dismiss() }
                         }
                     }
                 }
@@ -263,7 +263,7 @@ struct SpaceEditorSheet: View {
                 Button {
                     renameText = item.name ?? ""
                     renaming = RowRef(section: section.id, item: item.id)
-                } label: { Label("Rename in this Space", systemImage: "pencil") }
+                } label: { Label("Rename in this sidebar", systemImage: "pencil") }
                 Button {
                     iconFor = IconTarget(section: section.id, item: item.id, title: described.title)
                 } label: { Label("Change icon", systemImage: "face.smiling") }
@@ -282,7 +282,7 @@ struct SpaceEditorSheet: View {
                 Divider()
                 Button(role: .destructive) {
                     withAnimation(Motion.snappy) { removeItem(item.id) }
-                } label: { Label("Remove from the Space", systemImage: "minus.circle") }
+                } label: { Label("Remove from this sidebar", systemImage: "minus.circle") }
             } label: {
                 Image(systemName: "ellipsis").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.fg3).frame(width: 32, height: 32)
             }
@@ -301,7 +301,7 @@ struct SpaceEditorSheet: View {
         case .folder: "Mail folder"
         case .page: "Page"
         case .wikiPage: "Page"
-        case .wikiSpace: "Teamspace"
+        case .wikiSpace: "Team pages"
         case .mailbox: "Ticket inbox"
         case .everywhere: "Every workspace"
         default: "Row"
@@ -314,7 +314,7 @@ struct SpaceEditorSheet: View {
 
     private func renameSheet(_ ref: RowRef) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            AccountSheetHeader(title: "Rename in this Space", subtitle: "Only this Space shows the name. Leave it empty for the usual one.") { renaming = nil }
+            AccountSheetHeader(title: "Rename in this sidebar", subtitle: "Only this custom sidebar shows the name. Leave it empty for the usual one.") { renaming = nil }
             ODTextField(label: "Name", text: $renameText, prompt: "Its usual name", submitLabel: .done) { commitRename(ref) }
             Button("Save") { commitRename(ref) }
                 .buttonStyle(InkButtonStyle())
@@ -562,7 +562,7 @@ struct SpaceAddRowsSheet: View {
             if !folders.isEmpty { groups.append(CatalogGroup(title: "Mail folders and labels", items: folders.map { item(.folder, $0.id) })) }
         }
         let teamspaces = builder.teams(w).filter { builder.teamspace($0.id, in: w) != nil }
-        if !teamspaces.isEmpty { groups.append(CatalogGroup(title: "Teamspaces", items: teamspaces.map { item(.wikiSpace, $0.id) })) }
+        if !teamspaces.isEmpty { groups.append(CatalogGroup(title: "Team pages", items: teamspaces.map { item(.wikiSpace, $0.id) })) }
         let pages = builder.pages(w)
         let inPages = pages.filter { $0.area == "pages" }
         if !inPages.isEmpty { groups.append(CatalogGroup(title: "In Pages", items: inPages.map { item(.wikiPage, $0.id) })) }
@@ -600,6 +600,6 @@ struct SpaceAddRowsSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(picked ? .isSelected : [])
-        .accessibilityHint(already ? "Already in this Space" : "")
+        .accessibilityHint(already ? "Already in this sidebar" : "")
     }
 }

@@ -237,7 +237,7 @@ A top-level page lives in a **space**, and every page under it lives there too:
 - **private**: one member's own (`private_to`). Nobody else sees it, admins and owners included, nor an
   API key; the member's AI client and Ollie, who read as them, do. Deleting their account deletes their
   private pages.
-- **team** (a teamspace, `team_id`): a team's pages. A private team's teamspace is its members' alone
+- **team** (a teamspace, `team_id`; shown as **Team pages**): a team's pages. A private team's teamspace is its members' alone
   (the same rule as its tickets, contracts/teams.md "Visibility"); a public team's every member sees.
   A team that is deleted leaves its pages in the workspace.
 

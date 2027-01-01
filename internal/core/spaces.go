@@ -165,28 +165,28 @@ func validateSpace(in coreSpaceIn, workspace *uuid.UUID) (CoreSpace, error) {
 		Sections: []CoreSpaceSection{}}
 	id, ok := validSpaceUUID(in.ID)
 	if !ok {
-		return out, httpx.Validation("Each Space needs an id that is a uuid.")
+		return out, httpx.Validation("Each custom sidebar needs an id that is a uuid.")
 	}
 	out.ID = id
 	if utf8.RuneCountInString(displayname.Normalize(in.Name)) > maxSpaceName {
-		return out, httpx.Validation("A Space's name must be 40 characters or less.")
+		return out, httpx.Validation("A custom sidebar's name must be 40 characters or less.")
 	}
-	name, err := displayname.Validate("A Space's name", in.Name, displayname.Workspace, false)
+	name, err := displayname.Validate("A custom sidebar's name", in.Name, displayname.Workspace, false)
 	if err != nil {
 		return out, err
 	}
 	out.Name = name
 	if out.Icon != "" && !slices.Contains(spaceIcons, out.Icon) {
-		return out, httpx.Validation("A Space's icon must be empty or one of the listed icons.")
+		return out, httpx.Validation("A custom sidebar's icon must be empty or one of the listed icons.")
 	}
 	if out.Color == "" {
 		out.Color = "grey"
 	}
 	if !slices.Contains(spaceColors, out.Color) {
-		return out, httpx.Validation("A Space's colour must be grey, blue, violet, teal, green, amber, red or pink.")
+		return out, httpx.Validation("A custom sidebar's colour must be grey, blue, violet, teal, green, amber, red or pink.")
 	}
 	if len(in.Sections) > maxSpaceSections {
-		return out, httpx.Validation("A Space holds at most 20 sections.")
+		return out, httpx.Validation("A custom sidebar holds at most 20 sections.")
 	}
 	sectionIDs := map[string]bool{}
 	total := 0
@@ -195,7 +195,7 @@ func validateSpace(in coreSpaceIn, workspace *uuid.UUID) (CoreSpace, error) {
 			return out, httpx.Validation("Each section needs an id of 1 to 40 letters, digits, dashes or underscores.")
 		}
 		if sectionIDs[sec.ID] {
-			return out, httpx.Validation("Each section id appears once in its Space.")
+			return out, httpx.Validation("Each section id appears once in its custom sidebar.")
 		}
 		sectionIDs[sec.ID] = true
 		if utf8.RuneCountInString(displayname.Normalize(sec.Title)) > maxSpaceSectionTitle {
@@ -210,7 +210,7 @@ func validateSpace(in coreSpaceIn, workspace *uuid.UUID) (CoreSpace, error) {
 		}
 		total += len(sec.Items)
 		if total > maxSpaceItems {
-			return out, httpx.Validation("A Space holds at most 300 rows.")
+			return out, httpx.Validation("A custom sidebar holds at most 300 rows.")
 		}
 		icon, err := collab.SidebarIcon(sec.Icon)
 		if err != nil {
@@ -234,7 +234,7 @@ func validateSpaceItem(in coreSpaceItemIn, workspace *uuid.UUID) (CoreSpaceItem,
 	if in.Kind == spaceEverywhere {
 		// The Everywhere lists span every workspace: no workspace of their own, and none in a starter.
 		if workspace != nil {
-			return out, httpx.Validation("A starter Space's rows are all of its workspace: an everywhere row can't be one.")
+			return out, httpx.Validation("A starter sidebar's rows are all of its workspace: an everywhere row can't be one.")
 		}
 		if in.WorkspaceID != "" {
 			return out, httpx.Validation("An everywhere row belongs to no workspace: its workspace_id is \"\".")
@@ -316,7 +316,7 @@ func spaceRowKeys(kind, section, field string, keys []string) ([]string, error) 
 		if section == "favorites" && field == "rows" {
 			kind, id, _ := strings.Cut(k, ":")
 			if !slices.Contains(spaceFavoriteKinds, kind) {
-				return nil, httpx.Validation("Favorites in a Space take inbox folders, teams, views, Collab boxes, accounts and folders.")
+				return nil, httpx.Validation("Favorites in a custom sidebar take inbox folders, teams, views, Collab boxes, accounts and folders.")
 			}
 			if fixed, ok := spaceItemIDs[kind]; ok && !slices.Contains(fixed, id) {
 				return nil, httpx.Validation("Each " + kindLabel(kind) + " row needs one of the ids the app knows.")
@@ -339,7 +339,7 @@ func kindLabel(kind string) string {
 	case "wiki_page":
 		return "wiki page"
 	case "wiki_space":
-		return "teamspace"
+		return "team pages"
 	case "mailbox":
 		return "ticket inbox"
 	case spaceEverywhere:
@@ -455,7 +455,7 @@ func (s *svc) registerSpaces(api huma.API) {
 				return nil, httpx.Wrap(err)
 			}
 			if len(in.Body.Spaces) > maxSpaces {
-				return nil, httpx.Validation("You can keep at most 20 Spaces.")
+				return nil, httpx.Validation("You can keep at most 20 custom sidebars.")
 			}
 			spaces := make([]CoreSpace, 0, len(in.Body.Spaces))
 			seen := map[string]bool{}
@@ -465,7 +465,7 @@ func (s *svc) registerSpaces(api huma.API) {
 					return nil, httpx.Wrap(err)
 				}
 				if seen[out.ID] {
-					return nil, httpx.Validation("Each Space id appears once.")
+					return nil, httpx.Validation("Each custom sidebar id appears once.")
 				}
 				seen[out.ID] = true
 				spaces = append(spaces, out)
@@ -475,7 +475,7 @@ func (s *svc) registerSpaces(api huma.API) {
 				return nil, httpx.Wrap(err)
 			}
 			if len(raw) > maxSpacesBytes {
-				return nil, httpx.Validation("Your Spaces are too large to save. Remove some rows or Spaces.")
+				return nil, httpx.Validation("Your custom sidebars are too large to save. Remove some rows or custom sidebars.")
 			}
 			var out coreSpacesOut
 			err = s.tx(ctx, func(tx pgx.Tx) error {
@@ -537,7 +537,7 @@ func (s *svc) registerSpaces(api huma.API) {
 				return nil, httpx.Wrap(err)
 			}
 			if len(raw) > maxSpacesBytes {
-				return nil, httpx.Validation("The starter Space is too large to save. Remove some rows.")
+				return nil, httpx.Validation("The starter sidebar is too large to save. Remove some rows.")
 			}
 			err = s.tx(ctx, func(tx pgx.Tx) error {
 				if _, err := tx.Exec(ctx, `INSERT INTO workspace_starter_spaces (workspace_id, space, updated_by, updated_at)

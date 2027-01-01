@@ -27,6 +27,22 @@ export function settingsItems(index: SettingsIndex, access: SettingsAccess, t: T
   const r = (ref?: Ref) => resolveRef(t, ref, assistant);
   const settings = r("navigation:titles.settings");
   const out: Item[] = [];
+  // Places first: of entries that match alike, the earlier wins ("Customize sidebar" before "Starter sidebar").
+  const sidebar = r("navigation:command.sidebarPlace");
+  for (const f of FEATURES) {
+    const title = r(f.t);
+    const description = r(f.d);
+    const extra = (f.x ?? []).map(r).filter(Boolean).join(". ");
+    out.push({
+      hit: { kind: "feature", id: `f:${f.id}`, title, where: [sidebar], description: description || undefined, action: f.action, docs: f.docs, text: [description, extra].filter(Boolean).join(" ") },
+      prepared: prepare([
+        { text: title, weight: 3 },
+        { text: sidebar, weight: 1.4 },
+        { text: description, weight: 1 },
+        { text: extra, weight: 1 },
+      ]),
+    });
+  }
   for (const e of index.entries) {
     if (!settingsUsable(e.r, access) || (e.n && !settingsUsable(e.n, access)) || !gatesMet(e.g, access)) continue;
     const title = r(e.t);
@@ -55,21 +71,6 @@ export function settingsItems(index: SettingsIndex, access: SettingsAccess, t: T
         { text: section, weight: 1.2 },
         { text: description, weight: 1 },
         { text: extra, weight: 0.8 },
-      ]),
-    });
-  }
-  const sidebar = r("navigation:command.sidebarPlace");
-  for (const f of FEATURES) {
-    const title = r(f.t);
-    const description = r(f.d);
-    const extra = (f.x ?? []).map(r).filter(Boolean).join(". ");
-    out.push({
-      hit: { kind: "feature", id: `f:${f.id}`, title, where: [sidebar], description: description || undefined, action: f.action, docs: f.docs, text: [description, extra].filter(Boolean).join(" ") },
-      prepared: prepare([
-        { text: title, weight: 3 },
-        { text: sidebar, weight: 1.4 },
-        { text: description, weight: 1 },
-        { text: extra, weight: 1 },
       ]),
     });
   }

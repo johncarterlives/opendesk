@@ -464,7 +464,7 @@ func spaceRef(ctx context.Context, q db.Querier, v Viewer, wid uuid.UUID, space 
 		return v.Me, nil, nil
 	case "team":
 		if rawTeam == nil {
-			return nil, nil, httpx.Validation("team_id is required for a teamspace page")
+			return nil, nil, httpx.Validation("team_id is required for a team's page")
 		}
 		id, err := hd.ParseRef(*rawTeam, "team_id")
 		if err != nil {

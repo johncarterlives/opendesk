@@ -443,7 +443,7 @@ export function moveSpace(list: Space[], id: string, dir: -1 | 1): Space[] {
 /** A name not yet used in the list: "Support", then "Support 2". */
 export function uniqueName(list: Space[], base: string): string {
   const names = new Set(list.map((x) => cleanName(x.name).toLowerCase()));
-  const b = cleanName(base).slice(0, LIMITS.name - 3) || "Space";
+  const b = cleanName(base).slice(0, LIMITS.name - 3) || "Custom sidebar";
   if (!names.has(b.toLowerCase())) return b;
   for (let n = 2; ; n++) if (!names.has(`${b} ${n}`.toLowerCase())) return `${b} ${n}`;
 }

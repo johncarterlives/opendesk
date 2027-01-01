@@ -30,7 +30,7 @@
     "show": "Mostrar {{name}}",
     "failed": "No se pudo guardar. Se deshizo el cambio.",
     "single": "Perteneces a un solo espacio de trabajo",
-    "singleHint": "Cuando te unas a otro, podrás ordenarlos aquí y reunirlos en un espacio.",
+    "singleHint": "Cuando te unas a otro, podrás ordenarlos aquí y reunirlos en una barra lateral personalizada.",
     "moved": "{{name}} ahora es el número {{n}}",
     "hiddenNow": "Oculto",
     "current": "Abierto ahora"

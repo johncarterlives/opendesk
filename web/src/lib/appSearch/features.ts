@@ -32,6 +32,6 @@ export const FEATURES: Feature[] = [
     d: "spaces:editor.description",
     x: ["spaces:switcher.spaces", "spaces:newMenu.workspaces"],
     action: "newSpace",
-    docs: "guides/workspaces/#build-a-space",
+    docs: "guides/workspaces/#build-a-custom-sidebar",
   },
 ];

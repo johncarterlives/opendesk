@@ -95,9 +95,9 @@ function readSection(v: unknown): SpaceSection {
 
 /** A Space from a request body, with the defaults for what it leaves out. */
 export function readSpace(v: unknown): Space {
-  if (!isRecord(v)) throw invalid("A Space must be an object");
-  only(v, ["id", "name", "icon", "color", "marks", "sections"], "A Space");
-  if (typeof v.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.id)) throw invalid("A Space id must be a uuid");
+  if (!isRecord(v)) throw invalid("A custom sidebar must be an object");
+  only(v, ["id", "name", "icon", "color", "marks", "sections"], "A custom sidebar");
+  if (typeof v.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.id)) throw invalid("A custom sidebar id must be a uuid");
   const icon = v.icon === undefined ? "" : v.icon;
   if (icon !== "" && !isSpaceIcon(icon)) throw invalid("Unknown icon");
   const color = v.color === undefined ? "grey" : v.color;
@@ -117,13 +117,13 @@ export function readSpace(v: unknown): Space {
 const PROBLEM_TEXT: Record<SpaceProblem["code"], string> = {
   name_required: "The name is 1 to 40 characters",
   name_too_long: "The name is 1 to 40 characters",
-  too_many_sections: "A Space holds at most 20 sections",
+  too_many_sections: "A custom sidebar holds at most 20 sections",
   title_too_long: "A section title is at most 40 characters",
   section_too_many_items: "A section holds at most 60 items",
-  too_many_items: "A Space holds at most 300 items",
+  too_many_items: "A custom sidebar holds at most 300 items",
   row_name_too_long: "A row name is 1 to 64 characters",
   not_member: "An item names a workspace you are not a member of",
-  bad_section_id: "Section ids are 1 to 40 of A-Z, a-z, 0-9, _ and -, once per Space",
+  bad_section_id: "Section ids are 1 to 40 of A-Z, a-z, 0-9, _ and -, once per custom sidebar",
   bad_item: "An item is not valid",
   too_many_arranged: "A whole section's rows and hidden rows hold at most 300 keys each",
 };
@@ -137,7 +137,7 @@ function check(s: Space, members: Set<string>) {
 
 function admin(ws: WsData) {
   const r = ws.members.find((m) => m.user_id === db.meId)?.role;
-  if (r !== "owner" && r !== "admin") throw forbidden("Only admins can change the starter Space.");
+  if (r !== "owner" && r !== "admin") throw forbidden("Only admins can change the starter sidebar.");
 }
 
 function audit(ws: WsData, action: string, data: Record<string, unknown>) {
@@ -160,13 +160,13 @@ export function registerSpaces() {
   put("/v1/me/spaces", (ctx) => {
     only(ctx.body, ["spaces"], "The body");
     if (!Array.isArray(ctx.body.spaces)) throw invalid("spaces must be a list");
-    if (ctx.body.spaces.length > LIMITS.spaces) throw invalid("At most 20 Spaces");
-    if (new TextEncoder().encode(JSON.stringify(ctx.body)).length > LIMITS.bytes) throw invalid("Spaces are limited to 64 KB");
+    if (ctx.body.spaces.length > LIMITS.spaces) throw invalid("At most 20 custom sidebars");
+    if (new TextEncoder().encode(JSON.stringify(ctx.body)).length > LIMITS.bytes) throw invalid("Custom sidebars are limited to 64 KB");
     const list = ctx.body.spaces.map(readSpace);
     const ids = new Set<string>();
     const members = memberIds(db.meId);
     for (const s of list) {
-      if (ids.has(s.id)) throw invalid("Each Space id once");
+      if (ids.has(s.id)) throw invalid("Each custom sidebar id once");
       ids.add(s.id);
       check(s, members);
     }
@@ -178,11 +178,11 @@ export function registerSpaces() {
 
   put("/v1/sidebar/starter", (ctx) => {
     admin(ctx.ws);
-    if (new TextEncoder().encode(JSON.stringify(ctx.body)).length > LIMITS.bytes) throw invalid("A Space is limited to 64 KB");
+    if (new TextEncoder().encode(JSON.stringify(ctx.body)).length > LIMITS.bytes) throw invalid("A custom sidebar is limited to 64 KB");
     const wid = ctx.ws.workspace.id;
     const s = readSpace(ctx.body);
     // Every item is of this workspace, whatever the body says.
-    if (s.sections.some((sec) => sec.items.some((i) => i.kind === "everywhere"))) throw invalid("A starter Space's rows are all of its workspace: an everywhere row can't be one.");
+    if (s.sections.some((sec) => sec.items.some((i) => i.kind === "everywhere"))) throw invalid("A starter sidebar's rows are all of its workspace: an everywhere row can't be one.");
     s.sections = s.sections.map((sec) => ({ ...sec, items: sec.items.map((i) => ({ ...i, workspace_id: wid })) }));
     check(s, new Set([wid]));
     starters.set(wid, s);

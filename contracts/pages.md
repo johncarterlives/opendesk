@@ -62,5 +62,5 @@ procedures read both areas while Pages is on.
   from no page add to Pages; opened from inside the wiki, to the wiki; with Pages off, to the wiki.
 - **Moving.** A page's menu has Move to Pages or Move to the wiki (not on a journal or a template).
 - **Search.** The command menu groups Pages' pages apart from the wiki's.
-- **Settings.** Settings › Pages has the product's switch (admins), the teamspaces with how many pages
+- **Settings.** Settings › Pages has the product's switch (admins), the teamspaces (shown as **Team pages**) with how many pages
   each holds, import and export of Pages, and the trash. General › Products has the same switch.

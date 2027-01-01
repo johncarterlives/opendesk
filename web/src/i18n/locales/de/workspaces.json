@@ -30,7 +30,7 @@
     "show": "{{name}} anzeigen",
     "failed": "Konnte nicht gespeichert werden. Deine Änderung wurde rückgängig gemacht.",
     "single": "Du gehörst zu einem Workspace",
-    "singleHint": "Sobald du einem weiteren beitrittst, kannst du sie hier anordnen und in einem Space zusammenbringen.",
+    "singleHint": "Sobald du einem weiteren beitrittst, kannst du sie hier anordnen und in einer individuellen Seitenleiste zusammenbringen.",
     "moved": "{{name}} ist jetzt Nummer {{n}}",
     "hiddenNow": "Ausgeblendet",
     "current": "Jetzt geöffnet"

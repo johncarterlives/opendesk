@@ -30,7 +30,7 @@
     "show": "Zobrazit workspace {{name}}",
     "failed": "Uložení se nepodařilo. Vaše změna byla vrácena zpět.",
     "single": "Patříte do jednoho workspace",
-    "singleHint": "Až se připojíte k dalšímu, můžete je zde uspořádat a spojit do Space.",
+    "singleHint": "Až se připojíte k dalšímu, můžete je zde uspořádat a spojit do vlastního postranního panelu.",
     "moved": "Workspace {{name}} je nyní na pozici {{n}}",
     "hiddenNow": "Skrytý",
     "current": "Právě otevřený"

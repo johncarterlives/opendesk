@@ -560,7 +560,7 @@
   "sidebar": {
     "workspace": "Alle",
     "private": "Privat",
-    "teamspace": "Teamspace",
+    "teamspace": "Teamseiten",
     "recent": "Zuletzt",
     "places": "Bereiche des Wikis",
     "sectionMenu": "Optionen für den Bereich",
@@ -625,7 +625,7 @@
     "failed": "Die Prüfung konnte nicht geändert werden."
   },
   "spaces": {
-    "addTo": "Zu Space hinzufügen"
+    "addTo": "Zu individueller Seitenleiste hinzufügen"
   },
   "db": {
     "addFile": "Datei hinzufügen",
@@ -1197,7 +1197,7 @@
     "openPage": "Seite öffnen",
     "peek": "Neben dem Canvas öffnen",
     "pageHidden": "Eine Seite, die du nicht sehen kannst",
-    "pageHiddenHint": "Sie ist privat, liegt in einem Teamspace, in dem du nicht bist, oder wurde gelöscht.",
+    "pageHiddenHint": "Sie ist privat, gehört zu einem Team, in dem du nicht bist, oder wurde gelöscht.",
     "emptyPage": "Diese Seite hat noch keinen Text.",
     "openLink": "Link öffnen",
     "openFile": "Datei öffnen",

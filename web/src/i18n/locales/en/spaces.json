@@ -1,21 +1,21 @@
 {
   "menu": {
-    "new": "New Space",
+    "new": "New custom sidebar",
     "edit": "Edit",
     "duplicate": "Duplicate",
     "copyName": "{{name}} copy",
     "delete": "Delete",
     "deleteTitle": "Delete {{name}}?",
-    "deleteBody": "The Space and its sections go. Everything its rows open stays where it is, and the workspace's own sidebar shows again.",
-    "deleteConfirm": "Delete Space",
-    "limit_one": "You have the most Spaces you can keep ({{count}}).",
-    "limit_other": "You have the most Spaces you can keep ({{count}}).",
-    "saveFailed": "Your Spaces couldn't be saved",
+    "deleteBody": "The custom sidebar and its sections go. Everything its rows open stays where it is, and the workspace's own sidebar shows again.",
+    "deleteConfirm": "Delete custom sidebar",
+    "limit_one": "You have the most custom sidebars you can keep ({{count}}).",
+    "limit_other": "You have the most custom sidebars you can keep ({{count}}).",
+    "saveFailed": "Your custom sidebars couldn't be saved",
     "moveUp": "Move up",
     "moveDown": "Move down"
   },
   "switcher": {
-    "spaces": "Spaces",
+    "spaces": "Custom sidebars",
     "hint": "A sidebar of your own: sections of rows from any of your workspaces.",
     "picked": "Picked",
     "more": "More for {{name}}"
@@ -30,30 +30,30 @@
     "untitledN": "Section {{n}}",
     "expand": "Show {{name}}",
     "collapse": "Fold {{name}}",
-    "empty": "This Space is empty",
+    "empty": "This custom sidebar is empty",
     "emptyHint": "Add sections and rows from any of your workspaces.",
-    "emptyEdit": "Edit Space"
+    "emptyEdit": "Edit sidebar"
   },
   "row": {
     "more": "More for {{name}}",
     "number": "Number",
     "default": "Default",
-    "rename": "Rename in this Space",
-    "renameLabel": "Name for {{name}} in this Space",
+    "rename": "Rename in this sidebar",
+    "renameLabel": "Name for {{name}} in this sidebar",
     "resetName": "Go back to {{name}}",
     "moveTo": "Move to section",
     "newSection": "New section",
-    "alsoAdd": "Also add to Space",
+    "alsoAdd": "Also add to custom sidebar",
     "already": "Already there",
-    "remove": "Remove from the Space",
-    "edit": "Edit Space"
+    "remove": "Remove from this sidebar",
+    "edit": "Edit sidebar"
   },
   "editor": {
-    "newTitle": "New Space",
+    "newTitle": "New custom sidebar",
     "editTitle": "Edit {{name}}",
-    "starterTitle": "Starter Space for {{workspace}}",
+    "starterTitle": "Starter sidebar for {{workspace}}",
     "description": "A sidebar of your own: sections of rows from any of your workspaces.",
-    "starterDescription": "Everyone in {{workspace}} can start a Space from this under New Space in the workspace switcher.",
+    "starterDescription": "Everyone in {{workspace}} can start a custom sidebar from this under New custom sidebar in the workspace switcher.",
     "name": "Name",
     "namePlaceholder": "Morning, Support, Mail",
     "icon": "Icon",
@@ -124,15 +124,15 @@
       "pages": "More",
       "everywhere": "Across your workspaces",
       "wiki": "Pages",
-      "teamspaces": "Teamspaces"
+      "teamspaces": "Team pages"
     },
     "wholeHint": "Kept up to date",
     "arrangedHint": "Arranged, kept up to date",
     "groupRows": "Rows of {{name}}",
     "groupEmpty": "Nothing here yet",
     "move": "Move {{name}}",
-    "hideRow": "Hide {{name}} in this Space",
-    "showRow": "Show {{name}} in this Space",
+    "hideRow": "Hide {{name}} in this sidebar",
+    "showRow": "Show {{name}} in this sidebar",
     "removeFavorite": "Take {{name}} out of Favorites",
     "toFavorites": "Add to Favorites",
     "addTo": "Add to section",
@@ -148,40 +148,40 @@
     "marks": "Show workspace badges",
     "marksHint": "Rows of a workspace other than the one open carry its small badge.",
     "save": "Save",
-    "create": "Create Space",
+    "create": "Create custom sidebar",
     "publish": "Publish",
     "removeStarter": "Remove starter",
-    "removeStarterTitle": "Remove the starter Space?",
+    "removeStarterTitle": "Remove the starter sidebar?",
     "removeStarterBody": "New members get the workspace's own sections instead. Copies people already made stay theirs.",
     "discardTitle": "Discard your changes?",
-    "discardBody": "What you changed in this Space isn't saved yet.",
+    "discardBody": "What you changed in this custom sidebar isn't saved yet.",
     "discard": "Discard",
-    "published": "Starter Space published",
-    "removed": "Starter Space removed",
-    "saveFailed": "The Space couldn't be saved",
+    "published": "Starter sidebar published",
+    "removed": "Starter sidebar removed",
+    "saveFailed": "The custom sidebar couldn't be saved",
     "problems": {
-      "name_required": "Give the Space a name.",
+      "name_required": "Give the custom sidebar a name.",
       "name_too_long": "Keep the name to 40 characters.",
-      "too_many_sections": "A Space holds at most 20 sections.",
+      "too_many_sections": "A custom sidebar holds at most 20 sections.",
       "title_too_long": "Keep section titles to 40 characters.",
       "section_too_many_items": "A section holds at most 60 rows.",
-      "too_many_items": "A Space holds at most 300 rows.",
+      "too_many_items": "A custom sidebar holds at most 300 rows.",
       "row_name_too_long": "Keep row names to 64 characters.",
       "not_member": "Some rows are from a workspace you left. Remove them to save.",
       "bad_section_id": "A section couldn't be read. Remove it and add it again.",
       "bad_item": "A row couldn't be read. Remove it and add it again.",
-      "too_many_spaces": "You can keep at most 20 Spaces.",
-      "too_large": "This Space is too large to save. Remove some rows.",
-      "duplicate_id": "Two Spaces have the same id. Reload the page and try again.",
-      "space": "This Space can't be saved as it is.",
+      "too_many_spaces": "You can keep at most 20 custom sidebars.",
+      "too_large": "This custom sidebar is too large to save. Remove some rows.",
+      "duplicate_id": "Two custom sidebars have the same id. Reload the page and try again.",
+      "space": "This custom sidebar can't be saved as it is.",
       "too_many_arranged": "A whole section keeps at most 300 rows in order or hidden."
     },
     "everyWorkspace": "Every workspace"
   },
   "starter": {
-    "title": "Starter Space",
-    "description": "A sidebar for everyone in this workspace. Anyone here can start a Space from it under New Space in the workspace switcher.",
-    "none": "No starter Space. Members start with the workspace's own sections.",
+    "title": "Starter sidebar",
+    "description": "A sidebar for everyone in this workspace. Anyone here can start a custom sidebar from it under New custom sidebar in the workspace switcher.",
+    "none": "No starter sidebar. Members start with the workspace's own sections.",
     "sections_one": "{{count}} section",
     "sections_other": "{{count}} sections",
     "create": "Set up",
@@ -189,10 +189,10 @@
     "remove": "Remove"
   },
   "shortcuts": {
-    "openSpace": "Open Space 1 to 9"
+    "openSpace": "Open custom sidebar 1 to 9"
   },
   "customize": {
     "spaces": "{{space}} is picked. These settings change {{workspace}}'s own sidebar and what is inside its sections.",
-    "editSpace": "Edit Space"
+    "editSpace": "Edit custom sidebar"
   }
 }

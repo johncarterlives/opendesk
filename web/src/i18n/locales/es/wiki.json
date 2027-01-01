@@ -575,7 +575,7 @@
   "sidebar": {
     "workspace": "Todos",
     "private": "Privado",
-    "teamspace": "Espacio de equipo",
+    "teamspace": "Páginas de equipo",
     "recent": "Reciente",
     "places": "Lugares del wiki",
     "sectionMenu": "Opciones de la sección",
@@ -642,7 +642,7 @@
     "failed": "No se pudo cambiar la verificación."
   },
   "spaces": {
-    "addTo": "Añadir a Espacio"
+    "addTo": "Añadir a una barra lateral personalizada"
   },
   "db": {
     "addFile": "Añadir un archivo",
@@ -1224,7 +1224,7 @@
     "openPage": "Abrir página",
     "peek": "Abrir al lado del lienzo",
     "pageHidden": "Una página que no puedes ver",
-    "pageHiddenHint": "Es privada, está en un espacio de equipo al que no perteneces, o se eliminó.",
+    "pageHiddenHint": "Es privada, es de un equipo al que no perteneces, o se eliminó.",
     "emptyPage": "Esta página todavía no tiene texto.",
     "openLink": "Abrir enlace",
     "openFile": "Abrir archivo",
